@@ -5,8 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="theme-color" content="#060003"/>
   <title>For Sheamir 💕</title>
+  <meta name="description" content="Every day, hour, minute and second since May 10, 2025 — a little page that keeps counting."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://geahid.github.io/LoveCount/"/>
+  <meta property="og:title" content="For Sheamir 💕"/>
+  <meta property="og:description" content="Every day, hour, minute and second since May 10, 2025 — a little page that keeps counting."/>
+  <meta property="og:image" content="https://geahid.github.io/LoveCount/og.jpg"/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta property="og:image:alt" content="A glowing rose-pink glass heart among falling rose petals"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:image" content="https://geahid.github.io/LoveCount/og.jpg"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❤️</text></svg>"/>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Great+Vibes&display=swap" rel="stylesheet"/>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -19,22 +30,13 @@
     html { scroll-behavior: smooth; }
 
     body {
-      min-height: 100vh;
-      min-height: 100svh;
       background:
-        radial-gradient(ellipse at 50% 0%, #2a0010 0%, #120008 50%, #060003 100%),
+        linear-gradient(180deg, #150008 0%, #0d0005 55%, #060003 100%),
         #060003;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      justify-content: safe center;
       font-family: 'Cormorant Garamond', Georgia, serif;
       overflow-x: hidden;
-      overflow-y: auto;
       position: relative;
-      padding: clamp(24px, 5vh, 56px) 16px;
-      gap: clamp(10px, 1.8vh, 18px);
+      color: #fff;
     }
 
     /* Cinematic vignette */
@@ -335,6 +337,306 @@
     .pulse { display: inline-block; animation: hb 1.6s ease-in-out infinite; }
     @keyframes hb { 0%,100%{transform:scale(1)} 50%{transform:scale(1.4)} }
 
+
+    /* ── Page shell: hero + scrollable chapters ── */
+    .hero {
+      position: relative;
+      background: radial-gradient(ellipse at 50% 0%, rgba(42,0,16,.95) 0%, rgba(18,0,8,0) 68%);
+      min-height: 100vh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      justify-content: safe center;
+      padding: clamp(24px, 5vh, 56px) 16px clamp(46px, 8vh, 76px);
+      gap: clamp(10px, 1.8vh, 18px);
+    }
+
+    .scroll-hint {
+      position: absolute; left: 50%; bottom: clamp(10px, 2vh, 20px);
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 1px;
+      font-size: 9px; letter-spacing: 4px; text-transform: uppercase;
+      color: rgba(255,180,165,.45); z-index: 3; pointer-events: none;
+      transition: opacity .6s ease;
+    }
+    .scroll-hint.hide { opacity: 0; }
+    .scroll-hint .chev { font-size: 16px; line-height: 1; animation: chev 2.2s ease-in-out infinite; }
+    @keyframes chev { 0%,100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(6px); opacity: 1; } }
+
+    /* ── Chapters ── */
+    .section {
+      position: relative; z-index: 2;
+      width: min(720px, 92vw);
+      margin: 0 auto;
+      padding: clamp(44px, 8vh, 84px) 0;
+      text-align: center;
+    }
+    .section::before {
+      content: ''; position: absolute; left: 50%; top: 8%;
+      width: 74%; aspect-ratio: 1; transform: translateX(-50%);
+      border-radius: 50%; pointer-events: none; z-index: -1;
+      background: radial-gradient(circle, rgba(255,40,90,.11), transparent 66%);
+      filter: blur(44px);
+    }
+
+    .eyebrow {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(21px, 3.6vw, 30px);
+      color: rgba(255,150,175,.88);
+      letter-spacing: .5px; line-height: 1.2;
+      margin-bottom: 4px;
+      text-shadow: 0 0 22px rgba(255,60,110,.35);
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif; font-weight: 700;
+      font-size: clamp(23px, 4.5vw, 36px); line-height: 1.2;
+      letter-spacing: .5px; color: #fff;
+      text-shadow: 0 0 26px rgba(255,50,95,.35);
+    }
+    .section-title em { font-style: italic; color: #ffd0dc; }
+    .lead {
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(14px, 2.1vw, 17px); line-height: 1.6;
+      color: rgba(255,190,175,.62); margin-top: 8px;
+    }
+
+    /* ── Stat chips ── */
+    .stat-row {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: clamp(8px, 1.6vw, 14px);
+      margin-top: clamp(20px, 3.4vh, 32px);
+    }
+    .stat {
+      border-radius: 16px; padding: clamp(12px, 2.4vw, 18px) 8px;
+      background: linear-gradient(160deg, rgba(200,25,55,.18), rgba(70,0,22,.16));
+      border: 1px solid rgba(220,60,80,.22);
+      box-shadow: 0 10px 30px rgba(120,0,30,.22), inset 0 1px 0 rgba(255,255,255,.07);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      transition: transform .35s cubic-bezier(.2,.8,.3,1), border-color .35s, box-shadow .35s;
+    }
+    .stat:hover { transform: translateY(-4px); border-color: rgba(255,120,150,.5); }
+    .stat-num {
+      display: block; font-family: 'Playfair Display', serif; font-weight: 700;
+      font-size: clamp(19px, 3.4vw, 30px); line-height: 1.1; color: #fff;
+      letter-spacing: -.5px; font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 16px rgba(255,70,105,.75);
+    }
+    .stat-word {
+      display: block; margin-top: 5px; line-height: 1.35;
+      font-size: clamp(8.5px, 1.4vw, 11px); letter-spacing: 2px; text-transform: uppercase;
+      color: rgba(255,190,175,.7);
+    }
+    @media (max-width: 560px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ── Monthsary ring ── */
+    .ring-wrap {
+      position: relative; width: clamp(150px, 34vw, 196px); aspect-ratio: 1;
+      margin: clamp(18px, 3.2vh, 30px) auto 0;
+    }
+    .ring { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+    .ring circle { fill: none; stroke-width: 6; stroke-linecap: round; }
+    .ring-bg { stroke: rgba(255,110,145,.15); }
+    .ring-fg { stroke: url(#ringGrad); filter: drop-shadow(0 0 9px rgba(255,60,105,.7)); transition: stroke-dashoffset .9s linear; }
+    .ring-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px;
+    }
+    .ring-days {
+      font-family: 'Playfair Display', serif; font-weight: 700;
+      font-size: clamp(30px, 6.6vw, 42px); line-height: 1; color: #fff;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 22px rgba(255,60,100,.8);
+    }
+    .ring-sub { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,190,175,.68); }
+    .countdown-line {
+      margin-top: 16px; font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(13px, 2vw, 16px); line-height: 1.6; color: rgba(255,195,180,.72);
+    }
+    .countdown-line b { color: #ffd7e0; font-style: normal; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .countdown-line + .countdown-line { margin-top: 6px; opacity: .72; font-size: clamp(12px, 1.8vw, 14px); }
+
+    .divider {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      width: min(220px, 60vw); margin: clamp(16px, 2.6vh, 24px) auto 0;
+    }
+    .divider::before, .divider::after { content: ''; height: 1px; flex: 1; }
+    .divider::before { background: linear-gradient(90deg, transparent, rgba(255,110,145,.5)); }
+    .divider::after { background: linear-gradient(90deg, rgba(255,110,145,.5), transparent); }
+    .divider span { font-size: 11px; color: #ff8098; filter: drop-shadow(0 0 8px rgba(255,60,100,.8)); }
+
+    /* ── Reasons ── */
+    .quote-card {
+      position: relative; display: flex; flex-direction: column; justify-content: center;
+      margin-top: clamp(16px, 3vh, 26px);
+      padding: clamp(30px, 5vw, 44px) clamp(20px, 4vw, 40px) clamp(18px, 3vw, 26px);
+      min-height: 178px; border-radius: 22px;
+      background: linear-gradient(160deg, rgba(210,25,60,.17), rgba(60,0,20,.2) 60%, rgba(30,0,12,.22));
+      border: 1px solid rgba(220,60,80,.24);
+      box-shadow: 0 18px 50px rgba(90,0,25,.35), inset 0 1px 0 rgba(255,255,255,.07);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    }
+    .quote-mark {
+      position: absolute; top: 0; left: 16px; line-height: 1;
+      font-family: 'Playfair Display', serif; font-size: 62px;
+      color: rgba(255,110,145,.26); pointer-events: none;
+    }
+    .quote-text {
+      font-family: 'Playfair Display', serif; font-style: italic;
+      font-size: clamp(16px, 2.7vw, 22px); line-height: 1.5; color: #ffe6ec;
+      transition: opacity .4s ease, transform .4s ease;
+    }
+    .quote-text.out { opacity: 0; transform: translateY(8px); }
+    .quote-meta {
+      display: flex; align-items: center; justify-content: center; gap: 16px;
+      margin-top: auto; padding-top: clamp(16px, 2.6vw, 22px);
+    }
+    .qbtn {
+      width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+      background: none; border: 1px solid rgba(255,120,150,.35); color: #ffb3c4;
+      font-size: 15px; line-height: 1; display: grid; place-items: center;
+      transition: background .25s, border-color .25s, transform .25s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .qbtn:hover { background: rgba(255,80,120,.16); border-color: rgba(255,140,170,.7); transform: translateY(-2px); }
+    .qbtn:active { transform: scale(.94); }
+    .qdots { display: flex; gap: 7px; }
+    .qdot {
+      width: 6px; height: 6px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+      background: rgba(255,150,175,.3); transition: background .3s, transform .3s, box-shadow .3s;
+    }
+    .qdot.on { background: #ff5c85; transform: scale(1.5); box-shadow: 0 0 10px rgba(255,60,105,.9); }
+
+    /* ── Envelope ── */
+    .letter-stage { margin: clamp(18px, 3vh, 30px) auto 0; display: flex; justify-content: center; }
+    .envelope {
+      position: relative; width: min(400px, 88vw); height: clamp(200px, 42vw, 238px);
+      border: 0; padding: 0; background: none; cursor: pointer;
+      perspective: 900px; -webkit-tap-highlight-color: transparent;
+      animation: levitate 7s ease-in-out infinite;
+    }
+    .envelope:focus-visible { outline: 2px solid rgba(255,140,170,.8); outline-offset: 8px; border-radius: 14px; }
+    .envelope[hidden] { display: none; }
+    .env-back, .env-flap { position: absolute; inset: 0; border-radius: 12px; }
+    .env-back {
+      background: linear-gradient(160deg, #6b0020, #3a000f);
+      border: 1px solid rgba(255,130,155,.3);
+      box-shadow: 0 22px 50px rgba(50,0,15,.6), inset 0 1px 0 rgba(255,255,255,.07);
+    }
+    .env-flap {
+      background: linear-gradient(160deg, #8a002b, #4d0014);
+      clip-path: polygon(0 0, 100% 0, 50% 58%);
+      transform-origin: 50% 0;
+      transition: transform .65s cubic-bezier(.3,.8,.3,1);
+      box-shadow: inset 0 -1px 0 rgba(0,0,0,.25);
+      z-index: 2;
+    }
+    .envelope.open .env-flap { transform: rotateX(-168deg); }
+    .envelope.open { animation: none; }
+    .seal {
+      position: absolute; left: 50%; top: 58%; z-index: 3;
+      width: 46px; height: 46px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 19px; color: #ffe0e7;
+      background: radial-gradient(circle at 34% 28%, #ff6288, #b10035 62%, #6d0020);
+      box-shadow: 0 5px 16px rgba(60,0,18,.65), inset 0 1px 2px rgba(255,255,255,.35);
+      transform: translate(-50%, -50%);
+      transition: opacity .45s ease, transform .45s ease;
+    }
+    .envelope.open .seal { opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(-25deg); }
+    .env-hint {
+      position: absolute; left: 0; right: 0; bottom: 14px; z-index: 3;
+      font-family: 'Cormorant Garamond', serif; font-size: 10px;
+      letter-spacing: 4px; text-transform: uppercase; text-align: center;
+      color: rgba(255,190,200,.6); transition: opacity .4s ease;
+    }
+    .envelope.open .env-hint { opacity: 0; }
+
+    /* ── Letter ── */
+    .letter-card {
+      position: relative; width: min(560px, 92vw);
+      padding: clamp(26px, 4.6vw, 42px);
+      border-radius: 16px; text-align: left; color: #4d0f22;
+      background: linear-gradient(170deg, #fffaf6, #ffe8ec 62%, #ffdbe2);
+      box-shadow: 0 26px 60px rgba(50,0,15,.55), inset 0 0 0 1px rgba(255,255,255,.5);
+      opacity: 0; transform: translateY(18px) scale(.985);
+      transition: opacity .7s ease, transform .7s cubic-bezier(.2,.85,.3,1);
+    }
+    .letter-card[hidden] { display: none; }
+    .letter-card.in { opacity: 1; transform: none; }
+    .letter-card::after {
+      content: '💗'; position: absolute; right: 16px; bottom: 10px;
+      font-size: 40px; opacity: .12; pointer-events: none;
+    }
+    .letter-body {
+      white-space: pre-line;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(15px, 2.3vw, 18px); line-height: 1.75; color: #521227;
+      min-height: 7.5em;
+    }
+    .letter-sign {
+      margin-top: 18px; font-family: 'Great Vibes', cursive;
+      font-size: clamp(22px, 4vw, 30px); color: #a3123c; line-height: 1.2;
+      opacity: 0; transition: opacity .9s ease;
+    }
+    .letter-card.done .letter-sign { opacity: 1; }
+    .letter-close {
+      margin-top: 20px; padding: 7px 18px; border-radius: 999px; cursor: pointer;
+      background: none; border: 1px solid rgba(90,10,35,.35); color: #7c0f2c;
+      font-family: 'Cormorant Garamond', serif; font-size: 12px;
+      letter-spacing: 2px; text-transform: uppercase;
+      transition: background .25s, color .25s;
+    }
+    .letter-close:hover { background: #7c0f2c; color: #fff; }
+
+    /* ── Footer ── */
+    .footer {
+      position: relative; z-index: 2; text-align: center;
+      padding: clamp(30px, 6vh, 60px) 16px clamp(44px, 8vh, 80px);
+    }
+    .footer-script {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(30px, 6vw, 46px); line-height: 1.2;
+      color: rgba(255,170,190,.92);
+      text-shadow: 0 0 30px rgba(255,50,100,.45);
+    }
+    .footer-fine {
+      margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(10px, 1.7vw, 13px); letter-spacing: 3px; text-transform: uppercase;
+      color: rgba(255,180,165,.55);
+    }
+    .footer-tiny {
+      margin-top: 22px; font-size: 11px; letter-spacing: 2px;
+      color: rgba(255,170,160,.34);
+    }
+    .footer-tiny a { color: rgba(255,175,195,.62); text-decoration: none; border-bottom: 1px solid rgba(255,140,170,.3); }
+
+    /* ── Reveal on scroll ── */
+    .reveal {
+      opacity: 0; transform: translateY(26px);
+      transition: opacity .9s ease, transform .9s cubic-bezier(.2,.85,.3,1);
+    }
+    .reveal.in { opacity: 1; transform: none; }
+
+    /* ── Heart tap particles + toast ── */
+    .heart-parallax { cursor: pointer; }
+    .burst {
+      position: fixed; z-index: 60; pointer-events: none;
+      font-size: 16px; line-height: 1; will-change: transform, opacity;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; z-index: 70;
+      max-width: min(90vw, 430px); padding: 14px 22px; border-radius: 14px;
+      background: rgba(42,0,16,.86); border: 1px solid rgba(255,120,150,.35);
+      box-shadow: 0 18px 50px rgba(0,0,0,.5);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      color: #ffe3ea; font-family: 'Cormorant Garamond', serif; font-size: 15px;
+      font-style: italic; line-height: 1.5; text-align: center;
+      opacity: 0; transform: translate(-50%, 18px); pointer-events: none;
+      transition: opacity .5s ease, transform .5s cubic-bezier(.2,.85,.3,1);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
     /* ── Reduced motion ── */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -344,11 +646,14 @@
         transition-duration: .001s !important;
       }
       .star, .mote, .petal { display: none; }
+      .reveal { opacity: 1 !important; transform: none !important; }
+      .burst { display: none; }
     }
   </style>
 </head>
 <body>
 
+<main class="hero" id="top">
   <div class="orb" style="width:500px;height:500px;background:#900010;top:-150px;left:-150px;animation-delay:0s;"></div>
   <div class="orb" style="width:350px;height:350px;background:#600020;bottom:-100px;right:-100px;animation-delay:3s;"></div>
   <div class="orb" style="width:250px;height:250px;background:#7a0030;top:40%;left:40%;animation-delay:1.5s;"></div>
@@ -357,7 +662,7 @@
   <!-- Name -->
   <div class="name-banner">
     <div class="for-text">With all my love, for</div>
-    <div class="her-name">Sheamir</div>
+    <div class="her-name" id="herName">Sheamir</div>
     <div class="since-text" id="sinceText">💕 Together since May 10, 2025 💕</div>
   </div>
 
@@ -472,8 +777,123 @@
 
   <div class="bottom-msg"><p>Every second with you is a blessing <span class="pulse">💕</span></p></div>
 
+  <div class="scroll-hint" id="scrollHint" aria-hidden="true">scroll<span class="chev">⌄</span></div>
+</main>
+
+  <!-- ── Us, by the numbers ── -->
+  <section class="section reveal" id="us">
+    <p class="eyebrow">us, by the numbers</p>
+    <h2 class="section-title"><span id="elapsedWords">a little while</span> <em>of us</em></h2>
+    <p class="lead">And not a single day of it wasted.</p>
+    <div class="stat-row">
+      <div class="stat"><span class="stat-num" id="statDays">—</span><span class="stat-word">days<br>together</span></div>
+      <div class="stat"><span class="stat-num" id="statHours">—</span><span class="stat-word">hours<br>together</span></div>
+      <div class="stat"><span class="stat-num" id="statBeats">—</span><span class="stat-word">heartbeats<br>each</span></div>
+      <div class="stat"><span class="stat-num" id="statMoons">—</span><span class="stat-word">full moons<br>shared</span></div>
+    </div>
+  </section>
+
+  <!-- ── Next little celebration ── -->
+  <section class="section reveal" id="next">
+    <p class="eyebrow">the next little celebration</p>
+    <h2 class="section-title">Our next <em>monthsary</em></h2>
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff9ab3"/>
+            <stop offset="55%" stop-color="#ff3d6e"/>
+            <stop offset="100%" stop-color="#b8003f"/>
+          </linearGradient>
+        </defs>
+        <circle class="ring-bg" cx="60" cy="60" r="52"/>
+        <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52"/>
+      </svg>
+      <div class="ring-center">
+        <span class="ring-days" id="cdDays">—</span>
+        <span class="ring-sub">days to go</span>
+      </div>
+    </div>
+    <p class="countdown-line" id="cdLine">counting&hellip;</p>
+    <div class="divider" aria-hidden="true"><span>❀</span></div>
+    <p class="countdown-line" id="annLine"></p>
+  </section>
+
+  <!-- ── Reasons ── -->
+  <section class="section reveal" id="reasons">
+    <p class="eyebrow">a few of the reasons</p>
+    <h2 class="section-title">Why I <em>love</em> you</h2>
+    <figure class="quote-card">
+      <span class="quote-mark" aria-hidden="true">&ldquo;</span>
+      <blockquote class="quote-text" id="reasonText" aria-live="polite">…</blockquote>
+      <figcaption class="quote-meta">
+        <button class="qbtn" id="reasonPrev" type="button" aria-label="Previous reason">&lsaquo;</button>
+        <div class="qdots" id="reasonDots"></div>
+        <button class="qbtn" id="reasonNext" type="button" aria-label="Next reason">&rsaquo;</button>
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- ── Sealed letter ── -->
+  <section class="section reveal" id="letter">
+    <p class="eyebrow">sealed with a kiss</p>
+    <h2 class="section-title">A letter <em>for you</em></h2>
+    <p class="lead">It has been waiting here since the day I made this page.</p>
+    <div class="letter-stage">
+      <button class="envelope" id="envelope" type="button" aria-expanded="false" aria-controls="letterCard">
+        <span class="env-back" aria-hidden="true"></span>
+        <span class="env-flap" aria-hidden="true"></span>
+        <span class="seal" aria-hidden="true">❦</span>
+        <span class="env-hint">tap to open</span>
+      </button>
+      <article class="letter-card" id="letterCard" hidden>
+        <p class="letter-body" id="letterBody"></p>
+        <p class="letter-sign" id="letterSign">always, entirely yours</p>
+        <button class="letter-close" id="letterClose" type="button">fold it back</button>
+      </article>
+    </div>
+  </section>
+
+  <!-- ── Footer ── -->
+  <footer class="footer reveal">
+    <p class="footer-script">forever &amp; always</p>
+    <p class="footer-fine"><span id="footDays">…</span> days, and still counting</p>
+    <p class="footer-tiny">made by hand, with love · <a href="#top">back to the top</a></p>
+  </footer>
+
+
   <script>
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ══ Personalise everything here ══ */
+    const CONFIG = {
+      her: 'Sheamir',
+      /* Philippine midnight, pinned — the count reads the same on any device */
+      startISO: '2025-05-10T00:00:00+08:00',
+      tz: 'Asia/Manila',
+      tzOffsetMinutes: 480,
+      signature: 'always, entirely yours',
+      secret: 'You found it 💕 — in every version of this life, I would still choose you.',
+      letter: `To my dearest Sheamir,
+
+I have counted every second since May 10, 2025, and the number still never feels big enough. You turned ordinary evenings into the part of the day I look forward to most, and you did it without ever asking for anything in return.
+
+Thank you for choosing me on the ordinary days, not only the beautiful ones — for laughing at my jokes, for staying through my quiet, for being exactly who you are.
+
+If this life ever starts over, I would find you in the next one and fall the same way, all over again.`,
+      reasons: [
+        'You laugh with your whole face, and the room forgets what it was worried about.',
+        'You listen like what I say matters — because to you, it does.',
+        'You make ordinary Tuesdays feel like something worth circling on a calendar.',
+        'You are kind to people who can do nothing for you.',
+        'You say my name like it is a good thing to say.',
+        'You forgive me quickly and love me slowly, and both of those are rare.',
+        'You turn silence with me into company, never emptiness.',
+        'You are the first person I want to tell everything to.',
+        'Home stopped being a place the day I met you.'
+      ]
+    };
+
 
     /* ── Twinkling stars ── */
     const compact = window.innerWidth < 640;
@@ -542,10 +962,9 @@
     }
 
     /* ── Counter ── */
-    /* Change these two lines and the whole page follows. */
-    const START_ISO = '2025-05-10T00:00:00+08:00'; /* Philippine midnight, pinned, so the
-                                                     count reads the same on any device */
-    const START_TZ  = 'Asia/Manila';
+    /* Dates and names live in CONFIG at the top of this script. */
+    const START_ISO = CONFIG.startISO;
+    const START_TZ  = CONFIG.tz;
 
     const START = new Date(START_ISO);
     const ids = ['days', 'hours', 'minutes', 'seconds'];
@@ -658,6 +1077,318 @@
       };
       requestAnimationFrame(frame);
     }
+
+    /* ══════════ Chapters: numbers, monthsary, reasons, letter, secrets ══════════ */
+    (function chapters() {
+      const el = id => document.getElementById(id);
+      const TZ_MS = CONFIG.tzOffsetMinutes * 60000;
+      const startLocalMs = new Date(CONFIG.startISO).getTime() + TZ_MS;
+      const nowLocal = () => Date.now() + TZ_MS;   /* Manila wall-clock as a UTC stamp */
+      const num = new Intl.NumberFormat('en-US');
+      const compactNum = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+
+      /* ── name + title from CONFIG ── */
+      if (CONFIG.her) {
+        const nameEl = el('herName');
+        if (nameEl) nameEl.textContent = CONFIG.her;
+        document.title = `For ${CONFIG.her} 💕`;
+      }
+
+      /* ── calendar helpers (all in Manila wall-clock) ── */
+      const daysInMonth = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      function elapsedParts(fromMs, toMs) {
+        const a = new Date(fromMs), b = new Date(toMs);
+        let years = b.getUTCFullYear() - a.getUTCFullYear();
+        let months = b.getUTCMonth() - a.getUTCMonth();
+        let days = b.getUTCDate() - a.getUTCDate();
+        let hours = b.getUTCHours() - a.getUTCHours();
+        if (hours < 0) { hours += 24; days -= 1; }
+        if (days < 0) { months -= 1; days += daysInMonth(b.getUTCFullYear(), b.getUTCMonth() - 1); }
+        if (months < 0) { years -= 1; months += 12; }
+        return { years, months, days };
+      }
+      const plural = (n, word) => `${num.format(n)} ${word}${n === 1 ? '' : 's'}`;
+      function wordsOf({ years, months, days }) {
+        const parts = [];
+        if (years) parts.push(plural(years, 'year'));
+        if (months) parts.push(plural(months, 'month'));
+        if (days || !parts.length) parts.push(plural(days, 'day'));
+        return parts.length > 1
+          ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]
+          : parts[0];
+      }
+      const startLocal = new Date(startLocalMs);
+      const START_DAY = startLocal.getUTCDate();
+      const START_MONTH = startLocal.getUTCMonth();
+      const START_YEAR = startLocal.getUTCFullYear();
+      const absMonth = d => d.getUTCFullYear() * 12 + d.getUTCMonth();
+      const monthAt = (k, day) => Date.UTC(Math.floor(k / 12), k % 12, day);
+      const START_ABS_MONTH = absMonth(startLocal);
+
+      let dateFmt = null;
+      try { dateFmt = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: CONFIG.tz }); } catch (e) { dateFmt = null; }
+      function prettyDate(localMs) {
+        try {
+          return dateFmt.format(new Date(localMs - TZ_MS));
+        } catch (e) {
+          return new Date(localMs).toISOString().slice(0, 10);
+        }
+      }
+      const ordinal = n => {
+        const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+        return n + (s[(v - 20) % 10] || s[v] || s[0]);
+      };
+
+      function nextMonthsary(now) {
+        let k = absMonth(new Date(now));
+        if (monthAt(k, START_DAY) <= now) k += 1;
+        return { at: monthAt(k, START_DAY), prev: monthAt(k - 1, START_DAY), n: Math.max(1, k - START_ABS_MONTH) };
+      }
+      function nextAnniversary(now) {
+        let y = new Date(now).getUTCFullYear();
+        let at = Date.UTC(y, START_MONTH, START_DAY);
+        if (at <= now) { y += 1; at = Date.UTC(y, START_MONTH, START_DAY); }
+        return { at, nth: y - START_YEAR };
+      }
+
+      const ringFg = el('ringFg');
+      const RING_C = +(2 * Math.PI * 52).toFixed(2);
+      if (ringFg) {
+        ringFg.style.strokeDasharray = RING_C;
+        ringFg.style.strokeDashoffset = RING_C;
+      }
+
+      const HEARTBEATS_PER_SEC = 1.2;   /* ~72 bpm */
+      const LUNAR_DAYS = 29.53059;
+
+      function refresh() {
+        const now = nowLocal();
+        const sec = Math.max(0, Math.floor((now - startLocalMs) / 1000));
+        const days = Math.floor(sec / 86400);
+
+        const wordsEl = el('elapsedWords');
+        if (wordsEl) wordsEl.textContent = wordsOf(elapsedParts(startLocalMs, now));
+        if (el('statDays')) el('statDays').textContent = num.format(days);
+        if (el('statHours')) el('statHours').textContent = num.format(Math.floor(sec / 3600));
+        if (el('statBeats')) el('statBeats').textContent = '≈' + compactNum.format(Math.round(sec * HEARTBEATS_PER_SEC));
+        if (el('statMoons')) el('statMoons').textContent = num.format(Math.floor(days / LUNAR_DAYS));
+        if (el('footDays')) el('footDays').textContent = num.format(days);
+
+        const ms = nextMonthsary(now);
+        const remain = Math.max(0, ms.at - now);
+        const cycle = Math.max(1, ms.at - ms.prev);
+        const progress = Math.min(1, Math.max(0, 1 - remain / cycle));
+        if (ringFg) ringFg.style.strokeDashoffset = (RING_C * (1 - progress)).toFixed(2);
+
+        const leftDays = Math.floor(remain / 86400000);
+        const hh = Math.floor(remain / 3600000) % 24;
+        const mm = Math.floor(remain / 60000) % 60;
+        const ss = Math.floor(remain / 1000) % 60;
+        if (el('cdDays')) el('cdDays').textContent = leftDays;
+        if (el('cdLine')) {
+          el('cdLine').innerHTML =
+            `our <b>${ordinal(ms.n)}</b> monthsary lands on <b>${prettyDate(ms.at)}</b> — ` +
+            `<b>${hh}h ${mm}m ${ss}s</b> to go`;
+        }
+
+        const ann = nextAnniversary(now);
+        const daysToAnn = Math.ceil((ann.at - now) / 86400000);
+        if (el('annLine')) {
+          el('annLine').innerHTML =
+            `then our <b>${ordinal(ann.nth)}</b> anniversary on <b>${prettyDate(ann.at)}</b> — ` +
+            `${num.format(daysToAnn)} day${daysToAnn === 1 ? '' : 's'} away`;
+        }
+      }
+
+      refresh();
+      (function loop() {
+        setTimeout(() => { refresh(); loop(); }, 1000 - (Date.now() % 1000) + 20);
+      })();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+      /* ── Reasons carousel ── */
+      const reasonText = el('reasonText');
+      const dotsWrap = el('reasonDots');
+      const reasons = (CONFIG.reasons || []).filter(Boolean);
+      if (reasonText && reasons.length) {
+        let ri = 0, rTimer = null, rPaused = false;
+        const dotEls = reasons.map((_, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'qdot' + (i === 0 ? ' on' : '');
+          b.setAttribute('aria-label', `Reason ${i + 1} of ${reasons.length}`);
+          b.addEventListener('click', () => { go(i); restart(); });
+          dotsWrap.appendChild(b);
+          return b;
+        });
+
+        function go(i) {
+          const next = ((i % reasons.length) + reasons.length) % reasons.length;
+          if (next === ri) return;
+          ri = next;
+          reasonText.classList.add('out');
+          setTimeout(() => {
+            reasonText.textContent = reasons[ri];
+            reasonText.classList.remove('out');
+            dotEls.forEach((d, j) => d.classList.toggle('on', j === ri));
+          }, 240);
+        }
+        function restart() {
+          clearInterval(rTimer);
+          if (!rPaused) rTimer = setInterval(() => go(ri + 1), 7000);
+        }
+
+        reasonText.textContent = reasons[0];
+        restart();
+        if (el('reasonPrev')) el('reasonPrev').addEventListener('click', () => { go(ri - 1); restart(); });
+        if (el('reasonNext')) el('reasonNext').addEventListener('click', () => { go(ri + 1); restart(); });
+
+        const card = reasonText.closest('.quote-card');
+        if (card) {
+          card.addEventListener('pointerenter', () => { rPaused = true; restart(); });
+          card.addEventListener('pointerleave', () => { rPaused = false; restart(); });
+          if ('IntersectionObserver' in window) {
+            new IntersectionObserver(([entry]) => {
+              rPaused = !entry.isIntersecting || document.hidden;
+              restart();
+            }, { threshold: 0.2 }).observe(card);
+          }
+        }
+        document.addEventListener('visibilitychange', () => { rPaused = document.hidden; restart(); });
+      }
+
+      /* ── Sealed letter ── */
+      const envelope = el('envelope');
+      const letterCard = el('letterCard');
+      const letterBody = el('letterBody');
+      const letterSign = el('letterSign');
+      let letterOpen = false;
+
+      function typeText(node, text, done) {
+        if (!node) return;
+        if (reduceMotion) { node.textContent = text; if (done) done(); return; }
+        const duration = Math.min(5200, Math.max(1400, text.length * 15));
+        const t0 = performance.now();
+        const frame = now => {
+          const p = Math.min(1, (now - t0) / duration);
+          node.textContent = text.slice(0, Math.ceil(p * text.length));
+          if (p < 1) requestAnimationFrame(frame);
+          else if (done) done();
+        };
+        requestAnimationFrame(frame);
+      }
+
+      function openLetter() {
+        if (letterOpen || !envelope || !letterCard) return;
+        letterOpen = true;
+        if (letterSign) letterSign.textContent = CONFIG.signature;
+        envelope.classList.add('open');
+        envelope.setAttribute('aria-expanded', 'true');
+        const reveal = () => {
+          envelope.hidden = true;
+          letterCard.hidden = false;
+          requestAnimationFrame(() => letterCard.classList.add('in'));
+          typeText(letterBody, CONFIG.letter, () => letterCard.classList.add('done'));
+        };
+        if (reduceMotion) reveal();
+        else setTimeout(reveal, 640);
+      }
+      function closeLetter() {
+        if (!envelope || !letterCard) return;
+        letterOpen = false;
+        letterCard.classList.remove('in', 'done');
+        letterCard.hidden = true;
+        letterBody.textContent = '';
+        envelope.hidden = false;
+        envelope.classList.remove('open');
+        envelope.setAttribute('aria-expanded', 'false');
+        envelope.focus({ preventScroll: true });
+      }
+      if (envelope) envelope.addEventListener('click', openLetter);
+      if (el('letterClose')) el('letterClose').addEventListener('click', closeLetter);
+
+      /* ── Tap the heart: little bursts, and a secret at seven ── */
+      const heart = el('parallax');
+      const BURST = ['💗', '💖', '💕', '❤️', '✨', '🌹'];
+      let taps = 0, tapReset = null, toastEl = null, toastTimer = null;
+
+      function burst(x, y) {
+        if (reduceMotion || document.hidden) return;
+        for (let i = 0; i < 10; i++) {
+          if (!document.body.animate) return;   /* no WAAPI: skip the flourish */
+          const s = document.createElement('span');
+          s.className = 'burst';
+          s.textContent = BURST[i % BURST.length];
+          s.style.left = x + 'px';
+          s.style.top = y + 'px';
+          document.body.appendChild(s);
+          const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.6;
+          const dist = 55 + Math.random() * 95;
+          const dx = Math.cos(angle) * dist;
+          const dy = Math.sin(angle) * dist - 45;
+          const spin = Math.random() * 180 - 90;
+          const anim = s.animate([
+            { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 0 },
+            { transform: `translate(calc(-50% + ${dx * 0.45}px), calc(-50% + ${dy * 0.45}px)) scale(1.15) rotate(${spin * 0.4}deg)`, opacity: 1, offset: 0.3 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.65) rotate(${spin}deg)`, opacity: 0 }
+          ], { duration: 1000 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)' });
+          anim.onfinish = () => s.remove();
+          anim.oncancel = () => s.remove();
+        }
+      }
+
+      function toast(msg) {
+        if (!toastEl) {
+          toastEl = document.createElement('div');
+          toastEl.className = 'toast';
+          toastEl.setAttribute('role', 'status');
+          document.body.appendChild(toastEl);
+        }
+        toastEl.textContent = msg;
+        requestAnimationFrame(() => toastEl.classList.add('show'));
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 6500);
+      }
+
+      if (heart) {
+        const tap = () => {
+          taps += 1;
+          clearTimeout(tapReset);
+          tapReset = setTimeout(() => { taps = 0; }, 3500);
+          const r = heart.getBoundingClientRect();
+          burst(r.left + r.width / 2, r.top + r.height * 0.45);
+          if (taps === 7) { taps = 0; toast(CONFIG.secret); }
+        };
+        heart.addEventListener('click', tap);
+        heart.setAttribute('role', 'button');
+        heart.setAttribute('tabindex', '0');
+        heart.setAttribute('aria-label', 'Tap the heart');
+        heart.addEventListener('keydown', ev => {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tap(); }
+        });
+      }
+
+      /* ── Reveal chapters as they scroll in ── */
+      const reveals = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window && !reduceMotion) {
+        const io = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) { entry.target.classList.add('in'); io.unobserve(entry.target); }
+          });
+        }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
+        reveals.forEach(node => io.observe(node));
+      } else {
+        reveals.forEach(node => node.classList.add('in'));
+      }
+
+      /* ── Scroll hint fades once you start reading ── */
+      const hint = el('scrollHint');
+      if (hint) {
+        const onScroll = () => hint.classList.toggle('hide', window.scrollY > 30);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      }
+    })();
   </script>
 </body>
 </html>
