@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#060003"/>
   <title>For Sheamir 💕</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❤️</text></svg>"/>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&display=swap" rel="stylesheet"/>
@@ -27,6 +28,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      justify-content: safe center;
       font-family: 'Cormorant Garamond', Georgia, serif;
       overflow-x: hidden;
       overflow-y: auto;
@@ -155,7 +157,7 @@
     .heart-parallax {
       position: relative;
       width: min(275px, 64vw, 34vh);
-      aspect-ratio: 200 / 200;
+      aspect-ratio: 200 / 185;
       transition: transform .35s cubic-bezier(.2,.8,.3,1);
       transform-style: preserve-3d;
     }
@@ -273,12 +275,16 @@
       border: 1px solid rgba(220,60,80,0.25);
       border-radius: 14px;
       padding: clamp(9px,2vw,16px) clamp(5px,1.5vw,10px);
-      text-align: center; backdrop-filter: blur(12px);
+      text-align: center;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
       box-shadow: 0 4px 24px rgba(180,10,40,0.18),
                   inset 0 1px 0 rgba(255,255,255,0.08),
                   inset 0 -12px 24px rgba(40,0,10,.25);
       transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
-      animation: enter-up .7s cubic-bezier(.2,.85,.3,1) var(--cd, 1.05s) both;
+      /* `backwards`, not `both`: a finished animation with fill `both` keeps
+         owning `transform`, which killed the hover lift and the tick flash. */
+      animation: enter-up .7s cubic-bezier(.2,.85,.3,1) var(--cd, 1.05s) backwards;
       overflow: hidden;
     }
     .counter-card::before {
@@ -291,16 +297,16 @@
     .counter-card:hover { transform: translateY(-5px); border-color: rgba(255,110,140,.5); }
     .counter-card:hover::before { left: 120%; }
     .counter-card.tick {
-      animation: card-flash .55s ease;
-    }
-    @keyframes card-flash {
-      0%   { box-shadow: 0 0 26px rgba(255,60,105,.55), inset 0 0 16px rgba(255,90,130,.28), inset 0 1px 0 rgba(255,255,255,.08); border-color: rgba(255,130,160,.85); }
-      100% { box-shadow: 0 4px 24px rgba(180,10,40,.18), inset 0 1px 0 rgba(255,255,255,.08), inset 0 -12px 24px rgba(40,0,10,.25); border-color: rgba(220,60,80,.25); }
+      border-color: rgba(255,130,160,.85);
+      box-shadow: 0 0 26px rgba(255,60,105,.55),
+                  inset 0 0 16px rgba(255,90,130,.28),
+                  inset 0 1px 0 rgba(255,255,255,.08);
     }
     .counter-number {
       font-family: 'Playfair Display', serif; font-size: clamp(24px,5vw,44px);
       font-weight: 700; color: #fff; line-height: 1.05;
       letter-spacing: -1px;
+      font-variant-numeric: tabular-nums; /* stops the row shifting each tick */
       text-shadow: 0 1px 0 rgba(80,0,20,.9), 0 0 18px rgba(255,70,100,.9);
       display: inline-block; will-change: transform, opacity;
     }
@@ -352,7 +358,7 @@
   <div class="name-banner">
     <div class="for-text">With all my love, for</div>
     <div class="her-name">Sheamir</div>
-    <div class="since-text">💕 Together since May 10, 2025 💕</div>
+    <div class="since-text" id="sinceText">💕 Together since May 10, 2025 💕</div>
   </div>
 
   <!-- Big Heart -->
@@ -470,8 +476,9 @@
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     /* ── Twinkling stars ── */
+    const compact = window.innerWidth < 640;
     const starsEl = document.getElementById('stars');
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < (compact ? 42 : 70); i++) {
       const s = document.createElement('div');
       s.className = 'star';
       const size = (1 + Math.random() * 2.2).toFixed(1);
@@ -486,7 +493,7 @@
 
     /* ── Floating dust motes ── */
     if (!reduceMotion) {
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < (compact ? 8 : 14); i++) {
         const m = document.createElement('div');
         m.className = 'mote';
         const size = (4 + Math.random() * 9).toFixed(1);
@@ -505,7 +512,7 @@
     /* ── Fluttering petals ── */
     if (!reduceMotion) {
       ['💕','🌹','❤️','💖','🌸','💗'].forEach(emoji => {
-        for (let i = 0; i < 2; i++) {
+        for (let i = 0; i < (compact ? 1 : 2); i++) {
           const p = document.createElement('div');
           p.className = 'petal';
           const flut = document.createElement('span');
@@ -535,18 +542,37 @@
     }
 
     /* ── Counter ── */
-    const START = new Date('2025-05-10T00:00:00');
+    /* Change these two lines and the whole page follows. */
+    const START_ISO = '2025-05-10T00:00:00+08:00'; /* Philippine midnight, pinned, so the
+                                                     count reads the same on any device */
+    const START_TZ  = 'Asia/Manila';
+
+    const START = new Date(START_ISO);
     const ids = ['days', 'hours', 'minutes', 'seconds'];
     const els = ids.map(id => document.getElementById(id));
     const cards = els.map(el => el.closest('.counter-card'));
     const liveDot = document.getElementById('liveDot');
-    const prev = ['','','',''];
+    const prev = ['', '', '', ''];
+    const flashTimers = new Map();
     let dotTimer = null;
+    let running = false;
+
+    /* Keep the "together since" line in sync with the date above */
+    const sinceEl = document.getElementById('sinceText');
+    if (sinceEl) {
+      let pretty = 'May 10, 2025';
+      try {
+        pretty = new Intl.DateTimeFormat('en-US', {
+          month: 'long', day: 'numeric', year: 'numeric', timeZone: START_TZ
+        }).format(START);
+      } catch (e) { /* old browser: keep the text already in the markup */ }
+      sinceEl.textContent = `\u{1F495} Together since ${pretty} \u{1F495}`;
+    }
 
     const pad = (n, len = 2) => String(n).padStart(len, '0');
 
     function rawSeconds() {
-      return Math.max(0, Math.floor((Date.now() - START) / 1000));
+      return Math.max(0, Math.floor((Date.now() - START.getTime()) / 1000));
     }
     function toParts(total) {
       return [
@@ -566,10 +592,10 @@
     }
 
     function flashCard(card) {
-      card.classList.remove('tick');
-      void card.offsetWidth; /* restart animation */
+      if (!card) return;
       card.classList.add('tick');
-      setTimeout(() => card.classList.remove('tick'), 600);
+      clearTimeout(flashTimers.get(card));
+      flashTimers.set(card, setTimeout(() => card.classList.remove('tick'), 650));
     }
 
     function blinkDot() {
@@ -580,6 +606,7 @@
 
     function render(parts, live) {
       parts.forEach((val, i) => {
+        if (!els[i]) return;
         const txt = pad(val, i === 0 ? 3 : 2);
         if (els[i].textContent === txt) return;
         const first = prev[i] === '';
@@ -593,10 +620,26 @@
       });
     }
 
-    function startTicking() {
-      render(toParts(rawSeconds()), false);
-      setInterval(() => render(toParts(rawSeconds()), true), 1000);
+    function tickNow(live) {
+      render(toParts(rawSeconds()), live);
     }
+
+    /* Self-correcting loop: re-aligns to the top of every second, so the
+       count can never drift or skip a beat after the tab has been asleep. */
+    function startTicking() {
+      if (running) return;
+      running = true;
+      tickNow(false);
+      const loop = () => {
+        tickNow(!document.hidden);
+        setTimeout(loop, 1000 - (Date.now() % 1000) + 20);
+      };
+      setTimeout(loop, 1000 - (Date.now() % 1000) + 20);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && running) tickNow(false);
+    });
 
     if (reduceMotion) {
       startTicking();
@@ -606,13 +649,14 @@
       const duration = 1600;
       const t0 = performance.now();
       const easeOut = t => 1 - Math.pow(1 - t, 3);
-      (function frame(now) {
+      const frame = now => {
         const p = Math.min(1, (now - t0) / duration);
         render(toParts(Math.floor(easeOut(p) * target)), false);
-        if (p < 1) requestAnimationFrame(frame);
+        /* also bails out if the tab is hidden, so the count can never freeze */
+        if (p < 1 && !document.hidden) requestAnimationFrame(frame);
         else startTicking();
-      })(performance.now());
-      setTimeout(() => { if (prev[0] === '') startTicking(); }, duration + 1500); /* safety */
+      };
+      requestAnimationFrame(frame);
     }
   </script>
 </body>
