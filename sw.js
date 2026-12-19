@@ -4,7 +4,7 @@
    phone can land on the lock screen. Anything that is not ours (the room, the
    fonts) goes straight to the network and is never cached here. */
 
-const CACHE = 'lovehub-v17';
+const CACHE = 'lovehub-v18';
 const SHELL = [
   './',
   'index.html',
