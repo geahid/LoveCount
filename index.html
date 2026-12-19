@@ -774,7 +774,9 @@
       display: grid; place-items: center;
       color: var(--pink);
     }
-    .snap-stage video { width: 100%; height: 100%; object-fit: cover; }
+    /* the raw feed is never painted: the canvas above it is the only picture
+       we show, so a browser that mirrors its own preview cannot show through */
+    .snap-stage video { width: 100%; height: 100%; object-fit: cover; opacity: 0; }
     /* the shot we keep is the whole frame, so show the whole frame */
     .snap-stage img { width: 100%; height: 100%; object-fit: contain; }
     .snap-stage canvas {
@@ -786,6 +788,10 @@
     .snap-stage .snap-hint svg { width: 30px; height: 30px; margin: 0 auto 8px; color: #ffb3cd; }
     .snap-actions { display: flex; gap: 8px; margin-top: 10px; }
     .snap-actions .btn { flex: 1 1 auto; }
+    #snapMirror[aria-pressed="true"] {
+      background: linear-gradient(135deg, var(--pink-2), var(--pink-deep));
+      color: #fff; border-color: transparent;
+    }
     .snap-shutter {
       width: 100%; padding: 13px; border-radius: 999px;
       background: linear-gradient(135deg, var(--pink-2), var(--pink-deep));
@@ -1493,6 +1499,7 @@
           <div class="snap-actions">
             <button class="btn ghost small" type="button" id="snapPick">Choose a photo</button>
             <button class="btn ghost small" type="button" id="snapFlip" hidden>Flip camera</button>
+            <button class="btn ghost small" type="button" id="snapMirror" hidden aria-pressed="false">Mirror</button>
           </div>
           <div class="sheet-foot" style="padding-left:0;padding-right:0">
             <button class="btn" type="button" id="snapShoot">
@@ -2867,6 +2874,10 @@
     let snapBlob = null;
     let snapFacing = 'environment';
     let snapRaf = 0;
+    /* unmirrored by default: the frame on screen is the frame everyone else
+       will see. the button is there only for phones whose own camera hands
+       over a flipped picture. */
+    let snapMirror = store.get('lc.snap.mirror') === '1';
 
     /* We draw the frame ourselves instead of letting the browser show the raw
        camera feed: that way nothing gets flipped by the platform, and the
@@ -2899,7 +2910,13 @@
       const outW = 960, outH = Math.max(1, Math.round(outW / aspect));
       if (canvas.width !== outW || canvas.height !== outH) { canvas.width = outW; canvas.height = outH; }
       const ctx = canvas.getContext('2d');
-      if (ctx) { try { ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outW, outH); } catch (e) { /* not ready */ } }
+      if (ctx) {
+        try {
+          if (snapMirror) ctx.setTransform(-1, 0, 0, 1, outW, 0);
+          ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outW, outH);
+          if (snapMirror) ctx.setTransform(1, 0, 0, 1, 0, 0);
+        } catch (e) { /* not ready */ }
+      }
       if (canvas.hidden) canvas.hidden = false;
       snapRaf = requestAnimationFrame(paintSnapFrame);
     }
@@ -2916,6 +2933,7 @@
       if ($('snapCaption')) $('snapCaption').value = '';
       if ($('snapSend')) $('snapSend').disabled = true;
       if ($('snapFlip')) $('snapFlip').hidden = true;
+      if ($('snapMirror')) $('snapMirror').hidden = true;
     }
 
     function stopCamera() {
@@ -2949,6 +2967,10 @@
         if ($('snapHint')) $('snapHint').hidden = true;
         if ($('snapPreview')) $('snapPreview').hidden = true;
         if ($('snapFlip')) $('snapFlip').hidden = false;
+        if ($('snapMirror')) {
+          $('snapMirror').hidden = false;
+          $('snapMirror').setAttribute('aria-pressed', snapMirror ? 'true' : 'false');
+        }
         try { await video.play(); } catch (e) { /* autoplay can wait for a tap */ }
         stopSnapLoop();
         snapRaf = requestAnimationFrame(paintSnapFrame);
@@ -2981,6 +3003,15 @@
 
     $('snapShoot') && $('snapShoot').addEventListener('click', shootSnap);
     $('snapPick') && $('snapPick').addEventListener('click', () => { try { $('snapInput').click(); } catch (e) {} });
+    $('snapMirror') && $('snapMirror').addEventListener('click', () => {
+      snapMirror = !snapMirror;
+      store.set('lc.snap.mirror', snapMirror ? '1' : '0');
+      $('snapMirror').setAttribute('aria-pressed', snapMirror ? 'true' : 'false');
+      if ($('snapStatus')) $('snapStatus').textContent = snapMirror
+        ? 'mirrored — tap again for the way everyone else sees you'
+        : 'unmirrored — the way everyone else sees you';
+    });
+
     $('snapFlip') && $('snapFlip').addEventListener('click', () => {
       snapFacing = snapFacing === 'environment' ? 'user' : 'environment';
       startCamera();
