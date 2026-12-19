@@ -267,7 +267,10 @@
     .clock {
       padding: 12px 8px 10px; border-radius: var(--radius-sm); text-align: center;
       background: var(--card-2); border: 1px solid var(--line);
+      font: inherit; color: inherit; cursor: pointer;
+      transition: transform .16s, border-color .2s;
     }
+    .clock:active { transform: scale(.98); }
     .clock.me { border-color: #ffc2d8; background: #fff3f8; }
     .clock-name { display: block; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
     .clock-time { display: block; margin-top: 2px; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -487,6 +490,7 @@
       text-align: left; width: 100%;
     }
     .profile-ring {
+      display: block;
       width: 60px; height: 60px; flex: 0 0 auto; padding: 3px;
       border-radius: 50%;
       background: linear-gradient(145deg, var(--pink-2), var(--pink-deep));
@@ -727,6 +731,7 @@
     /* ── moods ── */
     .mood-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .mood-chip {
+      font: inherit; color: inherit; cursor: pointer;
       display: flex; align-items: center; gap: 9px;
       padding: 10px 11px; border-radius: var(--radius-sm);
       background: var(--card-2); border: 1px solid var(--line);
@@ -837,7 +842,31 @@
       background-repeat: no-repeat;
       color: transparent;
     }
-    .profile-avatar { position: relative; display: inline-block; margin: 0 auto 12px; }
+    .profile-avatar {
+      position: relative; display: block; width: 96px; height: 96px;
+      margin: 0 auto 12px; padding: 0; border: 0; background: none;
+      cursor: pointer;
+    }
+    .profile-avatar .profile-ring { width: 96px; height: 96px; padding: 3px; }
+    .profile-avatar .profile-ring .face { font-size: 34px; }
+    .profile-avatar.still { cursor: default; }
+    .profile-hero {
+      margin-bottom: 14px; padding: 24px 16px 18px; border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff6fa, #fff 62%);
+      box-shadow: var(--shadow); text-align: center;
+    }
+    .profile-hero .profile-name { font-size: 20px; }
+    .profile-hero .profile-sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .profile-meta {
+      margin-top: 4px; font-size: 11px; letter-spacing: .3px; color: var(--muted-2);
+    }
+    .profile-actions { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+    .profile-actions .btn { flex: 0 1 auto; }
+    .partner-mood {
+      margin: 12px auto 0; padding: 8px 14px; border-radius: 999px;
+      display: inline-block; font-size: 12px; color: var(--pink-deep);
+      background: var(--pink-soft);
+    }
     .face-badge {
       position: absolute; right: -2px; bottom: -2px;
       width: 30px; height: 30px; border-radius: 50%;
@@ -1024,14 +1053,14 @@
                 <span class="mood-when" id="myMoodWhen"></span>
               </span>
             </button>
-            <div class="mood-chip theirs" id="theirMoodChip">
+            <button class="mood-chip theirs" id="theirMoodChip" type="button" aria-label="Open her profile">
               <span class="mood-dot" id="theirMoodDot" aria-hidden="true"></span>
               <span class="mood-copy">
                 <span class="mood-name" id="theirMoodName" data-her-name>Sheamir</span>
                 <span class="mood-label" id="theirMoodLabel">not said yet</span>
                 <span class="mood-when" id="theirMoodWhen"></span>
               </span>
-            </div>
+            </button>
           </div>
         </article>
 
@@ -1080,18 +1109,18 @@
             </span>
           </div>
           <div class="who-clocks">
-            <div class="clock" id="clockHim">
+            <button class="clock" id="clockHim" type="button" aria-label="My profile">
               <span class="clock-face" data-face="him" aria-hidden="true"></span>
               <span class="clock-name" data-him>Geahid</span>
               <span class="clock-time" id="timeHim">—</span>
               <span class="clock-tz" id="tzHim">Manila</span>
-            </div>
-            <div class="clock" id="clockHer">
+            </button>
+            <button class="clock" id="clockHer" type="button" aria-label="Her profile">
               <span class="clock-face" data-face="her" aria-hidden="true"></span>
               <span class="clock-name" data-her>Sheamir</span>
               <span class="clock-time" id="timeHer">—</span>
               <span class="clock-tz" id="tzHer">Manila</span>
-            </div>
+            </button>
           </div>
           <p class="distance-line" id="apartLine" hidden></p>
           <p class="distance-line dim" id="whereWhen" hidden></p>
@@ -1303,20 +1332,24 @@
           <h2 class="page-title">My Profile<small>this side of us</small></h2>
         </div>
 
-        <article class="card" style="text-align:center;padding:22px 16px">
-          <button class="profile-avatar" type="button" id="faceBtn" aria-label="Put a photo on my profile">
-            <span class="profile-ring" style="width:92px;height:92px;margin:0 auto">
-              <span id="profileInitial" class="face" style="font-size:32px">G</span>
+        <article class="profile-hero">
+          <button class="profile-avatar" type="button" id="faceBtn" aria-label="Change my photo">
+            <span class="profile-ring">
+              <span id="profileInitial" class="face">G</span>
             </span>
             <span class="face-badge" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.6h3l1.6-2.2h6.8L17 7.6h3v11H4z"/><circle cx="12" cy="12.8" r="3.4"/></svg>
             </span>
           </button>
           <input id="faceInput" type="file" accept="image/*" hidden/>
-          <div class="profile-name" id="profileName" style="font-size:19px">Geahid</div>
+          <div class="profile-name" id="profileName">Geahid</div>
           <div class="profile-sub" id="profileSince">Together for 0 days</div>
-          <p class="face-status" id="faceStatus" role="status">tap the circle to put your face on it</p>
-          <button class="btn small" type="button" data-add="photo" style="margin-top:6px">Add a photo to our memories</button>
+          <div class="profile-meta" id="profileStart">since May 10, 2025</div>
+          <p class="face-status" id="faceStatus" role="status">tap the photo to change it</p>
+          <div class="profile-actions">
+            <button class="btn small" type="button" id="facePick">Change my photo</button>
+            <button class="btn ghost small" type="button" id="profilePing">Send a heart</button>
+          </div>
         </article>
 
         <div class="stats">
@@ -1337,6 +1370,17 @@
           </div>
         </div>
 
+        <div class="set-card">
+          <button class="set-row" type="button" data-partner>
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg></span>
+            <span class="grow">
+              <span class="set-label" id="profilePartnerLabel">Her profile</span>
+              <span class="set-hint">her photo, her mood, and how far away she is tonight.</span>
+            </span>
+            <span class="set-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
+          </button>
+        </div>
+
         <article class="card" style="margin-top:14px">
           <div class="card-head">
             <span class="card-title">Our Story</span>
@@ -1355,6 +1399,65 @@
             <span class="set-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
           </button>
         </div>
+      </section>
+
+      <!-- ═══ their profile ═══ -->
+      <section class="view" id="view-partner" aria-label="Her profile">
+        <div class="page-head">
+          <button class="back" type="button" data-view="home" aria-label="Back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <h2 class="page-title" id="partnerTitle">Sheamir<small>the other side of us</small></h2>
+        </div>
+
+        <article class="profile-hero theirs">
+          <span class="profile-avatar still">
+            <span class="profile-ring">
+              <span id="partnerFace" class="face">S</span>
+            </span>
+          </span>
+          <div class="profile-name" id="partnerName">Sheamir</div>
+          <div class="profile-sub" id="partnerSince">Together for 0 days</div>
+          <div class="profile-meta" id="partnerClock">—</div>
+          <p class="partner-mood" id="partnerMood">she has not said how she feels yet</p>
+          <div class="profile-actions">
+            <button class="btn small" type="button" id="partnerPing">Send a heart</button>
+            <button class="btn ghost small" type="button" data-view="moments">Our memories</button>
+          </div>
+        </article>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="5" width="17.6" height="14" rx="2.6"/><path d="m4.8 16.4 4.4-4.2 3.4 3.2 2.6-2.4 4.4 4"/></svg></div>
+            <div class="stat-num" id="partnerMem">0</div>
+            <div class="stat-word">Memories</div>
+          </div>
+          <div class="stat">
+            <div class="stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.4h11.6L19 7V19.6H5z"/><path d="M8 9.4h8M8 13h5.4"/></svg></div>
+            <div class="stat-num" id="partnerNotes">0</div>
+            <div class="stat-word">Notes</div>
+          </div>
+          <div class="stat">
+            <div class="stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.6h3l1.6-2.2h6.8L17 7.6h3v11H4z"/><circle cx="12" cy="12.8" r="3.4"/></svg></div>
+            <div class="stat-num" id="partnerSnaps">0</div>
+            <div class="stat-word">Snaps</div>
+          </div>
+        </div>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title" id="partnerNoteTitle">Her last note</span>
+            <button class="card-link" type="button" data-view="notes">All notes</button>
+          </div>
+          <p class="empty-line" id="partnerNote">nothing from her yet — the first one is waiting to be written.</p>
+        </article>
+
+        <article class="card" style="margin-top:14px">
+          <div class="card-head">
+            <span class="card-title" id="partnerWhereTitle">Where she is</span>
+          </div>
+          <p class="empty-line" id="partnerWhere">she has not shared her spot yet.</p>
+        </article>
       </section>
 
       <!-- ═══ settings ═══ -->
@@ -2453,7 +2556,7 @@
     if (ringHeart) ringHeart.addEventListener('click', () => sendHeart());
 
     /* ══════════════════ views ══════════════════ */
-    const VIEWS = ['home', 'moments', 'activities', 'notes', 'gallery', 'timer', 'settings', 'profile'];
+    const VIEWS = ['home', 'moments', 'activities', 'notes', 'gallery', 'timer', 'settings', 'profile', 'partner'];
 
     function showView(name, push) {
       if (VIEWS.indexOf(name) < 0) name = 'home';
@@ -2477,6 +2580,7 @@
       if (name === 'moments' || name === 'notes' || name === 'home' || name === 'gallery') loadAll(true);
       if (name === 'activities') { renderPlans(); renderNextPlan(); loadPlans(); }
       if (name === 'profile' || name === 'settings') renderProfile();
+      if (name === 'partner') renderPartner();
     }
 
     document.querySelectorAll('[data-view]').forEach(el => {
@@ -3334,6 +3438,7 @@
         if (!url) el.hidden = !fallback;
       };
       paint($('profileInitial'), mine, letter);
+      paint($('partnerFace'), faceOf(me === 'her' ? 'him' : 'her'), NAME(me === 'her' ? 'him' : 'her').charAt(0).toUpperCase());
       paint($('settingsInitial'), mine, letter);
       paint($('whoBtn'), mine, letter);
 
@@ -3875,6 +3980,18 @@
       else shareWhere(false);
     });
 
+    /* the clocks and her mood chip lead to the right profile */
+    $('clockHim') && $('clockHim').addEventListener('click', () => showView('profile'));
+    $('clockHer') && $('clockHer').addEventListener('click', () => showView('partner'));
+    $('theirMoodChip') && $('theirMoodChip').addEventListener('click', () => showView('partner'));
+    document.querySelectorAll('[data-partner]').forEach(el => el.addEventListener('click', () => showView('partner')));
+    $('partnerPing') && $('partnerPing').addEventListener('click', () => sendHeart());
+    $('profilePing') && $('profilePing').addEventListener('click', () => sendHeart());
+    $('facePick') && $('facePick').addEventListener('click', () => {
+      if (!state.who) { openGate(); return; }
+      if ($('faceInput')) { try { $('faceInput').click(); } catch (e) {} }
+    });
+
     $('faceBtn') && $('faceBtn').addEventListener('click', () => {
       if (!state.who) { openGate(); return; }
       if ($('faceInput')) { try { $('faceInput').click(); } catch (e) {} }
@@ -4110,6 +4227,83 @@
       if ($('statDays')) $('statDays').textContent = num.format(days);
       if ($('statMem')) $('statMem').textContent = num.format(state.memories.length);
       if ($('statNotes')) $('statNotes').textContent = num.format(state.notes.length);
+      if ($('profileStart')) $('profileStart').textContent = 'since ' + startWords();
+      if ($('profilePartnerLabel')) $('profilePartnerLabel').textContent = NAME(state.who === 'her' ? 'him' : 'her') + '’s profile';
+      renderPartner();
+    }
+
+    /* the date as it is written in the page, never shifted by the phone's zone */
+    function startWords() {
+      try {
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(startISO());
+        if (m) {
+          const at = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+          return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at);
+        }
+      } catch (e) { /* fall through */ }
+      return 'May 10, 2025';
+    }
+
+    /* their half of the page: how they are, when it is for them, and how far */
+    function renderPartner() {
+      if (!$('partnerName')) return;
+      const other = state.who === 'her' ? 'him' : 'her';
+      const name = NAME(other);
+      const she = other === 'her' ? 'she' : 'he';
+      const her = other === 'her' ? 'her' : 'his';
+      const days = Math.floor(Math.max(0, nowLocal() - startLocal) / 86400000);
+      const pair = state.pair || {};
+      const memories = (state.memories || []).filter(m => m && m.from_who === other);
+      const snaps = memories.filter(m => m && m.kind === 'snap');
+      const notes = (state.notes || []).filter(n => n && n.from_who === other)
+        .sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0));
+
+      if ($('partnerTitle')) $('partnerTitle').innerHTML = esc(name) + '<small>the other side of us</small>';
+      if ($('view-partner')) $('view-partner').setAttribute('aria-label', name + '’s profile');
+      if ($('partnerNoteTitle')) $('partnerNoteTitle').textContent = her.charAt(0).toUpperCase() + her.slice(1) + ' last note';
+      if ($('partnerWhereTitle')) $('partnerWhereTitle').textContent = 'Where ' + she + ' is';
+      if ($('partnerName')) $('partnerName').textContent = name;
+      if ($('partnerFace')) $('partnerFace').textContent = name.charAt(0).toUpperCase();
+      if ($('partnerSince')) $('partnerSince').textContent = 'Together for ' + num.format(days) + (days === 1 ? ' day' : ' days') + ' · since ' + startWords();
+      if ($('partnerMem')) $('partnerMem').textContent = num.format(memories.filter(m => m && m.kind !== 'snap').length);
+      if ($('partnerNotes')) $('partnerNotes').textContent = num.format(notes.length);
+      if ($('partnerSnaps')) $('partnerSnaps').textContent = num.format(snaps.length);
+
+      const tz = other === 'her' ? pair.her_tz : pair.him_tz;
+      if ($('partnerClock')) {
+        $('partnerClock').textContent = tz
+          ? 'it is ' + timeIn(tz) + ' where ' + name + ' is · ' + tzName(tz)
+          : 'no clock from ' + name + ' yet';
+      }
+
+      const mood = (Array.isArray(state.moods) ? state.moods : []).find(m => m && m.who === other);
+      if ($('partnerMood')) {
+        $('partnerMood').textContent = mood
+          ? name + ' is feeling ' + mood.label + (mood.note ? ' — ' + mood.note : '') + (mood.updated_at ? ' · ' + agoText(mood.updated_at) : '')
+          : name + ' has not said how ' + she + ' feels yet';
+      }
+
+      if ($('partnerNote')) {
+        const last = notes[0];
+        $('partnerNote').textContent = last
+          ? '“' + last.body + '”' + (last.created_at ? ' — ' + agoText(last.created_at) : '')
+          : 'nothing from ' + name + ' yet — the first one is waiting to be written.';
+      }
+
+      const mine = coordsOf(pair, state.who === 'her' ? 'her' : 'him');
+      const theirs = coordsOf(pair, other);
+      if ($('partnerWhere')) {
+        if (theirs && mine) {
+          const away = kmWords(kmBetween(mine, theirs)).replace(/ apart$/, ' away');
+          $('partnerWhere').innerHTML = name + ' is ' + away +
+            (theirs.at ? ' · ' + her + ' spot was checked ' + agoWords(Date.parse(theirs.at) || Date.now()) : '');
+        } else if (theirs) {
+          $('partnerWhere').innerHTML = name + ' has shared ' + her + ' spot — turn yours on and the distance shows up.';
+        } else {
+          $('partnerWhere').textContent = name + ' has not shared ' + her + ' spot yet.';
+        }
+      }
+      paintFaces();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
