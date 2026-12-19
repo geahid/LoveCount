@@ -765,11 +765,23 @@
       background:
         radial-gradient(60% 60% at 50% 40%, #ffe1ec, #fff4f9 75%);
       border: 1px solid var(--line-2);
-      aspect-ratio: 4 / 3;
+      /* the frame takes the camera's own shape, so a tall selfie is not
+         squeezed into a letterbox — and it never eats the whole screen */
+      --snap-aspect: 1.3333;
+      aspect-ratio: var(--snap-aspect);
+      width: min(100%, calc(56vh * var(--snap-aspect)));
+      margin-inline: auto;
       display: grid; place-items: center;
       color: var(--pink);
     }
-    .snap-stage video, .snap-stage img { width: 100%; height: 100%; object-fit: cover; }
+    .snap-stage video { width: 100%; height: 100%; object-fit: cover; }
+    /* the shot we keep is the whole frame, so show the whole frame */
+    .snap-stage img { width: 100%; height: 100%; object-fit: contain; }
+    .snap-stage canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; background: #1b0d14;
+    }
+    .snap-stage canvas[hidden] { display: none; }
     .snap-stage .snap-hint { text-align: center; padding: 14px; font-size: 12px; color: var(--muted); line-height: 1.5; }
     .snap-stage .snap-hint svg { width: 30px; height: 30px; margin: 0 auto 8px; color: #ffb3cd; }
     .snap-actions { display: flex; gap: 8px; margin-top: 10px; }
@@ -840,7 +852,26 @@
 
     /* ── the distance, as it actually is ── */
     .distance-line.dim { font-size: 11px; color: var(--muted-2); margin-top: 2px; }
-    .where-hint {
+    #heartsEmpty { margin: 0 0 10px; }
+.hearts-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hearts-list[hidden] { display: none; }
+.heart-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px; border-radius: 14px;
+  background: var(--card-2); border: 1px solid var(--line);
+}
+.heart-row.mine { background: #fff3f8; border-color: #ffc9dd; }
+.heart-dot {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: linear-gradient(145deg, var(--pink-2), var(--pink-deep)); color: #fff;
+}
+.heart-dot svg { width: 15px; height: 15px; }
+.heart-copy { display: grid; min-width: 0; }
+.heart-copy b { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.heart-copy small { font-size: 11px; color: var(--muted-2); margin-top: 1px; }
+
+.where-hint {
       margin-top: 8px; font-size: 11.5px; line-height: 1.5; color: var(--muted-2);
     }
     .where-switch { display: inline-flex; align-items: center; gap: 8px; }
@@ -1452,6 +1483,7 @@
         <div class="sheet-body">
           <div class="snap-stage" id="snapStage">
             <video id="snapVideo" playsinline muted autoplay hidden></video>
+            <canvas id="snapCanvas" width="960" height="720" hidden aria-hidden="true"></canvas>
             <img id="snapPreview" alt="" hidden/>
             <div class="snap-hint" id="snapHint">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.6h3l1.6-2.2h6.8L17 7.6h3v11H4z"/><circle cx="12" cy="12.8" r="3.4"/></svg>
@@ -1520,6 +1552,17 @@
         <div class="sheet-foot">
           <button class="btn ghost" type="button" data-close-sheet>Cancel</button>
           <button class="btn" type="submit" id="noteSave">Leave it</button>
+        </div>
+      </form>
+
+      <form id="heartsForm" hidden>
+        <div class="sheet-body">
+          <p class="empty-line" id="heartsEmpty">no hearts yet — send the first one</p>
+          <ul class="hearts-list" id="heartsList" hidden></ul>
+        </div>
+        <div class="sheet-foot">
+          <button class="btn ghost" type="button" data-close-sheet>Close</button>
+          <button class="btn" type="submit" id="heartsSend">Send a heart</button>
         </div>
       </form>
     </div>
@@ -2112,7 +2155,7 @@
     const noteForm = $('noteForm');
     const snapForm = $('snapForm');
     const moodForm = $('moodForm');
-    const SHEET_TITLES = { memory: 'A new moment', note: 'A note for you', snap: 'A quick snap', mood: 'How are you feeling?', plan: 'What are we planning?' };
+    const SHEET_TITLES = { memory: 'A new moment', note: 'A note for you', snap: 'A quick snap', mood: 'How are you feeling?', plan: 'What are we planning?', hearts: 'The hearts we sent' };
 
     function openSheet(mode) {
       const wantsPhoto = mode === 'photo';
@@ -2122,6 +2165,7 @@
       snapForm.hidden = mode !== 'snap';
       moodForm.hidden = mode !== 'mood';
       if ($('planForm')) $('planForm').hidden = mode !== 'plan';
+      if ($('heartsForm')) $('heartsForm').hidden = mode !== 'hearts';
       if ($('planStatus')) { $('planStatus').textContent = ''; $('planStatus').className = 'sheet-status'; }
       if ($('sheetTitle')) $('sheetTitle').textContent = SHEET_TITLES[mode] || 'A new moment';
       if ($('snapStatus')) { $('snapStatus').textContent = ''; $('snapStatus').className = 'sheet-status'; }
@@ -2137,6 +2181,7 @@
       }
       if (mode === 'note') setTimeout(() => { try { $('nBody').focus(); } catch (e) {} }, 60);
       if (mode === 'snap') { resetSnap(); startCamera(); }
+      if (mode === 'hearts') { renderHearts(); markPingsSeen(); }
       if (mode === 'mood') {
         const mine = (state.moods || []).find(m => m && m.who === state.who);
         moodPick = mine ? mine.label : null;
@@ -2323,11 +2368,11 @@
         badge.hidden = false;
         badge.textContent = String(unread.length);
         btn.classList.add('has-unread');
-        btn.setAttribute('aria-label', unread.length + ' new hearts from ' + NAME(others[0].from_who) + ' — tap to send one back');
+        btn.setAttribute('aria-label', unread.length + ' new ' + (unread.length === 1 ? 'heart' : 'hearts') + ' from ' + NAME(others[0].from_who) + ' — tap to see them');
       } else {
         badge.hidden = true;
         btn.classList.remove('has-unread');
-        btn.setAttribute('aria-label', 'Send a heart');
+        btn.setAttribute('aria-label', 'The hearts we sent — tap to see them');
       }
       document.title = (unread.length ? '(' + unread.length + ') ' : '') + 'LoveHub — always here for you';
     }
@@ -2362,7 +2407,39 @@
       }
     }
 
-    $('pingBtn').addEventListener('click', () => { markPingsSeen(); sendHeart(); });
+    function renderHearts() {
+      const list = $('heartsList');
+      const empty = $('heartsEmpty');
+      if (!list) return;
+      const me = state.who;
+      const rows = (state.pings || [])
+        .filter(p => p && p.created_at)
+        .sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0))
+        .slice(0, 12);
+      list.innerHTML = rows.map(p => {
+        const mine = p.from_who === me;
+        const head = mine ? 'you sent a heart' : NAME(p.from_who) + ' sent you a heart';
+        return '<li class="heart-row' + (mine ? ' mine' : '') + '">' +
+          '<span class="heart-dot" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg></span>' +
+          '<span class="heart-copy"><b>' + esc(head) + '</b><small>' + esc(agoWords(Date.parse(p.created_at) || Date.now())) + '</small></span>' +
+          '</li>';
+      }).join('');
+      list.hidden = !rows.length;
+      if (empty) empty.hidden = !!rows.length;
+    }
+
+    $('pingBtn').addEventListener('click', () => {
+      if (!state.who) { openGate(); return; }
+      markPingsSeen();
+      renderHearts();
+      openSheet('hearts');
+    });
+    $('heartsForm') && $('heartsForm').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      await sendHeart();
+      loadPings();
+      renderHearts();
+    });
     const qaPing = $('qaPing');
     if (qaPing) qaPing.addEventListener('click', () => sendHeart());
     const ringHeart = $('ringHeart');
@@ -2789,10 +2866,49 @@
     let snapStream = null;
     let snapBlob = null;
     let snapFacing = 'environment';
+    let snapRaf = 0;
+
+    /* We draw the frame ourselves instead of letting the browser show the raw
+       camera feed: that way nothing gets flipped by the platform, and the
+       picture we keep is exactly the picture that was framed — same crop, same
+       way round. */
+    function stopSnapLoop() {
+      if (snapRaf) { try { cancelAnimationFrame(snapRaf); } catch (e) {} snapRaf = 0; }
+    }
+
+    function paintSnapFrame() {
+      const video = $('snapVideo');
+      const canvas = $('snapCanvas');
+      const stage = $('snapStage');
+      if (!video || !canvas) return;
+      const vw = video.videoWidth, vh = video.videoHeight;
+      if (!vw || !vh) { snapRaf = requestAnimationFrame(paintSnapFrame); return; }
+      /* the stage wears the camera's shape, so the whole picture is framed;
+         the crop below only trims what the screen cannot show anyway */
+      const want = Math.min(1.78, Math.max(0.5, vw / vh));
+      if (stage && stage.dataset.aspect !== String(want)) {
+        stage.dataset.aspect = String(want);
+        stage.style.setProperty('--snap-aspect', want.toFixed(4));
+      }
+      const boxW = (stage && stage.clientWidth) || 4;
+      const boxH = (stage && stage.clientHeight) || 3;
+      const aspect = (boxW / boxH) || 4 / 3;
+      let sw = vw, sh = Math.round(vw / aspect);
+      if (sh > vh) { sh = vh; sw = Math.round(vh * aspect); }
+      const sx = Math.round((vw - sw) / 2), sy = Math.round((vh - sh) / 2);
+      const outW = 960, outH = Math.max(1, Math.round(outW / aspect));
+      if (canvas.width !== outW || canvas.height !== outH) { canvas.width = outW; canvas.height = outH; }
+      const ctx = canvas.getContext('2d');
+      if (ctx) { try { ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outW, outH); } catch (e) { /* not ready */ } }
+      if (canvas.hidden) canvas.hidden = false;
+      snapRaf = requestAnimationFrame(paintSnapFrame);
+    }
 
     function resetSnap() {
       stopCamera();
       snapBlob = null;
+      const canvas = $('snapCanvas');
+      if (canvas) canvas.hidden = true;
       const img = $('snapPreview');
       if (img) { img.hidden = true; img.removeAttribute('src'); }
       if ($('snapVideo')) $('snapVideo').hidden = true;
@@ -2803,6 +2919,11 @@
     }
 
     function stopCamera() {
+      stopSnapLoop();
+      const canvas = $('snapCanvas');
+      if (canvas) canvas.hidden = true;
+      const stage = $('snapStage');
+      if (stage) { delete stage.dataset.aspect; stage.style.removeProperty('--snap-aspect'); }
       if (snapStream) {
         try { snapStream.getTracks().forEach(t => t.stop()); } catch (e) { /* already gone */ }
         snapStream = null;
@@ -2829,6 +2950,8 @@
         if ($('snapPreview')) $('snapPreview').hidden = true;
         if ($('snapFlip')) $('snapFlip').hidden = false;
         try { await video.play(); } catch (e) { /* autoplay can wait for a tap */ }
+        stopSnapLoop();
+        snapRaf = requestAnimationFrame(paintSnapFrame);
       } catch (e) {
         stopCamera();
         if ($('snapHint')) $('snapHint').hidden = false;
@@ -2838,17 +2961,14 @@
 
     function shootSnap() {
       const video = $('snapVideo');
-      if (!video || !snapStream || !video.videoWidth) {
+      const live = $('snapCanvas');
+      if (!video || !snapStream || !video.videoWidth || !live || live.hidden || !live.width) {
         if ($('snapStatus')) $('snapStatus').textContent = 'no camera yet — pick a photo instead';
         if ($('snapInput')) { try { $('snapInput').click(); } catch (e) {} }
         return;
       }
-      const w = video.videoWidth, h = video.videoHeight;
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      try { canvas.getContext('2d').drawImage(video, 0, 0, w, h); } catch (e) {}
-      canvas.toBlob(blob => {
+      /* the frame on screen, untouched — no second crop, no flip */
+      live.toBlob(blob => {
         if (!blob) return;
         snapBlob = new File([blob], 'snap.jpg', { type: 'image/jpeg' });
         const img = $('snapPreview');
