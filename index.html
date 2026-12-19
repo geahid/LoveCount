@@ -237,14 +237,29 @@
         linear-gradient(180deg, rgba(120, 20, 80, .1), rgba(30, 8, 24, .78) 72%),
         linear-gradient(160deg, #7d1b52, #43113a 46%, #24102b);
     }
+    .hero-card {
+      background: linear-gradient(180deg, #73204f 0%, #531345 40%, #2c0d28 100%);
+    }
+    .hero-card::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 66%;
+      background: linear-gradient(180deg, rgba(20, 7, 20, 0), rgba(20, 7, 20, .74));
+      z-index: 1; pointer-events: none;
+    }
     .hero-sky { position: absolute; inset: 0; overflow: hidden; }
     .hero-sun {
-      position: absolute; left: 62%; top: 16%;
-      width: 128px; height: 128px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 190, 160, .95), rgba(255, 120, 140, .55) 45%, rgba(255, 90, 140, 0) 70%);
+      position: absolute; right: 15%; bottom: 84px;
+      width: 86px; height: 86px; border-radius: 50%;
+      background: radial-gradient(circle at 50% 42%, #fff3e2 0%, #ffd0ac 42%, #ff9bb6 78%, #f07fa2 100%);
     }
-    .hero-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46%; }
-    .hero-lines { position: absolute; inset: 0; opacity: .5; }
+    .hero-sun::after {
+      content: ''; position: absolute; inset: -42px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 196, 160, .3), rgba(255, 120, 150, .1) 46%, transparent 70%);
+    }
+    .hero-haze {
+      position: absolute; left: 0; right: 0; bottom: 72px; height: 64px;
+      background: linear-gradient(180deg, rgba(255, 150, 180, .18), rgba(255, 150, 180, 0));
+    }
+    .hero-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 58%; display: block; }
     .hero-copy { position: relative; z-index: 2; }
     .hero-days {
       display: none; align-items: center; gap: 7px;
@@ -697,14 +712,11 @@
             <div class="home-col">
               <article class="card hero-card">
                 <div class="hero-sky" aria-hidden="true">
+                  <div class="hero-haze"></div>
                   <div class="hero-sun"></div>
-                  <svg class="hero-hills" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M0 118c46-16 78-6 118 10 38 15 72 12 108-4 40-18 74-24 106-12 30 11 50 20 68 26v22H0z" fill="rgba(28,8,22,.55)"/>
-                    <path d="M0 138c56-18 96-4 138 8 44 12 84 6 118-8 34-13 68-16 96-8 20 6 34 12 48 16v14H0z" fill="rgba(16,5,14,.85)"/>
-                  </svg>
-                  <svg class="hero-lines" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M250 46c14-22 42-24 52-10 8 12-2 24-14 20" fill="none" stroke="rgba(255,220,235,.4)" stroke-width="1.6" stroke-linecap="round"/>
-                    <path d="M264 30c6-10 18-10 22-3" fill="none" stroke="rgba(255,220,235,.28)" stroke-width="1.4" stroke-linecap="round"/>
+                  <svg class="hero-hills" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+                    <path d="M0 58c34-15 63-19 93-13 30 6 52 15 84 15 30 0 55-11 86-17 30-6 56-2 78 6 20 7 40 13 59 15v56H0Z" fill="rgba(122, 32, 84, .5)"/>
+                    <path d="M0 86c40-17 74-15 106-5 34 11 62 13 96 4 32-10 60-12 88-4 24 7 44 13 66 17v22H0Z" fill="rgba(22, 7, 20, .93)"/>
                   </svg>
                 </div>
                 <div class="hero-copy">
@@ -843,6 +855,13 @@
                 <div class="set-hint">The last moments and notes are kept for when the signal drops.</div>
               </div>
               <button class="btn ghost small" type="button" id="clearCache">Clear</button>
+            </div>
+            <div class="set-row">
+              <div class="grow">
+                <div class="set-label">Install LoveHub</div>
+                <div class="set-hint" id="installHint">Put it on the home screen and it opens like an app — no address bar, no tabs.</div>
+              </div>
+              <button class="btn small" type="button" id="installBtn">Install</button>
             </div>
             <div class="set-row">
               <div class="grow">
@@ -1604,6 +1623,67 @@
       toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
     }
 
+    /* ══════════════════ install it as an app ══════════════════ */
+    let installPrompt = null;
+    const installed = () => window.matchMedia('(display-mode: standalone)').matches ||
+                            window.navigator.standalone === true;
+
+    function paintInstall(gotIt) {
+      const hint = $('installHint');
+      const btn = $('installBtn');
+      if (!hint || !btn) return;
+      if (installed()) {
+        hint.textContent = 'installed on this phone — open it from your home screen';
+        btn.hidden = true;
+        return;
+      }
+      btn.hidden = false;
+      if (gotIt) {
+        hint.textContent = 'one tap and it lives on your home screen.';
+        btn.textContent = 'Install';
+      } else if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
+        hint.textContent = 'in Safari: tap Share, then “Add to Home Screen”.';
+        btn.textContent = 'How';
+      } else {
+        hint.textContent = 'in Chrome: open the three-dot menu and choose “Install app”.';
+        btn.textContent = 'How';
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', ev => {
+      ev.preventDefault();
+      installPrompt = ev;
+      paintInstall(true);
+    });
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      paintInstall(false);
+      toast('installed — it is with your other apps now');
+    });
+
+    $('installBtn') && $('installBtn').addEventListener('click', async () => {
+      if (installPrompt) {
+        installPrompt.prompt();
+        try {
+          const choice = await installPrompt.userChoice;
+          toast(choice && choice.outcome === 'accepted' ? 'installing…' : 'that is alright — it stays in the browser');
+        } catch (e) { /* the prompt was dismissed */ }
+        installPrompt = null;
+        paintInstall(false);
+        return;
+      }
+      toast(/iPad|iPhone|iPod/.test(navigator.userAgent)
+        ? 'tap Share at the bottom, then Add to Home Screen'
+        : 'open the browser menu, then Install app');
+    });
+
+    /* the worker is what makes the install button real, and what opens the page offline */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => { /* not fatal */ });
+      });
+    }
+
     /* ══════════════════ go ══════════════════ */
     function boot() {
       renderMemories();
@@ -1613,6 +1693,7 @@
       setSync(true);
 
       refreshNames();
+      paintInstall(!!installPrompt);
       const startView = (location.hash || '').replace('#', '');
       showView(VIEWS.indexOf(startView) >= 0 ? startView : 'home', false);
 
