@@ -29,6 +29,8 @@
 
     html { scroll-behavior: smooth; }
 
+    ::selection { background: rgba(255,70,115,.35); color: #fff; }
+
     body {
       background:
         linear-gradient(180deg, #150008 0%, #0d0005 55%, #060003 100%),
@@ -37,7 +39,12 @@
       overflow-x: hidden;
       position: relative;
       color: #fff;
+      /* the page is an artwork: tapping/dragging must never paint blue boxes */
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
+    input, textarea { -webkit-user-select: text; user-select: text; }
 
     /* Cinematic vignette */
     body::after {
@@ -47,22 +54,26 @@
       pointer-events: none; z-index: 50;
     }
 
-    /* ── Ambient background ── */
-    .orb {
-      position: fixed; border-radius: 50%; filter: blur(90px);
-      pointer-events: none; z-index: 0;
-      animation: orb-drift 14s ease-in-out infinite alternate;
+    /* ── Ambient background: one painted gradient, moved on the GPU ── */
+    .aurora {
+      position: fixed; inset: -18%; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(36% 30% at 22% 16%, rgba(150,0,26,.55), transparent 70%),
+        radial-gradient(28% 24% at 78% 10%, rgba(96,0,32,.5), transparent 72%),
+        radial-gradient(24% 22% at 54% 58%, rgba(122,0,48,.42), transparent 74%);
+      animation: aurora-drift 30s ease-in-out infinite alternate;
+      will-change: transform;
     }
-    @keyframes orb-drift {
-      0%   { opacity: 0.12; transform: scale(1)    translate(0, 0); }
-      50%  { opacity: 0.26; transform: scale(1.18) translate(18px, -12px); }
-      100% { opacity: 0.32; transform: scale(1.32) translate(-14px, 16px); }
+    @keyframes aurora-drift {
+      from { transform: translate3d(-1.2%, -1%, 0) scale(1); }
+      to   { transform: translate3d(1.2%, 1.4%, 0) scale(1.05); }
     }
 
     .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
     .star {
       position: absolute; border-radius: 50%;
       background: #ffd9e2;
+      will-change: opacity;
       animation: twinkle var(--td, 3s) ease-in-out var(--delay, 0s) infinite;
     }
     @keyframes twinkle {
@@ -73,8 +84,7 @@
     /* Soft floating dust motes for depth */
     .mote {
       position: fixed; border-radius: 50%;
-      background: radial-gradient(circle, rgba(255,170,190,.9), rgba(255,120,160,0) 70%);
-      filter: blur(2px);
+      background: radial-gradient(circle, rgba(255,170,190,.85), rgba(255,120,160,0) 70%);
       pointer-events: none; z-index: 1;
       opacity: 0;
       animation: mote-rise var(--md, 26s) linear var(--delay, 0s) infinite;
@@ -184,8 +194,7 @@
     .aura {
       position: absolute; inset: -14%;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255,50,95,.42) 0%, rgba(220,15,70,.16) 45%, transparent 72%);
-      filter: blur(26px);
+      background: radial-gradient(circle, rgba(255,60,105,.46) 0%, rgba(255,50,95,.26) 26%, rgba(200,10,60,.12) 50%, transparent 72%);
       animation: aura-beat var(--beat-dur) ease-in-out infinite;
       pointer-events: none;
     }
@@ -201,8 +210,7 @@
     .ground-glow {
       position: absolute; left: 8%; right: 8%; bottom: -7%;
       height: 16%;
-      background: radial-gradient(ellipse at center, rgba(255,60,105,.5) 0%, rgba(200,10,60,.18) 45%, transparent 72%);
-      filter: blur(9px);
+      background: radial-gradient(ellipse at center, rgba(255,60,105,.45) 0%, rgba(230,30,80,.2) 34%, rgba(180,0,50,.08) 58%, transparent 76%);
       animation: ground-beat var(--beat-dur) ease-in-out infinite;
       pointer-events: none;
     }
@@ -215,7 +223,6 @@
 
     .heart-beat svg {
       position: relative; width: 100%; height: 100%; display: block;
-      filter: drop-shadow(0 6px 18px rgba(0,0,0,.45));
     }
 
     /* Specular sweep across the glossy surface */
@@ -273,13 +280,13 @@
     }
     .counter-card {
       position: relative;
-      background: linear-gradient(160deg, rgba(200,25,55,.16), rgba(120,5,30,.10) 55%, rgba(60,0,18,.14));
+      background:
+        linear-gradient(160deg, rgba(200,25,55,.2), rgba(120,5,30,.14) 55%, rgba(60,0,18,.2)),
+        rgba(22,0,9,.55);
       border: 1px solid rgba(220,60,80,0.25);
       border-radius: 14px;
       padding: clamp(9px,2vw,16px) clamp(5px,1.5vw,10px);
       text-align: center;
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
       box-shadow: 0 4px 24px rgba(180,10,40,0.18),
                   inset 0 1px 0 rgba(255,255,255,0.08),
                   inset 0 -12px 24px rgba(40,0,10,.25);
@@ -377,8 +384,8 @@
       content: ''; position: absolute; left: 50%; top: 8%;
       width: 74%; aspect-ratio: 1; transform: translateX(-50%);
       border-radius: 50%; pointer-events: none; z-index: -1;
-      background: radial-gradient(circle, rgba(255,40,90,.11), transparent 66%);
-      filter: blur(44px);
+      background: radial-gradient(circle,
+        rgba(255,45,95,.10) 0%, rgba(255,40,90,.06) 30%, rgba(255,40,90,.025) 52%, transparent 70%);
     }
 
     .eyebrow {
@@ -410,10 +417,9 @@
     }
     .stat {
       border-radius: 16px; padding: clamp(12px, 2.4vw, 18px) 8px;
-      background: linear-gradient(160deg, rgba(200,25,55,.18), rgba(70,0,22,.16));
+      background: linear-gradient(160deg, rgba(200,25,55,.2), rgba(70,0,22,.2)), rgba(22,0,9,.5);
       border: 1px solid rgba(220,60,80,.22);
       box-shadow: 0 10px 30px rgba(120,0,30,.22), inset 0 1px 0 rgba(255,255,255,.07);
-      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
       transition: transform .35s cubic-bezier(.2,.8,.3,1), border-color .35s, box-shadow .35s;
     }
     .stat:hover { transform: translateY(-4px); border-color: rgba(255,120,150,.5); }
@@ -438,7 +444,7 @@
     .ring { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
     .ring circle { fill: none; stroke-width: 6; stroke-linecap: round; }
     .ring-bg { stroke: rgba(255,110,145,.15); }
-    .ring-fg { stroke: url(#ringGrad); filter: drop-shadow(0 0 9px rgba(255,60,105,.7)); transition: stroke-dashoffset .9s linear; }
+    .ring-fg { stroke: url(#ringGrad); transition: stroke-dashoffset .9s linear; }
     .ring-center {
       position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 3px;
@@ -499,10 +505,9 @@
       position: relative; text-align: center;
       padding: clamp(16px, 3vw, 22px) clamp(12px, 2.4vw, 18px);
       border-radius: 20px;
-      background: linear-gradient(160deg, rgba(200,25,55,.16), rgba(70,0,22,.18));
+      background: linear-gradient(160deg, rgba(200,25,55,.18), rgba(70,0,22,.2)), rgba(22,0,9,.55);
       border: 1px solid rgba(220,60,80,.22);
       box-shadow: 0 14px 40px rgba(90,0,25,.28), inset 0 1px 0 rgba(255,255,255,.06);
-      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
       transition: border-color .4s, box-shadow .4s, transform .4s;
     }
     .mood-card.mine { border-color: rgba(255,120,150,.42); }
@@ -635,7 +640,6 @@
       background: linear-gradient(150deg, #ffb3c4, #ff3d6e 55%, #b10035);
       -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
-      filter: drop-shadow(0 0 6px rgba(255,60,105,.55));
     }
     .since-text .heart-glyph { margin: 0 6px .1em; }
 
@@ -650,7 +654,7 @@
     /* drawn petals + bursts (SVG shapes, no emoji) */
     .petal .flut { display: block; }
     .petal svg, .burst svg { display: block; width: 100%; height: 100%; }
-    .petal svg { filter: drop-shadow(0 2px 6px rgba(255,40,90,.35)); }
+
     .mood-label {
       margin-top: 8px; font-family: 'Playfair Display', serif; font-style: italic;
       font-size: clamp(15px, 2.4vw, 18px); color: #ffe6ec;
@@ -679,10 +683,9 @@
       margin-top: clamp(14px, 2.6vh, 20px);
       padding: clamp(14px, 3vw, 22px);
       border-radius: 18px;
-      background: rgba(52,0,18,.5);
+      background: rgba(34,0,12,.72);
       border: 1px solid rgba(220,60,80,.3);
       box-shadow: 0 16px 44px rgba(60,0,18,.4);
-      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     }
     .mood-picker[hidden] { display: none; }
     .mood-picker-title {
@@ -789,6 +792,54 @@
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+    /* ── Reading progress ── */
+    .progress {
+      position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 65;
+      background: rgba(255,120,150,.12); pointer-events: none;
+    }
+    .progress-fill {
+      height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%;
+      background: linear-gradient(90deg, rgba(255,140,170,.55), #ff3d6e 60%, #ffd0dc);
+      box-shadow: 0 0 12px rgba(255,60,105,.7);
+      will-change: transform;
+    }
+
+    /* ── Spotlight that follows the pointer (desktop only) ── */
+    .spotlight {
+      position: fixed; top: 0; left: 0; width: 620px; height: 620px;
+      margin: -310px 0 0 -310px; z-index: 1; pointer-events: none;
+      background: radial-gradient(circle, rgba(255,90,130,.11), rgba(255,60,105,.045) 38%, transparent 66%);
+      opacity: 0; transition: opacity .5s ease; will-change: transform;
+    }
+
+    /* ── Staggered chapter entrances ── */
+    .reveal > * {
+      opacity: 0; transform: translateY(20px);
+      transition: opacity .75s ease, transform .75s cubic-bezier(.2,.85,.3,1);
+    }
+    .reveal.in > * { opacity: 1; transform: none; }
+    .reveal.in > *:nth-child(1) { transition-delay: .04s; }
+    .reveal.in > *:nth-child(2) { transition-delay: .1s; }
+    .reveal.in > *:nth-child(3) { transition-delay: .16s; }
+    .reveal.in > *:nth-child(4) { transition-delay: .22s; }
+    .reveal.in > *:nth-child(5) { transition-delay: .28s; }
+    .reveal.in > *:nth-child(6) { transition-delay: .34s; }
+    .reveal.in > *:nth-child(n+7) { transition-delay: .4s; }
+
+    /* ── Old / weak device: keep the look, drop the per-frame cost ── */
+    html.low-power .sky .s-glow { filter: none; opacity: .6; }
+    html.low-power .aurora { animation-duration: 70s; }
+    html.low-power .sweep { animation: none; }
+    html.low-power .spotlight { display: none; }
+
+    /* ── Don't animate what nobody can see ── */
+    .offscreen *, .offscreen *::before, .offscreen *::after { animation-play-state: paused !important; }
+    html.is-hidden *, html.is-hidden *::before, html.is-hidden *::after { animation-play-state: paused !important; }
+
+    /* ── Press feedback ── */
+    .who-btn:active, .mood-chip:active, .mood-edit:active,
+    .mood-save:active, .mood-cancel:active { transform: scale(.95); }
+
     /* ── Reduced motion ── */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -799,16 +850,23 @@
       }
       .star, .mote, .petal { display: none; }
       .reveal { opacity: 1 !important; transform: none !important; }
+      .reveal > * { opacity: 1 !important; transform: none !important; }
       .burst { display: none; }
     }
   </style>
+  <noscript>
+    <style>
+      .reveal, .reveal > * { opacity: 1 !important; transform: none !important; }
+    </style>
+  </noscript>
 </head>
 <body>
 
+  <div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="spotlight" id="spotlight" aria-hidden="true"></div>
+
 <main class="hero" id="top">
-  <div class="orb" style="width:500px;height:500px;background:#900010;top:-150px;left:-150px;animation-delay:0s;"></div>
-  <div class="orb" style="width:350px;height:350px;background:#600020;bottom:-100px;right:-100px;animation-delay:3s;"></div>
-  <div class="orb" style="width:250px;height:250px;background:#7a0030;top:40%;left:40%;animation-delay:1.5s;"></div>
+  <div class="aurora" aria-hidden="true"></div>
   <div class="stars" id="stars" aria-hidden="true"></div>
 
   <!-- Name -->
@@ -1059,8 +1117,13 @@
 
     /* ── Twinkling stars ── */
     const compact = window.innerWidth < 640;
+    /* weak phones: fewer moving parts rather than a janky page */
+    const lowPower = reduceMotion
+      || (navigator.hardwareConcurrency || 8) <= 2
+      || (navigator.deviceMemory || 8) <= 2;
+    if (lowPower) document.documentElement.classList.add('low-power');
     const starsEl = document.getElementById('stars');
-    for (let i = 0; i < (compact ? 42 : 70); i++) {
+    for (let i = 0; i < (lowPower ? 16 : compact ? 30 : 52); i++) {
       const s = document.createElement('div');
       s.className = 'star';
       const size = (1 + Math.random() * 2.2).toFixed(1);
@@ -1075,7 +1138,7 @@
 
     /* ── Floating dust motes ── */
     if (!reduceMotion) {
-      for (let i = 0; i < (compact ? 8 : 14); i++) {
+      for (let i = 0; i < (lowPower ? 0 : compact ? 5 : 9); i++) {
         const m = document.createElement('div');
         m.className = 'mote';
         const size = (4 + Math.random() * 9).toFixed(1);
@@ -1098,7 +1161,7 @@
         ['spark', '#ffe6ec'], ['leaf', '#c24a6e'], ['petal', '#ffb3c4']
       ];
       PETALS.forEach(([kind, fill]) => {
-        for (let i = 0; i < (compact ? 1 : 2); i++) {
+        for (let i = 0; i < (lowPower ? 0 : compact ? 1 : 2); i++) {
           const p = document.createElement('div');
           p.className = 'petal';
           const flut = document.createElement('span');
@@ -1329,6 +1392,38 @@
       const HEARTBEATS_PER_SEC = 1.2;   /* ~72 bpm */
       const LUNAR_DAYS = 29.53059;
 
+      let statsLive = false;
+      function paintStats(k) {
+        const now = nowLocal();
+        const sec = Math.max(0, Math.floor((now - startLocalMs) / 1000));
+        const days = Math.floor(sec / 86400);
+        if (el('statDays')) el('statDays').textContent = num.format(Math.round(days * k));
+        if (el('statHours')) el('statHours').textContent = num.format(Math.round(Math.floor(sec / 3600) * k));
+        if (el('statBeats')) el('statBeats').textContent = '≈' + compactNum.format(Math.round(sec * HEARTBEATS_PER_SEC * k));
+        if (el('statMoons')) el('statMoons').textContent = num.format(Math.floor(days / LUNAR_DAYS * k));
+      }
+
+      /* the numbers roll up from zero the first time she scrolls to them */
+      const usSection = el('us');
+      if (usSection && !reduceMotion && 'IntersectionObserver' in window) {
+        const once = new IntersectionObserver(([entry]) => {
+          if (!entry.isIntersecting) return;
+          once.disconnect();
+          const t0 = performance.now(), dur = 1200;
+          const ease = t => 1 - Math.pow(1 - t, 3);
+          const step = now => {
+            const prog = Math.min(1, (now - t0) / dur);
+            paintStats(ease(prog));
+            if (prog < 1) requestAnimationFrame(step);
+            else { statsLive = true; paintStats(1); }
+          };
+          requestAnimationFrame(step);
+        }, { threshold: 0.22 });
+        once.observe(usSection);
+      } else {
+        statsLive = true;
+      }
+
       function refresh() {
         const now = nowLocal();
         const sec = Math.max(0, Math.floor((now - startLocalMs) / 1000));
@@ -1336,10 +1431,7 @@
 
         const wordsEl = el('elapsedWords');
         if (wordsEl) wordsEl.textContent = wordsOf(elapsedParts(startLocalMs, now));
-        if (el('statDays')) el('statDays').textContent = num.format(days);
-        if (el('statHours')) el('statHours').textContent = num.format(Math.floor(sec / 3600));
-        if (el('statBeats')) el('statBeats').textContent = '≈' + compactNum.format(Math.round(sec * HEARTBEATS_PER_SEC));
-        if (el('statMoons')) el('statMoons').textContent = num.format(Math.floor(days / LUNAR_DAYS));
+        if (statsLive) paintStats(1);
         if (el('footDays')) el('footDays').textContent = num.format(days);
 
         const ms = nextMonthsary(now);
@@ -1453,13 +1545,6 @@
         reveals.forEach(node => node.classList.add('in'));
       }
 
-      /* ── Scroll hint fades once you start reading ── */
-      const hint = el('scrollHint');
-      if (hint) {
-        const onScroll = () => hint.classList.toggle('hide', window.scrollY > 30);
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
-      }
     })();
 
     /* ══════════ Moods: shared between the two of us, live ══════════ */
@@ -1840,8 +1925,90 @@
       else syncEditButtons();
 
       sync();
-      setInterval(() => { if (!document.hidden) sync(); }, 5000);
+      let moodsVisible = true;
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+          const nowVisible = entry.isIntersecting;
+          if (nowVisible && !moodsVisible) sync();
+          moodsVisible = nowVisible;
+        }, { rootMargin: '20% 0px' }).observe(section);
+      }
+      /* nothing to poll while she is reading the top of the page */
+      setInterval(() => { if (!document.hidden && moodsVisible) sync(); }, 5000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+    })();
+    /* ══════════ Motion: cheap, GPU-only, and it sleeps when unseen ══════════ */
+    (function motion() {
+      const root = document.documentElement;
+      const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+      /* a background tab costs nothing */
+      const setHidden = () => root.classList.toggle('is-hidden', document.hidden);
+      document.addEventListener('visibilitychange', setHidden);
+      setHidden();
+
+      /* chapters that are far off screen stop animating */
+      if ('IntersectionObserver' in window) {
+        const sleep = new IntersectionObserver(entries => {
+          entries.forEach(entry => entry.target.classList.toggle('offscreen', !entry.isIntersecting));
+        }, { rootMargin: '30% 0px' });
+        document.querySelectorAll('.section, .footer').forEach(node => sleep.observe(node));
+      }
+
+      /* reading progress + a slow parallax lift on the heart */
+      const fill = document.getElementById('progressFill');
+      const heartWrap = document.querySelector('.heart-container');
+      const hint = document.getElementById('scrollHint');
+      let queued = false;
+      function onScroll() {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          const y = window.scrollY || 0;
+          const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          if (fill) fill.style.transform = 'scaleX(' + Math.min(1, Math.max(0, y / max)).toFixed(4) + ')';
+          if (hint) hint.classList.toggle('hide', y > 30);
+          if (heartWrap && !reduceMotion && y < window.innerHeight * 1.5) {
+            heartWrap.style.transform = 'translate3d(0,' + (y * 0.08).toFixed(1) + 'px,0)';
+          }
+          queued = false;
+        });
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+      onScroll();
+
+      if (!fine || reduceMotion) return;
+
+      /* a warm spotlight that follows the cursor */
+      const spot = document.getElementById('spotlight');
+      if (spot) {
+        let sx = window.innerWidth * 0.5, sy = window.innerHeight * 0.3, pending = false;
+        window.addEventListener('pointermove', ev => {
+          sx = ev.clientX; sy = ev.clientY;
+          if (pending) return;
+          pending = true;
+          requestAnimationFrame(() => {
+            spot.style.transform = 'translate3d(' + sx + 'px,' + sy + 'px,0)';
+            spot.style.opacity = '1';
+            pending = false;
+          });
+        }, { passive: true });
+        document.addEventListener('pointerleave', () => { spot.style.opacity = '0'; });
+      }
+
+      /* cards lean towards the pointer */
+      document.querySelectorAll('.mood-card, .stat').forEach(card => {
+        card.addEventListener('pointermove', ev => {
+          const r = card.getBoundingClientRect();
+          const x = (ev.clientX - r.left) / r.width - 0.5;
+          const y = (ev.clientY - r.top) / r.height - 0.5;
+          card.style.transform =
+            'perspective(640px) rotateY(' + (x * 7).toFixed(2) + 'deg) rotateX(' +
+            (-y * 7).toFixed(2) + 'deg) translateY(-2px)';
+        }, { passive: true });
+        card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+      });
     })();
   </script>
 </body>
