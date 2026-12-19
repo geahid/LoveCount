@@ -1589,14 +1589,14 @@
             <span class="card-title" id="partnerNoteTitle">Her last note</span>
             <button class="card-link" type="button" data-view="notes">All notes</button>
           </div>
-          <p class="empty-line" id="partnerNote">nothing from her yet — the first one is waiting to be written.</p>
+          <p class="empty-line" id="partnerNote">nothing yet</p>
         </article>
 
         <article class="card" style="margin-top:14px">
           <div class="card-head">
             <span class="card-title" id="partnerWhereTitle">Where she is</span>
           </div>
-          <p class="empty-line" id="partnerWhere">she has not shared her spot yet.</p>
+          <p class="empty-line" id="partnerWhere">no spot yet</p>
         </article>
 
       </section>
@@ -1664,7 +1664,7 @@
             <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.6 8V5.4H5.4v13.2h9.2V16"/><path d="M11 12h8.4M16.6 8.8 19.8 12l-3.2 3.2"/></svg></span>
             <span class="grow">
               <span class="set-label" style="color:#d02b5e">Log Out</span>
-              <span class="set-hint">Asks for the password again on this phone.</span>
+              <span class="set-hint">asks for the password again</span>
             </span>
             <span class="set-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
           </button>
@@ -1736,7 +1736,7 @@
             <img id="snapPreview" alt="" hidden/>
             <div class="snap-hint" id="snapHint">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.6h3l1.6-2.2h6.8L17 7.6h3v11H4z"/><circle cx="12" cy="12.8" r="3.4"/></svg>
-              One tap and they see what you see.
+              one tap
             </div>
           </div>
           <div class="snap-actions">
@@ -2170,17 +2170,17 @@
 
       if (!momentsOnly().length) {
         homeMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'nothing yet', 'Add a moment', 'memory');
-        allMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'Nothing kept yet. The first one is the hardest to write and the nicest to find later.', 'Add our first moment', 'memory');
+        allMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'nothing yet', 'Add our first moment', 'memory');
         renderSnaps();
         renderGallery();
         paintHeroPhoto();
         return;
       }
       if (!list.length) {
-        homeMoments.innerHTML = '<p class="empty-line" style="padding:8px 2px">Nothing matches that.</p>';
+        homeMoments.innerHTML = '<p class="empty-line" style="padding:8px 2px">nothing matches that</p>';
         allMoments.innerHTML = state.memFilter === 'photos'
-          ? emptyHTML(EMPTY_MOMENTS, 'No photos yet — a moment with a picture lands here.', 'Add a photo', 'photo')
-          : emptyHTML(EMPTY_MOMENTS, 'Nothing here yet for that one.', 'Add a moment', 'memory');
+          ? emptyHTML(EMPTY_MOMENTS, 'nothing yet', 'Add a photo', 'photo')
+          : emptyHTML(EMPTY_MOMENTS, 'nothing here for that', 'Add a moment', 'memory');
         renderSnaps();
         renderGallery();
         paintHeroPhoto();
@@ -2197,7 +2197,7 @@
       if (!grid) return;
       const photos = state.memories.filter(m => m.photo_url);
       if (!photos.length) {
-        grid.innerHTML = emptyHTML(EMPTY_MOMENTS, 'No photos yet. Add a moment with a picture and it lands here.', 'Add a photo', 'photo');
+        grid.innerHTML = emptyHTML(EMPTY_MOMENTS, 'no photos yet', 'Add a photo', 'photo');
         grid.style.display = 'block';
         return;
       }
@@ -2246,7 +2246,7 @@
       if (grid) {
         grid.innerHTML = snaps.length
           ? snaps.map(snapHTML).join('')
-          : emptyHTML(EMPTY_MOMENTS, 'No snaps yet. One tap and they see what you see.', 'Take a snap', 'snap');
+          : emptyHTML(EMPTY_MOMENTS, 'no snaps yet', 'Take a snap', 'snap');
       }
     }
 
@@ -2290,7 +2290,7 @@
       allNotes = allNotes || $('all-notes');
       if (!state.notes.length) {
         homeNote.innerHTML = emptyHTML(EMPTY_NOTES, 'nothing yet', 'Write a note', 'note');
-        allNotes.innerHTML = '<p class="empty-line" style="padding:4px 2px">Nothing written yet. Short ones count — they are the ones read twice.</p>';
+        allNotes.innerHTML = '<p class="empty-line" style="padding:4px 2px">nothing yet</p>';
         renderFeaturedNote();
         return;
       }
@@ -2305,7 +2305,7 @@
       const n = state.notes[0];
       if (!n) {
         box.innerHTML = '<p class="note-feature-text">“I just want you to know…”</p>' +
-          '<div class="note-feature-meta">Write the first one — it will be here waiting.</div>';
+          '<div class="note-feature-meta">write the first one</div>';
         return;
       }
       let pretty = '';
@@ -3923,7 +3923,7 @@
       });
       box.innerHTML = list.length
         ? list.map(p => planRow(p, true)).join('')
-        : '<p class="plan-empty">Nothing planned yet. Tap one of these and pick the day and the hour — it lands on their phone too.</p>';
+        : '<p class="plan-empty">nothing planned yet</p>';
     }
 
     function renderNextPlan() {
@@ -4398,7 +4398,7 @@
       const notes = (state.notes || []).filter(n => n && n.from_who === other)
         .sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0));
 
-      if ($('partnerTitle')) $('partnerTitle').innerHTML = esc(name) + '<small>the other side of us</small>';
+      if ($('partnerTitle')) $('partnerTitle').innerHTML = esc(name);
       if ($('view-partner')) $('view-partner').setAttribute('aria-label', name + '’s profile');
       if ($('partnerNoteTitle')) $('partnerNoteTitle').textContent = her.charAt(0).toUpperCase() + her.slice(1) + ' last note';
       if ($('partnerWhereTitle')) $('partnerWhereTitle').textContent = 'Where ' + she + ' is';
@@ -4413,7 +4413,7 @@
       if ($('partnerClock')) {
         $('partnerClock').textContent = tz
           ? 'it is ' + timeIn(tz) + ' where ' + name + ' is · ' + tzName(tz)
-          : 'no clock from ' + name + ' yet';
+          : 'no clock yet';
       }
 
       const mood = (Array.isArray(state.moods) ? state.moods : []).find(m => m && m.who === other);
@@ -4427,7 +4427,7 @@
         const last = notes[0];
         $('partnerNote').textContent = last
           ? '“' + last.body + '”' + (last.created_at ? ' — ' + agoText(last.created_at) : '')
-          : 'nothing from ' + name + ' yet — the first one is waiting to be written.';
+          : 'nothing yet';
       }
 
       const mine = coordsOf(pair, state.who === 'her' ? 'her' : 'him');
