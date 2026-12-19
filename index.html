@@ -754,6 +754,20 @@
       text-decoration: underline; text-underline-offset: 2px;
     }
     .gate-note { margin-top: 10px; }
+
+    .timer-since { margin-top: 6px; font-size: 10.5px; letter-spacing: .4px; color: var(--muted-2); }
+    .timer-since b { color: var(--pink-deep); font-weight: 500; }
+
+    .errbar {
+      position: fixed; left: 50%; bottom: calc(var(--nav-h) + 68px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      max-width: min(420px, calc(100vw - 32px));
+      padding: 9px 14px; border-radius: 14px;
+      background: #4a0d24; color: #ffd8e6; font-size: 11px; line-height: 1.4;
+      text-align: left; z-index: 110;
+      box-shadow: 0 16px 30px -18px rgba(0, 0, 0, .8);
+    }
+    .errbar[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -859,6 +873,7 @@
           </div>
           <div class="timer-num" id="timerDays">0</div>
           <div class="timer-word">Days Together</div>
+          <p class="timer-since">since <b id="timerSince">May 10, 2025</b></p>
           <div class="timer-sub" id="timerSub">and counting</div>
         </article>
 
@@ -1384,6 +1399,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="errbar" id="errBar" type="button" hidden></button>
 
 
   <script>
@@ -1408,6 +1424,29 @@
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const NAME = who => (CONFIG.people[who] || (who === 'her' ? 'Sheamir' : 'Geahid'));
 
+    const LC_ERRORS = [];
+    window.LC_ERRORS = LC_ERRORS;
+
+    function reportError(label, err) {
+      const msg = label + ': ' + ((err && (err.message || err)) || 'unknown');
+      if (LC_ERRORS.indexOf(msg) < 0) LC_ERRORS.push(msg);
+      const bar = document.getElementById('errBar');
+      if (bar) {
+        bar.hidden = false;
+        bar.textContent = 'something hiccuped — ' + msg;
+        bar.onclick = () => { bar.hidden = true; };
+      }
+      try { console.warn('[lovehub]', msg); } catch (e) { /* no console */ }
+    }
+
+    function safe(label, fn) {
+      try { return fn(); } catch (e) { reportError(label, e); return null; }
+    }
+
+    window.addEventListener('error', ev => {
+      reportError('page', ev && (ev.message || (ev.error && ev.error.message)));
+    });
+
     const store = {
       get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
       set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
@@ -1419,6 +1458,10 @@
         return v == null ? fallback : v;
       } catch (e) { return fallback; }
     };
+
+    /* a saved list can be old, half-written or from another build; anything
+       that is not a list of objects is thrown away rather than trusted */
+    const asList = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
 
     const esc = s => String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -1457,11 +1500,11 @@
     /* ══════════════════ state ══════════════════ */
     const state = {
       who: null,
-      memories: readJSON('lc.memories.cache', []),
-      notes: readJSON('lc.notes.cache', []),
-      pings: readJSON('lc.pings.cache', []),
-      pair: readJSON('lc.pair.cache', null),
-      moods: readJSON('lc.moods.cache', []),
+      memories: asList(readJSON('lc.memories.cache', [])),
+      notes: asList(readJSON('lc.notes.cache', [])),
+      pings: asList(readJSON('lc.pings.cache', [])),
+      pair: (p => (p && typeof p === 'object' && !Array.isArray(p) ? p : null))(readJSON('lc.pair.cache', null)),
+      moods: asList(readJSON('lc.moods.cache', [])),
       seenMem: [], seenNote: [], loadedOnce: false,
       pingSeen: store.get('lc.pings.seen') || '',
       online: true,
@@ -1526,11 +1569,18 @@
       } catch (e) { return new Date(localMs).toISOString().slice(0, 10); }
     }
 
+    function paintStartDate() {
+      const label = prettyDate(startLocal);
+      if ($('timerSince')) $('timerSince').textContent = label;
+      if ($('ringSince')) $('ringSince').textContent = label;
+    }
+
     function tickClock() {
       const now = nowLocal();
       const sec = Math.max(0, Math.floor((now - startLocal) / 1000));
       const days = Math.floor(sec / 86400);
-      $('timerDays').textContent = num.format(days);
+      const timerDays = $('timerDays');
+      if (timerDays) timerDays.textContent = num.format(days);
       const heroDays = $('heroDaysNum');
       if (heroDays) heroDays.textContent = num.format(days);
 
@@ -1549,7 +1599,7 @@
           '<b>' + leftDays + '</b> ' + (leftDays === 1 ? 'day' : 'days') + ' to the ' + ordinal(ms.n)) +
         ' · <b>' + annDays + '</b> to our ' + ordinal(ann.n) + ' anniversary';
 
-      $('timerSub').innerHTML = line;
+      if ($('timerSub')) $('timerSub').innerHTML = line;
       if ($('timerMilestones')) $('timerMilestones').innerHTML = line;
 
       if ($('ringDays')) $('ringDays').textContent = num.format(days);
@@ -1745,8 +1795,8 @@
           rpc('lc_get_memories', { p_room: ROOM }),
           rpc('lc_get_notes', { p_room: ROOM })
         ]);
-        state.memories = Array.isArray(mem) ? mem : [];
-        state.notes = Array.isArray(notes) ? notes : [];
+        state.memories = asList(mem);
+        state.notes = asList(notes);
         store.set('lc.memories.cache', JSON.stringify(state.memories.slice(0, 40)));
         store.set('lc.notes.cache', JSON.stringify(state.notes.slice(0, 40)));
         state.online = true;
@@ -2033,7 +2083,7 @@
     async function loadPings() {
       try {
         const rows = await rpc('lc_latest_pings', { p_room: ROOM });
-        state.pings = Array.isArray(rows) ? rows : [];
+        state.pings = asList(rows);
         store.set('lc.pings.cache', JSON.stringify(state.pings.slice(0, 12)));
         renderPings();
       } catch (e) { /* keep the last known hearts */ }
@@ -2219,15 +2269,16 @@
       saveSession(GATE.who);
       gateStatus('');
       closeGate();
-      try {
-        setWho(GATE.who, false);
-        toast('welcome back, ' + NAME(GATE.who));
-        loadAll(false);
-        loadPings();
-        loadPair();
-        loadMoods();
-        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') subscribePush();
-      } catch (e) { /* the door is open either way */ }
+      safe('the session', () => setWho(GATE.who, false));
+      safe('greeting', () => toast('welcome back, ' + NAME(GATE.who)));
+      safe('the days', tickClock);
+      safe('the date', paintStartDate);
+      safe('moments', () => loadAll(false));
+      safe('hearts', loadPings);
+      safe('the pair', loadPair);
+      safe('moods', loadMoods);
+      safe('distance', renderPair);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') safe('push', subscribePush);
     }
 
     document.querySelectorAll('[data-gate-who]').forEach(b => {
@@ -2344,10 +2395,8 @@
     async function loadMoods() {
       try {
         const rows = await rpc('lc_get_moods', { p_room: ROOM });
-        if (Array.isArray(rows)) {
-          state.moods = rows;
-          store.set('lc.moods.cache', JSON.stringify(rows));
-        }
+        state.moods = asList(rows);
+        store.set('lc.moods.cache', JSON.stringify(state.moods));
       } catch (e) { /* the last known moods will do */ }
       paintMoods();
     }
@@ -2972,7 +3021,7 @@
     function renderActivities() {
       const list = $('actList');
       if (!list) return;
-      const done = readJSON('lc.acts', []);
+      const done = asList(readJSON('lc.acts', [])).map(a => a && a.k).filter(Boolean);
       list.innerHTML = ACTIVITIES.map(a => {
         const on = done.indexOf(a.k) >= 0;
         return '<button class="act' + (on ? ' done' : '') + '" type="button" data-act="' + a.k + '">' +
@@ -2990,7 +3039,7 @@
       const act = ev.target.closest('[data-act]');
       if (!act) return;
       const key = act.dataset.act;
-      const done = readJSON('lc.acts', []);
+      const done = asList(readJSON('lc.acts', [])).map(a => a && a.k).filter(Boolean);
       const at = done.indexOf(key);
       if (at >= 0) { done.splice(at, 1); toast('taken off the list'); }
       else { done.push(key); toast('on the list — tell them'); }
@@ -3122,35 +3171,33 @@
 
     /* ══════════════════ go ══════════════════ */
     function boot() {
-      renderMemories();
-      renderNotes();
-      renderPings();
-      tickClock();
-      setSync(true);
+      /* each step stands alone: one failing never blanks the others */
+      safe('the days', tickClock);
+      safe('the date', paintStartDate);
+      safe('memories', renderMemories);
+      safe('notes', renderNotes);
+      safe('hearts', renderPings);
+      safe('connection', () => setSync(true));
 
-      refreshNames();
-      renderProfile();
-      renderActivities();
-      renderGallery();
-      paintHeroPhoto();
-      if ($('ringSince')) {
-        try {
-          $('ringSince').textContent = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-            .format(new Date(startLocal));
-        } catch (e) { /* keep the printed date */ }
-      }
-      paintInstall(!!installPrompt);
-      fillTimezones();
-      renderPair();
-      paintNotifications();
-      loadPair();
-      paintMoods();
-      loadMoods();
-      const startView = (location.hash || '').replace('#', '');
-      showView(VIEWS.indexOf(startView) >= 0 ? startView : 'home', false);
+      safe('names', refreshNames);
+      safe('profile', renderProfile);
+      safe('activities', renderActivities);
+      safe('gallery', renderGallery);
+      safe('hero', paintHeroPhoto);
+      safe('install', () => paintInstall(!!installPrompt));
+      safe('timezones', fillTimezones);
+      safe('distance', renderPair);
+      safe('notifications', paintNotifications);
+      safe('the pair', loadPair);
+      safe('moods', paintMoods);
+      safe('moods', loadMoods);
+      safe('views', () => {
+        const startView = (location.hash || '').replace('#', '');
+        showView(VIEWS.indexOf(startView) >= 0 ? startView : 'home', false);
+      });
 
-      loadAll(false);
-      loadPings();
+      safe('moments', () => loadAll(false));
+      safe('hearts', loadPings);
 
       /* ask for the push address quietly if it was already allowed */
       registerWorker().then(async () => {
@@ -3159,13 +3206,13 @@
       }).catch(() => {});
 
       /* one clock, and nothing runs in a background tab */
-      let clock = setInterval(() => { if (!document.hidden) tickClock(); }, 1000);
+      setInterval(() => { if (!document.hidden) safe('the days', tickClock); }, 1000);
 
       /* the room is asked again every few seconds, so a note typed on her phone
          turns up here on its own — but never while the tab is in the background */
-      setInterval(() => { if (!document.hidden) loadAll(true); }, 7000);
-      setInterval(() => { if (!document.hidden) loadPings(); }, 25000);
-      setInterval(() => { if (!document.hidden) loadMoods(); }, 30000);
+      setInterval(() => { if (!document.hidden) safe('moments', () => loadAll(true)); }, 7000);
+      setInterval(() => { if (!document.hidden) safe('hearts', loadPings); }, 25000);
+      setInterval(() => { if (!document.hidden) safe('moods', loadMoods); }, 30000);
 
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) { tickClock(); loadAll(true); loadPings(); loadMoods(); }
