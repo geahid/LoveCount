@@ -840,6 +840,14 @@
 
     /* ── the distance, as it actually is ── */
     .distance-line.dim { font-size: 11px; color: var(--muted-2); margin-top: 2px; }
+    .where-hint {
+      margin-top: 8px; font-size: 11.5px; line-height: 1.5; color: var(--muted-2);
+    }
+    .where-switch { display: inline-flex; align-items: center; gap: 8px; }
+    .where-switch-label { font-size: 9.5px; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); }
+    .card-head .switch { width: 40px; height: 24px; }
+    .card-head .switch::after { width: 18px; height: 18px; }
+    .card-head .switch.on::after { transform: translateX(16px); }
     .where-refresh {
       margin-top: 10px; padding: 6px 0;
       font-size: 11.5px; font-weight: 500; color: var(--pink-deep);
@@ -1029,9 +1037,10 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg>
               Where we are
             </span>
-            <a class="card-link" href="#settings" data-view="settings">Set up
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
-            </a>
+            <span class="where-switch">
+              <span class="where-switch-label">share my location</span>
+              <button class="switch" type="button" id="whereBtn" role="switch" aria-checked="false" aria-label="Share my location"></button>
+            </span>
           </div>
           <div class="who-clocks">
             <div class="clock" id="clockHim">
@@ -1050,6 +1059,7 @@
           <p class="distance-line" id="apartLine" hidden></p>
           <p class="distance-line dim" id="whereWhen" hidden></p>
           <p class="distance-line" id="awakeLine" hidden></p>
+          <p class="where-hint" id="whereHint">turn it on and the distance between us sets itself</p>
           <button class="where-refresh" type="button" id="whereRefresh">update my spot</button>
         </article>
 
@@ -1380,36 +1390,7 @@
           </button>
         </div>
 
-        <div class="set-card">
-          <div class="set-row" style="border-bottom:0;padding-bottom:0">
-            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg></span>
-            <span class="grow">
-              <span class="set-label">The two of us, apart</span>
-              <span class="set-hint">Where we are, and how far apart we are right now.</span>
-            </span>
-          </div>
-          <div class="set-row">
-            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="5.2" width="17.2" height="15.4" rx="2.2"/><path d="M8 3.4v3.4M16 3.4v3.4M3.4 10.2h17.2"/></svg></span>
-            <span class="grow">
-              <span class="set-label">Our anniversary</span>
-              <span class="set-hint"><b id="settingsStart">May 10, 2025</b> — the day our counter starts</span>
-            </span>
-          </div>
-          <div class="set-field">
-            <label class="field-label" for="tzSelect">Where are you?</label>
-            <select class="select" id="tzSelect"></select>
-          </div>
-          <div class="set-row">
-            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.4-5.6 6.4-10.4a6.4 6.4 0 1 0-12.8 0C5.6 15.4 12 21 12 21Z"/><circle cx="12" cy="10.4" r="2.4"/></svg></span>
-            <span class="grow">
-              <span class="set-label">Share my location</span>
-              <span class="set-hint" id="whereHint">turn it on and the distance between us sets itself</span>
-            </span>
-            <button class="switch" type="button" id="whereBtn" role="switch" aria-checked="false" aria-label="Share my location"></button>
-          </div>
-          <p class="set-note">the distance is worked out from both our spots — nothing to type</p>
-        </div>
-      </section>
+              </section>
 
     </div>
 
@@ -2926,30 +2907,6 @@
     });
 
     /* ══════════════════ the distance ══════════════════ */
-    const TZ_OPTIONS = [
-      ['Asia/Manila', 'Manila · Philippines'],
-      ['Asia/Dubai', 'Dubai · UAE'],
-      ['Asia/Riyadh', 'Riyadh · Saudi Arabia'],
-      ['Asia/Qatar', 'Doha · Qatar'],
-      ['Asia/Kuwait', 'Kuwait City'],
-      ['Asia/Hong_Kong', 'Hong Kong'],
-      ['Asia/Singapore', 'Singapore'],
-      ['Asia/Tokyo', 'Tokyo · Japan'],
-      ['Asia/Seoul', 'Seoul · Korea'],
-      ['Asia/Kolkata', 'India'],
-      ['Australia/Sydney', 'Sydney · Australia'],
-      ['Europe/London', 'London · UK'],
-      ['Europe/Paris', 'Paris · France'],
-      ['Europe/Berlin', 'Berlin · Germany'],
-      ['Europe/Rome', 'Rome · Italy'],
-      ['America/New_York', 'New York · USA'],
-      ['America/Chicago', 'Chicago · USA'],
-      ['America/Denver', 'Denver · USA'],
-      ['America/Los_Angeles', 'Los Angeles · USA'],
-      ['America/Toronto', 'Toronto · Canada'],
-      ['Pacific/Honolulu', 'Honolulu · Hawaii'],
-      ['UTC', 'UTC']
-    ];
     const fmtCache = {};
     function timeFmt(tz) {
       if (!fmtCache[tz]) {
@@ -2977,11 +2934,17 @@
       return ((hourIn(a) - hourIn(b) + 24) % 24);
     }
 
+    /* no picker any more: what the pair row holds, otherwise this phone */
+    function deviceTz() {
+      try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Manila'; }
+      catch (e) { return 'Asia/Manila'; }
+    }
+
     function paintClocks() {
       const pair = state.pair;
       if (!pair) return;
-      const him = pair.him_tz || 'Asia/Manila';
-      const her = pair.her_tz || 'Asia/Manila';
+      const him = pair.him_tz || deviceTz();
+      const her = pair.her_tz || deviceTz();
       if ($('timeHim')) $('timeHim').textContent = timeIn(him);
       if ($('timeHer')) $('timeHer').textContent = timeIn(her);
       if ($('tzHim')) $('tzHim').textContent = tzName(him);
@@ -3140,9 +3103,9 @@
       btn.classList.toggle('on', !!mine);
       btn.setAttribute('aria-checked', mine ? 'true' : 'false');
 
-      if (mine && theirs) hint.textContent = 'on — ' + kmWords(kmBetween(mine, theirs)).replace(/<[^>]+>/g, '') + ', set by both our spots';
-      else if (mine) hint.textContent = 'on — waiting for ' + NAME(other) + ' to turn theirs on too';
-      else if (theirs) hint.textContent = NAME(other) + ' is sharing — turn yours on and the distance appears';
+      if (mine && theirs) hint.textContent = 'on — both our spots are in, and this keeps itself up to date';
+      else if (mine) hint.textContent = 'on — waiting for ' + NAME(other) + ' to share theirs too';
+      else if (theirs) hint.textContent = NAME(other) + ' is sharing — turn yours on and the distance shows up here';
       else hint.textContent = 'turn it on and the distance between us sets itself';
     }
 
@@ -3237,15 +3200,6 @@
     function renderPair() {
       const pair = state.pair;
       if (!pair) return;
-      const sel = $('tzSelect');
-      if (sel) {
-        const mine = state.who === 'her' ? pair.her_tz : pair.him_tz;
-        if (mine && sel.value !== mine) {
-          const has = Array.prototype.some.call(sel.options, o => o.value === mine);
-          if (!has) sel.add(new Option(mine, mine));
-          sel.value = mine;
-        }
-      }
       paintClocks();
       paintDistance();
       paintWhere();
@@ -3260,19 +3214,25 @@
           store.set('lc.pair.cache', JSON.stringify(row));
         }
         renderPair();
+        ensureTz();
       } catch (e) { renderPair(); }
     }
 
-
-    function fillTimezones() {
-      const sel = $('tzSelect');
-      if (!sel || sel.options.length) return;
-      TZ_OPTIONS.forEach(([v, label]) => sel.add(new Option(label, v)));
-      const fallback = state.who === 'her'
-        ? ((state.pair && state.pair.her_tz) || 'Asia/Manila')
-        : ((state.pair && state.pair.him_tz) || 'Asia/Manila');
-      sel.value = fallback;
+    /* with no timezone picker, my clock sets itself the first time */
+    async function ensureTz() {
+      if (!state.who || !state.pair) return;
+      const me = state.who === 'her' ? 'her' : 'him';
+      if (state.pair[me + '_tz']) return;
+      try {
+        const row = await rpc('lc_set_pair', {
+          p_room: ROOM, p_who: state.who, p_tz: deviceTz(),
+          p_km: null, p_meet_at: null, p_meet_label: null
+        });
+        if (row && row.room) { state.pair = row; store.set('lc.pair.cache', JSON.stringify(row)); }
+        renderPair();
+      } catch (e) { /* the clock falls back to this phone anyway */ }
     }
+
 
     /* ══════════════════ notifications ══════════════════ */
     const VAPID_PUBLIC = 'BIn3ZgwPADerrtEDo3pX72cpIMonoz6YIRdDKOXs63kodwEO3WM1iWnIpdtjgBM2wahuEAsyJ5QfUxdLWiDENZI';
@@ -3810,20 +3770,6 @@
       toast('logged out — the door is open');
     }));
 
-    $('tzSelect') && $('tzSelect').addEventListener('change', async () => {
-      if (!state.who) { toast('pick your name first'); return; }
-      const tz = $('tzSelect').value;
-      try {
-        const row = await rpc('lc_set_pair', {
-          p_room: ROOM, p_who: state.who, p_tz: tz,
-          p_km: null, p_meet_at: null, p_meet_label: null
-        });
-        if (row && row.room) { state.pair = row; store.set('lc.pair.cache', JSON.stringify(row)); }
-        renderPair();
-        toast('saved — ' + tzName(tz));
-      } catch (e) { toast('could not save that'); }
-    });
-
 
     $('syncNow') && $('syncNow').addEventListener('click', async () => {
       toast('checking…');
@@ -3932,7 +3878,6 @@
       safe('gallery', renderGallery);
       safe('hero', paintHeroPhoto);
       safe('install', () => paintInstall(!!installPrompt));
-      safe('timezones', fillTimezones);
       safe('distance', renderPair);
       safe('notifications', paintNotifications);
       safe('the pair', loadPair);
