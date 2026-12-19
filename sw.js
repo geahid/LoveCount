@@ -1,9 +1,10 @@
 /* LoveHub's little service worker.
-   It exists so Chrome will offer to install the page as an app, and so the
-   shell still opens when the signal drops. Anything that is not ours (the room,
-   the fonts) goes straight to the network and is never cached here. */
+   It exists so Chrome will offer to install the page as an app, so the shell
+   still opens when the signal drops, and so a moment or a note from the other
+   phone can land on the lock screen. Anything that is not ours (the room, the
+   fonts) goes straight to the network and is never cached here. */
 
-const CACHE = 'lovehub-v1';
+const CACHE = 'lovehub-v2';
 const SHELL = [
   './',
   'index.html',
@@ -66,4 +67,42 @@ self.addEventListener('fetch', event => {
       return hit || network;
     })
   );
+});
+
+/* ── a moment, a note or a heart, arriving from the other phone ── */
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
+
+  const title = data.title || 'LoveHub';
+  const options = {
+    body: data.body || 'something waiting for you',
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
+    tag: data.tag || 'lovehub',
+    renotify: true,
+    vibrate: [40, 60, 40],
+    data: {
+      url: (data.data && data.data.url) || data.url || './'
+    }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || './';
+
+  event.waitUntil((async () => {
+    const scope = self.registration.scope;
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const win of windows) {
+      if (win.url.indexOf(scope) === 0 && 'focus' in win) {
+        try { return await win.focus(); } catch (e) { /* try the next one */ }
+      }
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(target);
+    return undefined;
+  })());
 });
