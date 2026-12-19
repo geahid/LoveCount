@@ -14,9 +14,18 @@
   <meta property="og:image:width" content="1200"/>
   <meta property="og:image:height" content="630"/>
   <meta property="og:image:alt" content="A glowing rose-pink glass heart among falling rose petals"/>
+  <meta property="og:site_name" content="For Sheamir"/>
+  <meta property="og:image:type" content="image/jpeg"/>
   <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="For Sheamir"/>
+  <meta name="twitter:description" content="Every day, hour, minute and second since May 10, 2025 — a little page that keeps counting."/>
   <meta name="twitter:image" content="https://geahid.github.io/LoveCount/og.jpg"/>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28C8.6 22.6 3 18 3 12.2 3 8.2 6.2 5.1 10.1 5.1c2.4 0 4.6 1.2 5.9 3.2 1.3-2 3.5-3.2 5.9-3.2C25.8 5.1 29 8.2 29 12.2 29 18 23.4 22.6 16 28z' fill='%23ff3d6e'/%3E%3C/svg%3E"/>
+  <link rel="apple-touch-icon" href="icon-180.png"/>
+  <link rel="manifest" href="manifest.webmanifest"/>
+  <meta name="apple-mobile-web-app-title" content="For Sheamir"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Great+Vibes&display=swap" rel="stylesheet"/>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -853,6 +862,158 @@
       .reveal > * { opacity: 1 !important; transform: none !important; }
       .burst { display: none; }
     }
+
+    /* ── First-open veil ── */
+    .veil {
+      position: fixed; inset: 0; z-index: 120;
+      display: flex; align-items: center; justify-content: center;
+      padding: 28px 20px;
+      background:
+        radial-gradient(ellipse at 50% 30%, rgba(60,0,20,.92), rgba(8,0,4,.98) 70%),
+        #060003;
+      transition: opacity .9s ease, transform .9s cubic-bezier(.2,.85,.3,1);
+      will-change: opacity, transform;
+    }
+    .veil.opening { opacity: 0; transform: scale(1.06); pointer-events: none; }
+    .veil-inner { text-align: center; max-width: 420px; }
+    .veil-script {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(24px, 5.4vw, 34px); line-height: 1.1;
+      color: rgba(255,170,190,.9);
+      text-shadow: 0 0 26px rgba(255,50,100,.45);
+      animation: enter-up .9s cubic-bezier(.2,.85,.3,1) .1s backwards;
+    }
+    .veil-name {
+      margin-top: 2px;
+      font-family: 'Playfair Display', serif; font-weight: 700;
+      font-size: clamp(40px, 11vw, 64px); line-height: 1.05; letter-spacing: 2px;
+      color: #fff;
+      animation: enter-up .9s cubic-bezier(.2,.85,.3,1) .2s backwards,
+                 name-glow 5s ease-in-out 1s infinite;
+    }
+    .veil-heart {
+      display: block; width: clamp(48px, 12vw, 66px); aspect-ratio: 1;
+      margin: clamp(20px, 4vh, 30px) auto 0;
+      background: linear-gradient(150deg, #ffb3c4, #ff3d6e 55%, #b10035);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      animation: veil-beat 1.8s ease-in-out infinite;
+      filter: drop-shadow(0 0 26px rgba(255,50,100,.55));
+    }
+    @keyframes veil-beat {
+      0%, 100% { transform: scale(1); }
+      12% { transform: scale(1.12); }
+      28% { transform: scale(1.02); }
+      40% { transform: scale(1.08); }
+    }
+    .veil-ask {
+      margin-top: clamp(20px, 4vh, 30px);
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(13px, 2.4vw, 16px); letter-spacing: 1px;
+      color: rgba(255,190,180,.7);
+    }
+    .veil-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+    .veil-btn {
+      padding: 11px 22px; border-radius: 999px; cursor: pointer;
+      background: rgba(90,0,25,.4); color: #ffdbe4;
+      border: 1px solid rgba(255,140,170,.35);
+      font-family: 'Cormorant Garamond', serif; font-size: 13px;
+      letter-spacing: 2px; text-transform: uppercase;
+      transition: background .3s, color .3s, transform .2s, box-shadow .3s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .veil-btn:hover { background: rgba(255,80,120,.2); color: #fff; transform: translateY(-2px); }
+    .veil-btn:active { transform: scale(.95); }
+    .veil-btn.gone { display: none; }
+    .veil-hint {
+      margin-top: clamp(22px, 4vh, 32px);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 10px; letter-spacing: 4px; text-transform: uppercase;
+      color: rgba(255,190,180,.55);
+      animation: veil-pulse 2.6s ease-in-out infinite;
+    }
+    .veil-hint[hidden] { display: none; }
+    @keyframes veil-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+    .veil[hidden] { display: none; }
+    html.locked, html.locked body { overflow: hidden; }
+    .veil-btn[hidden] { display: none; }
+
+    /* ── Thinking-of-you ping ── */
+    .ping-dock {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      margin: 30px auto 0; padding: 10px 18px 10px 12px; width: max-content; max-width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(140deg, rgba(70,0,20,.55), rgba(25,0,10,.6));
+      border: 1px solid rgba(255,130,165,.22);
+      box-shadow: 0 10px 26px -14px rgba(0,0,0,.7);
+    }
+    .ping-btn {
+      position: relative; flex: 0 0 auto;
+      display: grid; place-items: center;
+      width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
+      border: 1px solid rgba(255,140,170,.4);
+      background: linear-gradient(150deg, rgba(255,150,180,.28), rgba(200,20,70,.32));
+      color: #ffd9e2;
+      transition: transform .25s cubic-bezier(.2,.8,.3,1), background .3s, box-shadow .3s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ping-btn svg { width: 22px; height: 22px; display: block; }
+    .ping-btn:hover { background: linear-gradient(150deg, rgba(255,170,195,.42), rgba(220,30,85,.42)); }
+    .ping-btn:active { transform: scale(.9); }
+    .ping-btn.sent { box-shadow: 0 0 0 6px rgba(255,70,110,.16); }
+    .ping-btn.busy { opacity: .55; cursor: progress; }
+    .ping-copy { font-family: 'Cormorant Garamond', serif; line-height: 1.15; text-align: left; }
+    .ping-title { display: block; font-size: 13px; letter-spacing: 2.4px; text-transform: uppercase; color: #ffe2e9; }
+    .ping-sub { display: block; margin-top: 2px; font-size: 12px; letter-spacing: .6px; color: rgba(255,180,195,.66); }
+    .ping-count {
+      display: inline-block; min-width: 17px; padding: 0 5px; margin-left: 7px;
+      border-radius: 999px; background: rgba(255,70,110,.32);
+      font-size: 10px; letter-spacing: 1px; color: #fff; vertical-align: 1px;
+    }
+    .ping-count[hidden] { display: none; }
+    .ping-heart {
+      position: absolute; left: 50%; bottom: 50%; width: 16px; height: 16px;
+      margin: 0 0 -8px -8px; pointer-events: none;
+      background: linear-gradient(150deg, #ffc2ce, #ff3d6e);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      opacity: 0;
+    }
+    .ping-heart.fly { animation: ping-fly 1.15s cubic-bezier(.3,.7,.4,1) forwards; }
+    @keyframes ping-fly {
+      0% { opacity: 0; transform: translate(0, 0) scale(.55); }
+      18% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--dx, 0), -58px) scale(1.35); }
+    }
+    .ping-dock.incoming { animation: dock-glow 2.4s ease-out 1; }
+    @keyframes dock-glow {
+      0% { box-shadow: 0 10px 26px -14px rgba(0,0,0,.7), 0 0 0 0 rgba(255,70,110,.45); }
+      60% { box-shadow: 0 10px 26px -14px rgba(0,0,0,.7), 0 0 0 10px rgba(255,70,110,0); }
+      100% { box-shadow: 0 10px 26px -14px rgba(0,0,0,.7), 0 0 0 0 rgba(255,70,110,0); }
+    }
+    html.low-power .ping-dock.incoming, html.low-power .ping-heart.fly { animation: none; }
+    .ping-dock.has-unread {
+      border-color: rgba(255,130,165,.5);
+      background: linear-gradient(140deg, rgba(105,0,30,.62), rgba(35,0,14,.7));
+    }
+    .ping-dock.attn { animation: dock-nudge .45s ease 2; }
+    @keyframes dock-nudge { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-6px); } 65% { transform: translateX(5px); } }
+    .ping-copy { min-width: 0; }
+
+    .mood-card.pinged::after {
+      content: ''; position: absolute; top: 10px; right: 12px; width: 13px; height: 13px;
+      background: linear-gradient(150deg, #ffc2ce, #ff3d6e);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      animation: badge-beat 1.9s ease-in-out infinite;
+    }
+    @keyframes badge-beat {
+      0%, 100% { transform: scale(1); }
+      15% { transform: scale(1.28); }
+      30% { transform: scale(1); }
+      45% { transform: scale(1.14); }
+    }
+    html.low-power .mood-card.pinged::after { animation: none; }
   </style>
   <noscript>
     <style>
@@ -861,6 +1022,25 @@
   </noscript>
 </head>
 <body>
+
+  <!-- ── first open: her name, and nothing else to do but come in ── -->
+  <div class="veil" id="veil" role="dialog" aria-modal="true" aria-label="For Sheamir">
+    <div class="veil-inner">
+      <div class="veil-script">a little something for</div>
+      <div class="veil-name">Sheamir</div>
+      <span class="veil-heart" aria-hidden="true"></span>
+      <p class="veil-ask" data-veil-ask>which one is you?</p>
+      <div class="veil-btns">
+        <button class="veil-btn" type="button" data-veil-btn="him">Geahid</button>
+        <button class="veil-btn" type="button" data-veil-btn="her">Sheamir</button>
+      </div>
+      <div class="veil-btns">
+        <button class="veil-btn" type="button" data-veil-btn="open">just show me</button>
+      </div>
+      <p class="veil-hint">tap anywhere to open</p>
+    </div>
+  </div>
+  <noscript><style>.veil { display: none !important; }</style></noscript>
 
   <div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
   <div class="spotlight" id="spotlight" aria-hidden="true"></div>
@@ -1038,6 +1218,16 @@
         <div class="mood-meta" data-meta>&nbsp;</div>
         <button class="mood-edit" type="button" data-edit hidden>set my mood</button>
       </article>
+    </div>
+
+    <div class="ping-dock" id="pingDock">
+      <button class="ping-btn" id="pingBtn" type="button" aria-label="Send a heart">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20.5C7.3 17 3.4 13.6 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-3.9 7.4-8.6 10.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="rgba(255,90,130,.3)"/></svg>
+      </button>
+      <div class="ping-copy">
+        <span class="ping-title">thinking of you<span class="ping-count" id="pingCount" hidden>0</span></span>
+        <span class="ping-sub" id="pingSub" aria-live="polite">one tap, a heart on their phone</span>
+      </div>
     </div>
 
     <div class="mood-picker" id="moodPicker" hidden>
@@ -1323,6 +1513,10 @@
         const nameEl = el('herName');
         if (nameEl) nameEl.textContent = CONFIG.her;
         document.title = 'For ' + CONFIG.her;
+        /* an unread heart shows up in the tab, too */
+        window.__lcTitle = extra => {
+          document.title = (extra ? extra + ' · ' : '') + 'For ' + CONFIG.her;
+        };
       }
 
       /* ── calendar helpers (all in Manila wall-clock) ── */
@@ -1936,7 +2130,253 @@
       /* nothing to poll while she is reading the top of the page */
       setInterval(() => { if (!document.hidden && moodsVisible) sync(); }, 5000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+
+      /* the veil and the pings share this room and this identity */
+      window.__lc = {
+        rpc, room: ROOM, who: WHO,
+        me: () => me,
+        refresh: () => {
+          let w = null;
+          try { w = localStorage.getItem('lc.mood.who'); } catch (e) { /* private mode */ }
+          if ((w === 'him' || w === 'her') && w !== me) setWho(w, false);
+          else syncEditButtons();
+        }
+      };
     })();
+  /* ── First-open veil ────────────────────────────────────────────
+     The first thing she sees on a new phone is her name and a heart,
+     not a number. One screen, tap anywhere to go in. */
+  (function welcome() {
+    const veil = document.getElementById('veil');
+    if (!veil) return;
+    const KEY = 'lc.welcomed';
+    const root = document.documentElement;
+    const askEl = veil.querySelector('[data-veil-ask]');
+    const whoBtns = veil.querySelectorAll('[data-veil-btn="him"], [data-veil-btn="her"]');
+    const openBtn = veil.querySelector('[data-veil-btn="open"]');
+    let closed = false;
+
+    let seen = false, who = null;
+    try {
+      seen = localStorage.getItem(KEY) === '1';
+      who = localStorage.getItem('lc.mood.who');
+    } catch (e) { /* private mode */ }
+    const known = who === 'him' || who === 'her';
+
+    function close() {
+      if (closed) return;
+      closed = true;
+      veil.classList.add('opening');
+      root.classList.remove('locked');
+      try { localStorage.setItem(KEY, '1'); } catch (e) { /* private mode */ }
+      setTimeout(() => { veil.hidden = true; }, 950);
+      if (window.__lc && window.__lc.refresh) window.__lc.refresh();
+    }
+
+    if (seen && known) { veil.hidden = true; return; }
+
+    root.classList.add('locked');
+    if (known) {
+      if (askEl) askEl.hidden = true;
+      whoBtns.forEach(b => { b.hidden = true; });
+      if (openBtn) openBtn.textContent = 'come in';
+    }
+
+    veil.querySelectorAll('[data-veil-btn]').forEach(b => {
+      b.addEventListener('click', () => {
+        const v = b.dataset.veilBtn;
+        if (v === 'him' || v === 'her') {
+          try { localStorage.setItem('lc.mood.who', v); } catch (e) { /* private mode */ }
+        }
+        close();
+      });
+    });
+    veil.addEventListener('click', e => { if (e.target === veil) close(); });
+    document.addEventListener('keydown', e => {
+      if (closed) return;
+      if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') { e.preventDefault(); close(); }
+    });
+  })();
+  /* ══════════ Thinking of you: one tap, a heart on the other phone ══════════
+     No text to write, nothing to open. The pings live in the same little room
+     as the moods, so the two of us always see the same last 24 hours. */
+  (function pings() {
+    const dock = document.getElementById('pingDock');
+    const btn = document.getElementById('pingBtn');
+    const sub = document.getElementById('pingSub');
+    const badge = document.getElementById('pingCount');
+    if (!dock || !btn || !sub || !badge) return;
+    const api = window.__lc;
+    if (!api || typeof api.rpc !== 'function') return;   /* no backend, no pings */
+
+    const SEEN = 'lc.pings.seen';
+    const CACHE = 'lc.pings.cache';
+    let rows = [];
+    let seenAt = '';
+    let knownIds = [];
+    let busy = false;
+    let visible = true;
+
+    try { seenAt = localStorage.getItem(SEEN) || ''; } catch (e) { /* private mode */ }
+
+    const mine = () => {
+      try {
+        const w = localStorage.getItem('lc.mood.who');
+        return (w === 'him' || w === 'her') ? w : null;
+      } catch (e) { return null; }
+    };
+    const nameOf = w => (api.who && api.who[w]) || (w === 'her' ? 'Sheamir' : 'Geahid');
+    const stamp = iso => { const t = Date.parse(iso); return Number.isFinite(t) ? t : 0; };
+
+    function ago(iso) {
+      const t = stamp(iso);
+      if (!t) return '';
+      const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+      if (m < 1) return 'just now';
+      if (m < 60) return m + ' min ago';
+      const h = Math.round(m / 60);
+      if (h < 24) return (h === 1 ? 'an hour' : h + ' hours') + ' ago';
+      return Math.round(h / 24) + ' days ago';
+    }
+
+    function unreadList() {
+      const me = mine();
+      if (!me) return [];
+      const others = rows.filter(r => r && r.from_who !== me);
+      if (!seenAt) return others;
+      const cut = stamp(seenAt);
+      return others.filter(r => stamp(r.created_at) > cut);
+    }
+
+    function render() {
+      const me = mine();
+      const unread = unreadList();
+      const fromThem = unread.length ? unread[0].from_who : null;
+
+      badge.textContent = String(unread.length);
+      badge.hidden = unread.length === 0;
+
+      if (!me) {
+        sub.textContent = 'pick your name above, then tap the heart';
+      } else if (unread.length === 1) {
+        sub.textContent = nameOf(fromThem) + ' is thinking of you · ' + ago(unread[0].created_at);
+      } else if (unread.length > 1) {
+        sub.textContent = unread.length + ' hearts from ' + nameOf(fromThem) + ' · tap to read';
+      } else {
+        const last = rows.filter(r => r.from_who === me)[0];
+        if (last) sub.textContent = 'you sent one ' + ago(last.created_at) + ' — they know';
+        else sub.textContent = 'one tap, a heart on ' + nameOf(me === 'her' ? 'him' : 'her') + "'s phone";
+      }
+
+      dock.classList.toggle('has-unread', unread.length > 0);
+      btn.setAttribute('aria-label', me
+        ? 'Send a heart to ' + nameOf(me === 'her' ? 'him' : 'her')
+        : 'Send a heart');
+      document.querySelectorAll('.mood-card').forEach(card => {
+        card.classList.toggle('pinged', unread.some(r => r.from_who === card.dataset.card));
+      });
+      if (typeof window.__lcTitle === 'function') {
+        window.__lcTitle(unread.length ? unread.length + (unread.length === 1 ? ' new heart' : ' new hearts') : '');
+      }
+    }
+
+    function markSeen() {
+      if (!unreadList().length) return;
+      const newest = rows.reduce((best, r) => (stamp(r.created_at) > stamp(best) ? r.created_at : best), '');
+      if (!newest) return;
+      seenAt = newest;
+      try { localStorage.setItem(SEEN, seenAt); } catch (e) { /* private mode */ }
+      render();
+    }
+
+    function puff() {
+      if (reduceMotion) return;
+      const dot = document.createElement('span');
+      dot.className = 'ping-heart fly';
+      dot.style.setProperty('--dx', (Math.random() * 44 - 22).toFixed(0) + 'px');
+      btn.appendChild(dot);
+      setTimeout(() => { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 1200);
+    }
+
+    function nudge() {
+      dock.classList.remove('incoming');
+      void dock.offsetWidth;          /* restart the animation */
+      dock.classList.add('incoming');
+      setTimeout(() => dock.classList.remove('incoming'), 2600);
+      try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* not allowed */ }
+    }
+
+    async function load(first) {
+      let list;
+      try {
+        const data = await api.rpc('lc_latest_pings', { p_room: api.room });
+        list = Array.isArray(data) ? data : [];
+      } catch (e) {
+        return;                       /* offline: keep the last known hearts */
+      }
+      rows = list;
+      try { localStorage.setItem(CACHE, JSON.stringify(list.slice(0, 12))); } catch (e) { /* private mode */ }
+
+      const me = mine();
+      const fresh = first ? [] : list.filter(r => r && r.from_who !== me && knownIds.indexOf(r.id) === -1);
+      knownIds = list.map(r => r.id);
+      render();
+      if (fresh.length && !document.hidden) nudge();
+    }
+
+    async function send() {
+      const me = mine();
+      if (!me) {
+        dock.classList.add('attn');
+        setTimeout(() => dock.classList.remove('attn'), 1200);
+        sub.textContent = 'pick your name up there first';
+        const picker = document.getElementById('whoSwitch');
+        if (picker && picker.scrollIntoView) picker.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        return;
+      }
+      if (busy) return;
+      busy = true;
+      btn.classList.add('busy');
+      puff();
+      try {
+        await api.rpc('lc_send_ping', { p_room: api.room, p_from: me });
+        btn.classList.add('sent');
+        setTimeout(() => btn.classList.remove('sent'), 700);
+        await load(false);
+      } catch (e) {
+        sub.textContent = 'it did not send — tap again';
+      } finally {
+        busy = false;
+        btn.classList.remove('busy');
+      }
+    }
+
+    btn.addEventListener('click', () => { markSeen(); send(); });
+    dock.addEventListener('click', ev => { if (!ev.target.closest('#pingBtn')) markSeen(); });
+    document.querySelectorAll('.who-btn').forEach(b => b.addEventListener('click', () => setTimeout(render, 0)));
+
+    /* paint from the last visit first, then ask the room */
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE) || '[]');
+      if (Array.isArray(cached) && cached.length) {
+        rows = cached;
+        knownIds = cached.map(r => r.id);
+        render();
+      }
+    } catch (e) { /* ignore */ }
+
+    load(true);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        const now = entry.isIntersecting;
+        if (now && !visible) load(false);
+        visible = now;
+      }, { rootMargin: '25% 0px' }).observe(dock);
+    }
+    /* a heart is worth a lighter poll than a mood */
+    setInterval(() => { if (!document.hidden && visible) load(false); }, 20000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(false); });
+  })();
     /* ══════════ Motion: cheap, GPU-only, and it sleeps when unseen ══════════ */
     (function motion() {
       const root = document.documentElement;
