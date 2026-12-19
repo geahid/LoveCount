@@ -4,7 +4,7 @@
    phone can land on the lock screen. Anything that is not ours (the room, the
    fonts) goes straight to the network and is never cached here. */
 
-const CACHE = 'lovehub-v8';
+const CACHE = 'lovehub-v9';
 const SHELL = [
   './',
   'index.html',
@@ -76,6 +76,10 @@ self.addEventListener('push', event => {
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
 
   const title = data.title || 'LoveHub';
+
+  /* a snap brings its picture: Android shows it big in the shade, iOS shows
+     the text and the icon. either way the tap lands on the gallery. */
+  const picture = typeof data.image === 'string' && /^https:\/\//.test(data.image) ? data.image : '';
   const options = {
     body: data.body || 'something waiting for you',
     icon: 'icon-192.png',
@@ -87,6 +91,10 @@ self.addEventListener('push', event => {
       url: (data.data && data.data.url) || data.url || './'
     }
   };
+  if (picture) {
+    options.image = picture;
+    options.icon = picture;
+  }
 
   event.waitUntil(self.registration.showNotification(title, options));
 });
