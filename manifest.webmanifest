@@ -1,13 +1,25 @@
 {
+  "id": "/LoveCount/",
   "name": "LoveHub",
   "short_name": "LoveHub",
   "description": "Our little place: the days together, the moments, the notes.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait-primary",
+  "lang": "en",
+  "dir": "ltr",
   "background_color": "#0d0510",
   "theme_color": "#100710",
+  "categories": [
+    "lifestyle",
+    "social"
+  ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "icon-192.png",
@@ -18,6 +30,18 @@
     {
       "src": "icon-512.png",
       "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     }

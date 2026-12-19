@@ -2698,6 +2698,12 @@
         card.addEventListener('pointerleave', () => { card.style.transform = ''; });
       });
     })();
+    /* the same installable app on this page, so either one works from a home screen */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => { /* not fatal */ });
+      });
+    }
   </script>
 </body>
 </html>
