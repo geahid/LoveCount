@@ -967,6 +967,159 @@
       box-shadow: 0 16px 30px -18px rgba(0, 0, 0, .8);
     }
     .errbar[hidden] { display: none; }
+
+    /* ═══════════════════════════════════════════════════════════════════
+       retrofit — roomier, quieter, fewer edges
+       (everything above still works; this layer is the look on top)
+       ═══════════════════════════════════════════════════════════════════ */
+    :root {
+      --radius: 24px;
+      --radius-sm: 18px;
+      --line: #f8e6ee;
+      --line-2: #f3d3e2;
+      --shadow: 0 10px 22px -20px rgba(216, 27, 96, .45);
+      --shadow-2: 0 26px 50px -34px rgba(216, 27, 96, .6);
+      --nav-h: 74px;
+    }
+
+    .topbar { padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 8px; }
+    .brand-name { font-size: 25px; }
+    .brand-sub { display: none; }
+    .brand-mark { width: 30px; height: 30px; }
+    .icon-btn { width: 38px; height: 38px; }
+
+    .views { padding: 6px 16px calc(var(--nav-h) + 34px + env(safe-area-inset-bottom, 0px)); }
+
+    /* hero ── a single pink card that says two things */
+    .hero {
+      min-height: 0;
+      align-items: center;
+      padding: 20px 18px;
+      border-radius: 26px;
+      background: linear-gradient(155deg, #ff6b9f 0%, #f0397a 46%, #c2185b 100%);
+      box-shadow: var(--shadow-2);
+      margin-bottom: 12px;
+    }
+    .hero-hearts { opacity: .34; }
+    .hero-name { font-size: 31px; margin: 0 0 8px; }
+    .hero-days {
+      display: inline-block; margin: 0;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(255, 255, 255, .2);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+      font-size: 11px; letter-spacing: .2px;
+    }
+    .hero-days b { font-weight: 600; }
+    .hero-line { margin-top: 8px; font-size: 11.5px; opacity: .9; max-width: none; }
+    .hero-line:empty { display: none; }
+
+    /* cards ── flat, hairline, more air */
+    .card {
+      padding: 15px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--line);
+    }
+    .card-head { margin-bottom: 10px; }
+    .card-title {
+      font-size: 10.5px; font-weight: 600;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .card-title svg { width: 13px; height: 13px; }
+    .card-link {
+      font-size: 10.5px; font-weight: 500;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--pink-soft); color: var(--pink-deep);
+    }
+    .card-link svg { width: 10px; height: 10px; }
+
+    /* the day count ── the loudest number on the page */
+    .timer-card { padding: 22px 16px 18px; text-align: center; }
+    .timer-num { font-size: 56px; letter-spacing: -2.5px; line-height: .95; }
+    .timer-word {
+      margin-top: 6px; font-size: 9.5px; font-weight: 600;
+      letter-spacing: 2px; text-transform: uppercase; color: var(--muted-2);
+    }
+    .timer-sub { margin-top: 10px; font-size: 11px; color: var(--muted-2); }
+
+    /* quick actions ── wordless enough */
+    .section-label {
+      margin: 6px 2px 8px;
+      font-size: 9.5px; letter-spacing: 1.8px; text-transform: uppercase;
+      color: var(--muted-2);
+    }
+    .qa-grid { gap: 8px; margin-bottom: 14px; }
+    .qa {
+      padding: 11px 6px 9px; border-radius: 18px;
+      border: 1px solid var(--line); box-shadow: none;
+      background: rgba(255, 255, 255, .86);
+      font-size: 10px; letter-spacing: .3px;
+    }
+    .qa-ico { width: 30px; height: 30px; }
+    .qa-ico svg { width: 15px; height: 15px; }
+
+    /* moods ── two pills, no prose */
+    .mood-row { gap: 8px; }
+    .mood-chip {
+      padding: 11px; border-radius: 18px;
+      background: #fff; border: 1px solid var(--line);
+    }
+    .mood-chip.mine { background: #fff6fa; border-color: #ffd3e2; }
+    .mood-name { font-size: 9.5px; letter-spacing: 1.2px; }
+    .mood-label { font-size: 12.5px; }
+    .mood-when { font-size: 10px; }
+
+    /* where we are ── clocks as two soft tiles */
+    .who-clocks { gap: 8px; }
+    .clock {
+      padding: 12px 8px; border-radius: 18px;
+      background: #fff7fa; border: 1px solid var(--line);
+    }
+    .clock.me { background: #fff0f6; border-color: #ffd0e1; }
+    .clock-time { font-size: 18px; }
+    .distance-line { font-size: 11.5px; margin-top: 10px; }
+    .where-hint { font-size: 10.5px; }
+    .where-refresh { font-size: 10.5px; }
+
+    /* lists, empties, small print */
+    .empty-line { font-size: 11.5px; line-height: 1.55; color: var(--muted-2); }
+    .stat { border-radius: 20px; }
+    .stat-num { font-size: 20px; }
+    .stat-word { font-size: 9.5px; letter-spacing: 1px; }
+    .page-head h2 { font-size: 19px; letter-spacing: -.1px; }
+    .page-head { padding: 8px 2px 12px; }
+    .back { width: 36px; height: 36px; }
+
+    /* settings rows */
+    .set-card { border-radius: 22px; }
+    .set-row { padding: 13px 14px; }
+    .set-label { font-size: 13px; }
+    .set-hint { font-size: 10.5px; }
+    .set-ico { width: 30px; height: 30px; }
+
+    /* the bar at the bottom ── floating, glassy */
+    .nav {
+      left: 12px; right: 12px;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      height: 60px;
+      padding: 0 6px;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .9);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 34px -26px rgba(216, 27, 96, .75);
+    }
+    .nav-btn { font-size: 9px; }
+    .nav-btn.on { color: var(--pink-deep); }
+    .nav-btn.on svg { filter: drop-shadow(0 3px 5px rgba(216, 27, 96, .28)); }
+
+    /* sheets and buttons ── rounder */
+    .sheet { border-radius: 28px 28px 0 0; }
+    .btn.small { padding: 8px 14px; font-size: 11.5px; }
+    .profile-hero { border-radius: 26px; }
+    .profile-actions .btn { flex: 1 1 0; }
   </style>
 </head>
 <body>
@@ -1023,14 +1176,9 @@
             <svg class="h3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
           </div>
           <div class="hero-copy">
-            <div class="hero-hello">Welcome back,</div>
             <div class="hero-name" id="heroName" data-her-name>Sheamir</div>
-            <p class="hero-line" id="heroLine">Every day with you is my favourite day.</p>
-            <p class="hero-days"><b id="heroDaysNum">0</b> days together · since <b id="heroSince">May 10, 2025</b></p>
-            <button class="hero-cta" type="button" data-view="moments">
-              View our memories
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
-            </button>
+            <p class="hero-days"><b id="heroDaysNum">0</b> days · since <b id="heroSince">May 10, 2025</b></p>
+            <p class="hero-line" id="heroLine"></p>
           </div>
         </div>
 
@@ -1038,9 +1186,9 @@
           <div class="card-head">
             <span class="card-title">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M8.6 14.4c.9-1.4 2.1-2.1 3.4-2.1s2.5.7 3.4 2.1"/><path d="M9 9.6h.1M15 9.6h.1"/></svg>
-              How we are
+              mood
             </span>
-            <button class="card-link" type="button" id="moodSet">Set my mood
+            <button class="card-link" type="button" id="moodSet">set
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
             </button>
           </div>
@@ -1065,35 +1213,29 @@
         </article>
 
         <article class="card timer-card">
-          <div class="card-head">
-            <span class="card-title">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
-              Our Love Timer
-            </span>
-          </div>
           <div class="timer-num" id="timerDays">0</div>
-          <div class="timer-word">Days Together</div>
-          <p class="timer-since">since <b id="timerSince">May 10, 2025</b></p>
-          <div class="timer-sub" id="timerSub">and counting</div>
+          <div class="timer-word">days</div>
+          <div class="timer-sub" id="timerSub"></div>
+          <p class="timer-since" hidden>since <b id="timerSince">May 10, 2025</b></p>
         </article>
 
-        <p class="section-label">Quick Actions</p>
+        <p class="section-label">quick</p>
         <div class="qa-grid">
           <button class="qa" type="button" data-add="memory">
             <span class="qa-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="5" width="17.6" height="14" rx="2.6"/><path d="m4.8 16.4 4.4-4.2 3.4 3.2 2.6-2.4 4.4 4"/><circle cx="9" cy="9.4" r="1.4" fill="currentColor" stroke="none"/></svg></span>
-            Add Memory
+            moment
           </button>
           <button class="qa" type="button" data-add="note">
             <span class="qa-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 3.6H7.2a1.4 1.4 0 0 0-1.4 1.4v14.6a1.4 1.4 0 0 0 1.4 1.4h11.4"/><path d="M9.6 8.4h7.4M9.6 12.4h5"/></svg></span>
-            Write Note
+            note
           </button>
           <button class="qa" type="button" data-add="snap">
             <span class="qa-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.6h3l1.6-2.2h6.8L17 7.6h3v11H4z"/><circle cx="12" cy="12.8" r="3.4"/></svg></span>
-            Quick Snap
+            snap
           </button>
           <button class="qa" type="button" id="qaPing">
             <span class="qa-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg></span>
-            Send Heart
+            heart
           </button>
         </div>
 
@@ -1104,7 +1246,7 @@
               Where we are
             </span>
             <span class="where-switch">
-              <span class="where-switch-label">share my location</span>
+              <span class="where-switch-label">share</span>
               <button class="switch" type="button" id="whereBtn" role="switch" aria-checked="false" aria-label="Share my location"></button>
             </span>
           </div>
@@ -1126,7 +1268,7 @@
           <p class="distance-line dim" id="whereWhen" hidden></p>
           <p class="distance-line" id="awakeLine" hidden></p>
           <p class="where-hint" id="whereHint">turn it on and the distance between us sets itself</p>
-          <button class="where-refresh" type="button" id="whereRefresh">update my spot</button>
+          <button class="where-refresh" type="button" id="whereRefresh">update</button>
         </article>
 
         <article class="card" id="nextCard" hidden>
@@ -1189,7 +1331,7 @@
           <button class="back" type="button" data-view="home" aria-label="Back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
           </button>
-          <h2 class="page-title">Memories<small>everything we kept</small></h2>
+          <h2 class="page-title">Memories</h2>
           <span class="page-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
           </span>
@@ -1225,7 +1367,7 @@
           <button class="back" type="button" data-view="home" aria-label="Back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
           </button>
-          <h2 class="page-title">Activities<small>things to do, together</small></h2>
+          <h2 class="page-title">Activities</h2>
           <span class="page-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.4 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.9-5.2 2.9 1-5.9-4.3-4.1 5.9-.8z"/></svg>
           </span>
@@ -1243,7 +1385,7 @@
           <button class="back" type="button" data-view="home" aria-label="Back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
           </button>
-          <h2 class="page-title">Love Notes<small>little things, said out loud</small></h2>
+          <h2 class="page-title">Love Notes</h2>
           <span class="page-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
           </span>
@@ -1267,7 +1409,7 @@
           <button class="back" type="button" data-view="moments" aria-label="Back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
           </button>
-          <h2 class="page-title">Gallery<small>our photos</small></h2>
+          <h2 class="page-title">Gallery</h2>
           <span class="page-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="5" width="17.6" height="14" rx="2.6"/><path d="m4.8 16.4 4.4-4.2 3.4 3.2 2.6-2.4 4.4 4"/></svg>
           </span>
@@ -1285,7 +1427,7 @@
           <button class="back" type="button" data-view="home" aria-label="Back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
           </button>
-          <h2 class="page-title">Love Timer<small>since the day it started</small></h2>
+          <h2 class="page-title">Love Timer</h2>
         </div>
 
         <article class="card ring-card">
@@ -1329,7 +1471,7 @@
           <button class="back" type="button" data-view="settings" aria-label="Back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
           </button>
-          <h2 class="page-title">My Profile<small>this side of us</small></h2>
+          <h2 class="page-title">My Profile</h2>
         </div>
 
         <article class="profile-hero">
@@ -1375,7 +1517,6 @@
             <span class="set-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg></span>
             <span class="grow">
               <span class="set-label" id="profilePartnerLabel">Her profile</span>
-              <span class="set-hint">her photo, her mood, and how far away she is tonight.</span>
             </span>
             <span class="set-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
           </button>
@@ -1386,7 +1527,7 @@
             <span class="card-title">Our Story</span>
             <a class="card-link" href="story.html">Open</a>
           </div>
-          <p class="empty-line" style="margin:0">A journey of love, laughter, and forever — the long version, with the counters and our moods.</p>
+          <p class="empty-line" style="margin:0">our story, long</p>
         </article>
 
         <div class="set-card" style="margin-top:14px">
@@ -1394,7 +1535,6 @@
             <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.6 8V5.4H5.4v13.2h9.2V16"/><path d="M11 12h8.4M16.6 8.8 19.8 12l-3.2 3.2"/></svg></span>
             <span class="grow">
               <span class="set-label">Log out &amp; switch account</span>
-              <span class="set-hint">Back to the door, where the other one can come in.</span>
             </span>
             <span class="set-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
           </button>
@@ -1407,7 +1547,7 @@
           <button class="back" type="button" data-view="home" aria-label="Back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
           </button>
-          <h2 class="page-title" id="partnerTitle">Sheamir<small>the other side of us</small></h2>
+          <h2 class="page-title" id="partnerTitle">Sheamir</h2>
         </div>
 
         <article class="profile-hero theirs">
@@ -1467,7 +1607,7 @@
           <button class="back" type="button" data-view="home" aria-label="Back">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
           </button>
-          <h2 class="page-title">Settings<small>just the two of us</small></h2>
+          <h2 class="page-title">Settings</h2>
         </div>
 
         <button class="profile-card" type="button" data-view="profile">
@@ -1493,7 +1633,7 @@
             <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v2.2M12 18.2v2.2M20.4 12h-2.2M5.8 12H3.6M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/><circle cx="12" cy="12" r="3.4"/></svg></span>
             <span class="grow">
               <span class="set-label">Connection</span>
-              <span class="set-hint" id="syncHint"><span class="dot-live"></span>live — anything either of us adds appears on both phones</span>
+              <span class="set-hint" id="syncHint"><span class="dot-live"></span>live</span>
             </span>
             <button class="btn ghost small" type="button" id="syncNow">Refresh</button>
           </div>
@@ -1501,7 +1641,7 @@
             <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 6.4h13.2v9.4H5.4z"/><path d="M3.4 19h17.2"/></svg></span>
             <span class="grow">
               <span class="set-label">Stored on this phone</span>
-              <span class="set-hint">The last moments and notes are kept for when the signal drops.</span>
+              <span class="set-hint">kept for offline</span>
             </span>
             <button class="btn ghost small" type="button" id="clearCache">Clear</button>
           </div>
@@ -1517,7 +1657,6 @@
             <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.4M12 7.8v.2"/></svg></span>
             <span class="grow">
               <span class="set-label">About LoveHub</span>
-              <span class="set-hint">The long version of our story, with the counters and our moods.</span>
             </span>
             <a class="btn ghost small" href="story.html">Open</a>
           </div>
@@ -2030,7 +2169,7 @@
       allMoments = allMoments || $('all-moments');
 
       if (!momentsOnly().length) {
-        homeMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'No moments yet. Add the first one and it lands on their phone.', 'Add a moment', 'memory');
+        homeMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'nothing yet', 'Add a moment', 'memory');
         allMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'Nothing kept yet. The first one is the hardest to write and the nicest to find later.', 'Add our first moment', 'memory');
         renderSnaps();
         renderGallery();
@@ -2101,7 +2240,7 @@
       if (strip) {
         strip.innerHTML = snaps.length
           ? snaps.slice(0, 6).map(snapHTML).join('')
-          : '<button class="btn small" type="button" data-add="snap">Take the first snap</button>';
+          : '<button class="btn small" type="button" data-add="snap">take a snap</button>';
       }
       const grid = $('all-snaps');
       if (grid) {
@@ -2150,7 +2289,7 @@
       homeNote = homeNote || $('home-note');
       allNotes = allNotes || $('all-notes');
       if (!state.notes.length) {
-        homeNote.innerHTML = emptyHTML(EMPTY_NOTES, 'No notes yet. Leave something to find.', 'Write a note', 'note');
+        homeNote.innerHTML = emptyHTML(EMPTY_NOTES, 'nothing yet', 'Write a note', 'note');
         allNotes.innerHTML = '<p class="empty-line" style="padding:4px 2px">Nothing written yet. Short ones count — they are the ones read twice.</p>';
         renderFeaturedNote();
         return;
@@ -2217,7 +2356,7 @@
       const hint = $('syncHint');
       if (!hint) return;
       hint.innerHTML = '<span class="dot-live' + (ok ? '' : ' off') + '"></span>' +
-        (ok ? 'live — anything either of us adds appears on both phones'
+        (ok ? 'live'
             : 'no connection — showing what is saved on this phone');
     }
 
@@ -2911,7 +3050,7 @@
         const fresh = theirs && (Date.now() - (Date.parse(theirs.updated_at) || 0)) < 18 * 3600 * 1000;
         line.textContent = fresh
           ? NAME(theirs.who) + ' is feeling ' + theirs.label + (theirs.note ? ' — ' + theirs.note : '')
-          : 'Every day with you is my favourite day.';
+          : '';
       }
     }
 
@@ -3277,7 +3416,7 @@
           const when = best === 0
             ? 'right now, until <b>' + clock(to) + '</b>'
             : 'in <b>' + best + (best === 1 ? ' hour' : ' hours') + '</b> — ' + clock(from) + ' to ' + clock(to);
-          awakeEl.innerHTML = 'both awake ' + when + ' my time';
+          awakeEl.innerHTML = 'both awake ' + when;
           awakeEl.hidden = false;
         }
       }
@@ -3359,7 +3498,7 @@
       btn.classList.toggle('on', !!mine);
       btn.setAttribute('aria-checked', mine ? 'true' : 'false');
 
-      if (mine && theirs) hint.textContent = 'on — both our spots are in, and this keeps itself up to date';
+      if (mine && theirs) hint.textContent = 'on — both spots in';
       else if (mine) hint.textContent = 'on — waiting for ' + NAME(other) + ' to share theirs too';
       else if (theirs) hint.textContent = NAME(other) + ' is sharing — turn yours on and the distance shows up here';
       else hint.textContent = 'turn it on and the distance between us sets itself';
@@ -3522,11 +3661,11 @@
       btn.setAttribute('aria-checked', on ? 'true' : 'false');
 
       if (!notifSupported()) {
-        hint.textContent = 'this phone does not allow them — the page still shows everything when opened';
+        hint.textContent = 'off on this phone';
         return;
       }
       if (isIOS && !isStandalone()) {
-        hint.textContent = 'on iPhone: Share, Add to Home Screen, then open LoveHub from there and turn this on';
+        hint.textContent = 'add to home screen first';
         return;
       }
       if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
@@ -4080,10 +4219,10 @@
         hint.textContent = 'one tap and it lives on your home screen.';
         btn.textContent = 'Install';
       } else if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
-        hint.textContent = 'in Safari: tap Share, then “Add to Home Screen”.';
+        hint.textContent = 'share → add to home screen';
         btn.textContent = 'How';
       } else {
-        hint.textContent = 'in Chrome: open the three-dot menu and choose “Install app”.';
+        hint.textContent = 'menu → install app';
         btn.textContent = 'How';
       }
     }
