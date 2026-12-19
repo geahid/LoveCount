@@ -466,6 +466,158 @@
     .divider::after { background: linear-gradient(90deg, rgba(255,110,145,.5), transparent); }
     .divider span { font-size: 11px; color: #ff8098; filter: drop-shadow(0 0 8px rgba(255,60,100,.8)); }
 
+
+    /* ── Moods ── */
+    .who-switch {
+      display: inline-flex; gap: 4px; margin-top: 14px; padding: 4px;
+      border-radius: 999px; background: rgba(60,0,20,.38);
+      border: 1px solid rgba(220,60,80,.26);
+    }
+    .who-btn {
+      border: 0; cursor: pointer; border-radius: 999px;
+      padding: 8px 16px; background: none; color: rgba(255,190,200,.75);
+      font-family: 'Cormorant Garamond', serif; font-size: 12px;
+      letter-spacing: 2px; text-transform: uppercase;
+      transition: background .3s, color .3s, box-shadow .3s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .who-btn:hover { color: #fff; }
+    .who-btn.on {
+      background: linear-gradient(160deg, #ff5c85, #a30034); color: #fff;
+      box-shadow: 0 0 18px rgba(255,60,105,.45);
+    }
+    .who-btn:focus-visible { outline: 2px solid rgba(255,140,170,.85); outline-offset: 2px; }
+
+    .mood-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: clamp(10px, 2vw, 16px);
+      margin-top: clamp(16px, 3vh, 24px);
+    }
+    @media (max-width: 540px) { .mood-grid { grid-template-columns: 1fr; } }
+
+    .mood-card {
+      position: relative; text-align: center;
+      padding: clamp(16px, 3vw, 22px) clamp(12px, 2.4vw, 18px);
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(200,25,55,.16), rgba(70,0,22,.18));
+      border: 1px solid rgba(220,60,80,.22);
+      box-shadow: 0 14px 40px rgba(90,0,25,.28), inset 0 1px 0 rgba(255,255,255,.06);
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      transition: border-color .4s, box-shadow .4s, transform .4s;
+    }
+    .mood-card.mine { border-color: rgba(255,120,150,.42); }
+    .mood-card.mine.editing {
+      border-color: rgba(255,150,175,.75);
+      box-shadow: 0 0 26px rgba(255,60,105,.35), inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .mood-head { display: flex; align-items: center; justify-content: center; gap: 9px; }
+    .mood-avatar {
+      width: 26px; height: 26px; border-radius: 50%;
+      display: grid; place-items: center; flex: none;
+      font-family: 'Playfair Display', serif; font-size: 12px; font-weight: 700;
+      color: #ffdfe7; background: linear-gradient(160deg, #8a002b, #3e0010);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+    }
+    .mood-name {
+      font-family: 'Cormorant Garamond', serif; font-size: 13px;
+      letter-spacing: 3px; text-transform: uppercase; color: rgba(255,200,195,.8);
+    }
+    .mood-face {
+      margin-top: 10px; font-size: clamp(34px, 7vw, 46px); line-height: 1;
+      filter: drop-shadow(0 6px 16px rgba(255,40,90,.35));
+      transition: transform .5s cubic-bezier(.2,.9,.3,1.2);
+    }
+    .mood-card.bump .mood-face { transform: scale(1.18); }
+    .mood-label {
+      margin-top: 8px; font-family: 'Playfair Display', serif; font-style: italic;
+      font-size: clamp(15px, 2.4vw, 18px); color: #ffe6ec;
+    }
+    .mood-note {
+      margin-top: 4px; min-height: 1.35em; line-height: 1.45;
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(12px, 1.9vw, 14px); color: rgba(255,195,185,.7);
+      overflow-wrap: anywhere;
+    }
+    .mood-meta {
+      margin-top: 10px; font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+      color: rgba(255,175,165,.4);
+    }
+    .mood-edit {
+      margin-top: 12px; padding: 7px 16px; border-radius: 999px; cursor: pointer;
+      background: none; border: 1px solid rgba(255,130,160,.4); color: #ffb9c9;
+      font-family: 'Cormorant Garamond', serif; font-size: 11px;
+      letter-spacing: 2px; text-transform: uppercase;
+      transition: background .25s, color .25s, border-color .25s;
+    }
+    .mood-edit:hover { background: rgba(255,80,120,.16); color: #fff; border-color: rgba(255,150,175,.8); }
+    .mood-edit[hidden] { display: none; }
+
+    .mood-picker {
+      margin-top: clamp(14px, 2.6vh, 20px);
+      padding: clamp(14px, 3vw, 22px);
+      border-radius: 18px;
+      background: rgba(52,0,18,.5);
+      border: 1px solid rgba(220,60,80,.3);
+      box-shadow: 0 16px 44px rgba(60,0,18,.4);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    }
+    .mood-picker[hidden] { display: none; }
+    .mood-picker-title {
+      font-family: 'Cormorant Garamond', serif; font-size: 11px;
+      letter-spacing: 3px; text-transform: uppercase; color: rgba(255,190,180,.6);
+      margin-bottom: 12px;
+    }
+    .mood-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .mood-chip {
+      border: 1px solid rgba(255,140,170,.26); background: rgba(90,0,25,.32);
+      color: #ffdbe4; padding: 8px 13px; border-radius: 999px; cursor: pointer;
+      font-family: 'Cormorant Garamond', serif; font-size: 13px; line-height: 1;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: transform .2s, background .25s, border-color .25s, box-shadow .25s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mood-chip:hover { transform: translateY(-2px); border-color: rgba(255,150,175,.6); }
+    .mood-chip.on {
+      background: linear-gradient(160deg, #ff5c85, #a30034);
+      border-color: transparent; color: #fff;
+      box-shadow: 0 0 20px rgba(255,60,105,.5);
+    }
+    .mood-input {
+      width: 100%; margin-top: 14px; padding: 11px 14px;
+      border-radius: 12px; font-family: 'Cormorant Garamond', serif; font-size: 15px;
+      background: rgba(18,0,7,.55); color: #ffe6ec;
+      border: 1px solid rgba(220,60,80,.32);
+    }
+    .mood-input::placeholder { color: rgba(255,180,175,.35); font-style: italic; }
+    .mood-input:focus { outline: none; border-color: rgba(255,140,170,.75); box-shadow: 0 0 18px rgba(255,60,105,.25); }
+    .mood-actions { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+    .mood-save, .mood-cancel {
+      padding: 9px 22px; border-radius: 999px; cursor: pointer;
+      font-family: 'Cormorant Garamond', serif; font-size: 12px;
+      letter-spacing: 2px; text-transform: uppercase;
+      transition: transform .2s, background .25s, color .25s, opacity .25s;
+    }
+    .mood-save {
+      border: 0; color: #fff;
+      background: linear-gradient(160deg, #ff5c85, #a30034);
+      box-shadow: 0 8px 24px rgba(180,0,60,.4);
+    }
+    .mood-save:hover { transform: translateY(-2px); }
+    .mood-save[disabled] { opacity: .55; cursor: default; transform: none; }
+    .mood-cancel { background: none; border: 1px solid rgba(255,130,160,.35); color: #ffb9c9; }
+    .mood-cancel:hover { background: rgba(255,80,120,.14); color: #fff; }
+    .mood-status {
+      margin-top: 14px; min-height: 1.2em;
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: 12px; letter-spacing: 1px; color: rgba(255,185,175,.55);
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .mood-status .dot {
+      width: 6px; height: 6px; border-radius: 50%; background: #ff4d6d;
+      box-shadow: 0 0 8px #ff2d55; opacity: .35; transition: opacity .3s;
+    }
+    .mood-status.live .dot { opacity: 1; }
+
     /* ── Footer ── */
     .footer {
       position: relative; z-index: 2; text-align: center;
@@ -670,6 +822,57 @@
     </div>
   </section>
 
+  <!-- ── Moods ── -->
+  <section class="section reveal" id="moods">
+    <p class="eyebrow">right now, us</p>
+    <h2 class="section-title">How we're <em>feeling</em></h2>
+    <p class="lead">Tap your own card to say how today is going — it appears on the other's screen in a few seconds.</p>
+
+    <div class="who-switch" id="whoSwitch" role="group" aria-label="Who is holding this phone?">
+      <button class="who-btn" type="button" data-who="him">Geahid</button>
+      <button class="who-btn" type="button" data-who="her">Sheamir</button>
+    </div>
+
+    <div class="mood-grid">
+      <article class="mood-card" data-card="him">
+        <div class="mood-head">
+          <span class="mood-avatar" data-initial aria-hidden="true">G</span>
+          <span class="mood-name" data-name>Geahid</span>
+        </div>
+        <div class="mood-face" data-face aria-hidden="true">🫥</div>
+        <div class="mood-label" data-label>not set yet</div>
+        <p class="mood-note" data-note></p>
+        <div class="mood-meta" data-meta>&nbsp;</div>
+        <button class="mood-edit" type="button" data-edit hidden>set my mood</button>
+      </article>
+
+      <article class="mood-card" data-card="her">
+        <div class="mood-head">
+          <span class="mood-avatar" data-initial aria-hidden="true">S</span>
+          <span class="mood-name" data-name>Sheamir</span>
+        </div>
+        <div class="mood-face" data-face aria-hidden="true">🫥</div>
+        <div class="mood-label" data-label>not set yet</div>
+        <p class="mood-note" data-note></p>
+        <div class="mood-meta" data-meta>&nbsp;</div>
+        <button class="mood-edit" type="button" data-edit hidden>set my mood</button>
+      </article>
+    </div>
+
+    <div class="mood-picker" id="moodPicker" hidden>
+      <p class="mood-picker-title" id="moodPickerTitle">how are you feeling?</p>
+      <div class="mood-chips" id="moodChips"></div>
+      <input class="mood-input" id="moodNote" type="text" maxlength="140"
+             placeholder="a few words, if you want (optional)" autocomplete="off"/>
+      <div class="mood-actions">
+        <button class="mood-save" id="moodSave" type="button">save</button>
+        <button class="mood-cancel" id="moodCancel" type="button">cancel</button>
+      </div>
+    </div>
+
+    <p class="mood-status" id="moodStatus"><span class="dot" aria-hidden="true"></span><span data-status-text>connecting…</span></p>
+  </section>
+
   <!-- ── Next little celebration ── -->
   <section class="section reveal" id="next">
     <p class="eyebrow">the next little celebration</p>
@@ -710,6 +913,7 @@
     /* ══ Personalise everything here ══ */
     const CONFIG = {
       her: 'Sheamir',
+      people: { him: 'Geahid', her: 'Sheamir' },
       /* Philippine midnight, pinned — the count reads the same on any device */
       startISO: '2025-05-10T00:00:00+08:00',
       tz: 'Asia/Manila',
@@ -1110,6 +1314,278 @@
         window.addEventListener('scroll', onScroll, { passive: true });
         onScroll();
       }
+    })();
+
+    /* ══════════ Moods: shared between the two of us, live ══════════ */
+    (function moods() {
+      const section = document.getElementById('moods');
+      if (!section) return;
+      const el = id => document.getElementById(id);
+
+      /* Backend: Supabase. The table itself is closed to the anon role — the only
+         things a browser can do are lc_get_moods / lc_set_mood for its own room.
+         The key below is the public (anon) key; it is meant to ship in client code. */
+      const SB_URL = 'https://lcsfditcrututqqunbek.supabase.co';
+      const KEYS = [
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxjc2ZkaXRjcnV0dXRxcXVuYmVrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NjU2MDksImV4cCI6MjExMjI0MTYwOX0.ctCX7guwbgvN-x5-ddSVgCGR0fgPXocyU8-vUoZCRqY',
+        'sb_publishable_jUa8MGoHr89ZCiayr1OhWA_OSHSppwg'
+      ];
+      let keyIdx = 0;
+      const ROOM = 'lc-7d1a4c93be2f8a06';   /* our little room, in the database */
+
+      const WHO = {
+        him: (CONFIG.people && CONFIG.people.him) || 'Geahid',
+        her: (CONFIG.people && CONFIG.people.her) || CONFIG.her || 'Sheamir'
+      };
+
+      const OPTIONS = [
+        ['🥰', 'in love'], ['😊', 'happy'], ['😌', 'calm'], ['💭', 'missing you'],
+        ['🥳', 'excited'], ['😴', 'sleepy'], ['😫', 'tired'], ['📚', 'busy'],
+        ['🤯', 'stressed'], ['😢', 'sad'], ['😠', 'upset'], ['🤒', 'sick']
+      ];
+
+      let me = null;
+      let rows = [];
+      let selected = null;
+      let pickerWho = null;
+      let painted = false;
+      let failures = 0;
+      const lastStamps = { him: null, her: null };
+
+      /* ── tiny helpers ── */
+      const rel = (() => {
+        try { return new Intl.RelativeTimeFormat('en', { numeric: 'auto' }); } catch (e) { return null; }
+      })();
+      function ago(iso) {
+        const t = Date.parse(iso);
+        if (isNaN(t)) return '';
+        const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+        if (s < 45) return 'just now';
+        const m = Math.round(s / 60);
+        if (m < 60) return rel ? rel.format(-m, 'minute') : m + ' min ago';
+        const h = Math.round(m / 60);
+        if (h < 24) return rel ? rel.format(-h, 'hour') : h + ' h ago';
+        const d = Math.round(h / 24);
+        return rel ? rel.format(-d, 'day') : d + ' days ago';
+      }
+      function status(msg, live) {
+        const box = el('moodStatus');
+        if (!box) return;
+        box.classList.toggle('live', !!live);
+        const t = box.querySelector('[data-status-text]');
+        if (t) t.textContent = msg;
+      }
+
+      /* ── names in the UI, all from CONFIG ── */
+      document.querySelectorAll('.who-btn').forEach(b => { b.textContent = WHO[b.dataset.who]; });
+      document.querySelectorAll('.mood-card').forEach(card => {
+        const who = card.dataset.card;
+        card.querySelector('[data-name]').textContent = WHO[who];
+        card.querySelector('[data-initial]').textContent = (WHO[who] || '?').trim().charAt(0).toUpperCase();
+      });
+
+      /* ── painting ── */
+      function syncEditButtons() {
+        document.querySelectorAll('.mood-card').forEach(card => {
+          const who = card.dataset.card;
+          const btn = card.querySelector('[data-edit]');
+          card.classList.toggle('mine', who === me);
+          if (!btn) return;
+          btn.hidden = who !== me;
+          const has = rows.some(r => r.who === who);
+          btn.textContent = has ? 'change my mood' : 'set my mood';
+        });
+      }
+
+      function render(list, animate) {
+        rows = Array.isArray(list) ? list : [];
+        document.querySelectorAll('.mood-card').forEach(card => {
+          const who = card.dataset.card;
+          const row = rows.find(r => r.who === who);
+          const face = card.querySelector('[data-face]');
+          const label = card.querySelector('[data-label]');
+          const note = card.querySelector('[data-note]');
+          const meta = card.querySelector('[data-meta]');
+
+          if (row) {
+            face.textContent = row.emoji || '🙂';
+            label.textContent = row.label || 'okay';
+            note.textContent = row.note || '';
+            meta.textContent = 'updated ' + ago(row.updated_at);
+            if (animate && painted && lastStamps[who] && lastStamps[who] !== row.updated_at) {
+              card.classList.add('bump');
+              setTimeout(() => card.classList.remove('bump'), 550);
+            }
+            lastStamps[who] = row.updated_at;
+          } else {
+            face.textContent = '🫥';
+            label.textContent = 'not set yet';
+            note.textContent = '';
+            meta.innerHTML = '&nbsp;';
+            lastStamps[who] = null;
+          }
+        });
+        painted = true;
+        syncEditButtons();
+      }
+
+      /* ── talking to the database ── */
+      async function rpc(name, body) {
+        let lastErr = null;
+        for (let attempt = 0; attempt < KEYS.length; attempt++) {
+          const key = KEYS[keyIdx];
+          const res = await fetch(SB_URL + '/rest/v1/rpc/' + name, {
+            method: 'POST',
+            headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            cache: 'no-store'
+          });
+          if (res.ok) {
+            const text = await res.text();
+            return text ? JSON.parse(text) : null;
+          }
+          lastErr = new Error('HTTP ' + res.status);
+          if (res.status !== 401 && res.status !== 403) throw lastErr;
+          keyIdx = (keyIdx + 1) % KEYS.length;   /* try the other public key */
+        }
+        throw lastErr || new Error('unauthorised');
+      }
+
+      async function sync() {
+        try {
+          const data = await rpc('lc_get_moods', { p_room: ROOM });
+          failures = 0;
+          render(data);
+          try { localStorage.setItem('lc.mood.cache', JSON.stringify(rows)); } catch (e) { /* private mode */ }
+          if (!me) status('tap your name above, then set your mood', true);
+          else status('live · it updates by itself every few seconds', true);
+        } catch (err) {
+          failures += 1;
+          status(failures > 1
+            ? "can't reach the server right now — showing the last update"
+            : 'reconnecting…', false);
+        }
+      }
+
+      /* ── who's holding the phone ── */
+      function setWho(who, announce) {
+        if (who !== 'him' && who !== 'her') return;
+        me = who;
+        try { localStorage.setItem('lc.mood.who', who); } catch (e) { /* ignore */ }
+        document.querySelectorAll('.who-btn').forEach(b => {
+          const on = b.dataset.who === who;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        syncEditButtons();
+        if (pickerWho && pickerWho !== who) closePicker();
+        if (announce) status(`hello ${WHO[who]} — this phone is yours now`, true);
+        if (!rows.length) sync();
+      }
+
+      /* ── the picker ── */
+      function buildChips() {
+        const wrap = el('moodChips');
+        if (!wrap) return;
+        wrap.textContent = '';
+        OPTIONS.forEach(([emoji, label]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mood-chip' + (selected && selected[1] === label ? ' on' : '');
+          const face = document.createElement('span');
+          face.setAttribute('aria-hidden', 'true');
+          face.textContent = emoji;
+          b.appendChild(face);
+          b.appendChild(document.createTextNode(label));
+          b.addEventListener('click', () => { selected = [emoji, label]; buildChips(); });
+          wrap.appendChild(b);
+        });
+      }
+
+      function openPicker(who) {
+        if (!who) { status('tap your name above first', false); return; }
+        pickerWho = who;
+        const row = rows.find(r => r.who === who);
+        selected = row ? [row.emoji || '🙂', row.label || 'okay'] : null;
+        if (el('moodNote')) el('moodNote').value = row ? (row.note || '') : '';
+        if (el('moodPickerTitle')) el('moodPickerTitle').textContent = `how are you feeling, ${WHO[who]}?`;
+        buildChips();
+        if (el('moodPicker')) el('moodPicker').hidden = false;
+        document.querySelectorAll('.mood-card').forEach(c => c.classList.toggle('editing', c.dataset.card === who));
+        if (!reduceMotion && el('moodPicker') && el('moodPicker').scrollIntoView) {
+          el('moodPicker').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+
+      function closePicker() {
+        pickerWho = null;
+        selected = null;
+        if (el('moodPicker')) el('moodPicker').hidden = true;
+        document.querySelectorAll('.mood-card').forEach(c => c.classList.remove('editing'));
+      }
+
+      async function save() {
+        if (!pickerWho) return;
+        if (!selected) { status('pick one of the moods first', false); return; }
+        const btn = el('moodSave');
+        if (btn) btn.disabled = true;
+        try {
+          const result = await rpc('lc_set_mood', {
+            p_room: ROOM,
+            p_who: pickerWho,
+            p_emoji: selected[0],
+            p_label: selected[1],
+            p_note: (el('moodNote') ? el('moodNote').value : '').trim()
+          });
+          const row = Array.isArray(result) ? result[0] : result;
+          const next = rows.filter(r => r.who !== pickerWho);
+          if (row) next.push(row);
+          render(next, true);
+          try { localStorage.setItem('lc.mood.cache', JSON.stringify(rows)); } catch (e) { /* ignore */ }
+          closePicker();
+          status('saved — it should be on the other screen now', true);
+          /* let the row settle before re-reading, so the just-saved card can't flicker back */
+          setTimeout(sync, 1200);
+        } catch (err) {
+          status("couldn't save — check the connection and try again", false);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      /* ── wiring ── */
+      document.querySelectorAll('.who-btn').forEach(b => {
+        b.addEventListener('click', () => setWho(b.dataset.who, true));
+      });
+      document.querySelectorAll('.mood-card').forEach(card => {
+        const btn = card.querySelector('[data-edit]');
+        if (btn) btn.addEventListener('click', () => openPicker(card.dataset.card));
+        card.addEventListener('click', ev => {
+          if (ev.target.closest('[data-edit]')) return;
+          if (card.dataset.card === me && el('moodPicker') && el('moodPicker').hidden) openPicker(me);
+        });
+      });
+      if (el('moodSave')) el('moodSave').addEventListener('click', save);
+      if (el('moodCancel')) el('moodCancel').addEventListener('click', closePicker);
+      if (el('moodNote')) {
+        el('moodNote').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); save(); } });
+      }
+
+      /* ── first paint: cache, then identity from ?who= or last visit ── */
+      try {
+        const cached = JSON.parse(localStorage.getItem('lc.mood.cache') || '[]');
+        if (Array.isArray(cached) && cached.length) render(cached);
+      } catch (e) { /* ignore */ }
+
+      const param = new URLSearchParams(location.search).get('who');
+      const stored = (() => { try { return localStorage.getItem('lc.mood.who'); } catch (e) { return null; } })();
+      if (param === 'him' || param === 'her') setWho(param, false);
+      else if (stored === 'him' || stored === 'her') setWho(stored, false);
+      else syncEditButtons();
+
+      sync();
+      setInterval(() => { if (!document.hidden) sync(); }, 5000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
     })();
   </script>
 </body>
