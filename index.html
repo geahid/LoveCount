@@ -812,6 +812,44 @@
     }
     .gate-note { margin-top: 10px; }
 
+    /* ── faces ── */
+    .face.has-photo, .avatar.has-photo, .clock-face.has-photo {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      color: transparent;
+    }
+    .profile-avatar { position: relative; display: inline-block; margin: 0 auto 12px; }
+    .face-badge {
+      position: absolute; right: -2px; bottom: -2px;
+      width: 30px; height: 30px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--pink-deep); color: #fff;
+      box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .55);
+      border: 2px solid #fff;
+    }
+    .face-badge svg { width: 15px; height: 15px; }
+    .face-status { margin-top: 8px; font-size: 11.5px; color: var(--muted-2); }
+    .clock-face {
+      display: block; width: 30px; height: 30px; margin: 0 auto 5px;
+      border-radius: 50%; background: var(--pink-soft); color: var(--pink-deep);
+      font-size: 12px; font-weight: 600; line-height: 30px; text-align: center;
+      overflow: hidden;
+    }
+    .clock-face[hidden] { display: none; }
+
+    /* ── the distance, as it actually is ── */
+    .distance-line.dim { font-size: 11px; color: var(--muted-2); margin-top: 2px; }
+    .where-refresh {
+      margin-top: 10px; padding: 6px 0;
+      font-size: 11.5px; font-weight: 500; color: var(--pink-deep);
+      background: none; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .where-refresh[hidden] { display: none; }
+    .set-note {
+      margin: 2px 2px 10px; font-size: 11.5px; line-height: 1.5; color: var(--muted-2);
+    }
+
     .hero-days {
       margin: 6px 0 0;
       font-size: 12.5px;
@@ -997,19 +1035,22 @@
           </div>
           <div class="who-clocks">
             <div class="clock" id="clockHim">
+              <span class="clock-face" data-face="him" aria-hidden="true"></span>
               <span class="clock-name" data-him>Geahid</span>
               <span class="clock-time" id="timeHim">—</span>
               <span class="clock-tz" id="tzHim">Manila</span>
             </div>
             <div class="clock" id="clockHer">
+              <span class="clock-face" data-face="her" aria-hidden="true"></span>
               <span class="clock-name" data-her>Sheamir</span>
               <span class="clock-time" id="timeHer">—</span>
               <span class="clock-tz" id="tzHer">Manila</span>
             </div>
           </div>
           <p class="distance-line" id="apartLine" hidden></p>
+          <p class="distance-line dim" id="whereWhen" hidden></p>
           <p class="distance-line" id="awakeLine" hidden></p>
-          <p class="distance-line" id="meetLine" hidden></p>
+          <button class="where-refresh" type="button" id="whereRefresh">update my spot</button>
         </article>
 
         <article class="card" id="nextCard" hidden>
@@ -1216,12 +1257,19 @@
         </div>
 
         <article class="card" style="text-align:center;padding:22px 16px">
-          <div class="profile-ring" style="width:92px;height:92px;margin:0 auto 12px">
-            <span id="profileInitial" style="font-size:32px">G</span>
-          </div>
+          <button class="profile-avatar" type="button" id="faceBtn" aria-label="Put a photo on my profile">
+            <span class="profile-ring" style="width:92px;height:92px;margin:0 auto">
+              <span id="profileInitial" class="face" style="font-size:32px">G</span>
+            </span>
+            <span class="face-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.6h3l1.6-2.2h6.8L17 7.6h3v11H4z"/><circle cx="12" cy="12.8" r="3.4"/></svg>
+            </span>
+          </button>
+          <input id="faceInput" type="file" accept="image/*" hidden/>
           <div class="profile-name" id="profileName" style="font-size:19px">Geahid</div>
           <div class="profile-sub" id="profileSince">Together for 0 days</div>
-          <button class="btn small" type="button" data-add="photo" style="margin-top:12px">Add a photo</button>
+          <p class="face-status" id="faceStatus" role="status">tap the circle to put your face on it</p>
+          <button class="btn small" type="button" data-add="photo" style="margin-top:6px">Add a photo to our memories</button>
         </article>
 
         <div class="stats">
@@ -1337,7 +1385,7 @@
             <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg></span>
             <span class="grow">
               <span class="set-label">The two of us, apart</span>
-              <span class="set-hint">Where we are, how far, and when we are together again.</span>
+              <span class="set-hint">Where we are, and how far apart we are right now.</span>
             </span>
           </div>
           <div class="set-row">
@@ -1359,17 +1407,7 @@
             </span>
             <button class="switch" type="button" id="whereBtn" role="switch" aria-checked="false" aria-label="Share my location"></button>
           </div>
-          <div class="set-field">
-            <label class="field-label" for="meetDate">Next time we are together</label>
-            <input class="input" id="meetDate" type="date"/>
-          </div>
-          <div class="set-field">
-            <label class="field-label" for="meetLabel">Calling it</label>
-            <input class="input" id="meetLabel" type="text" maxlength="60" placeholder="back home, finally"/>
-          </div>
-          <div class="sheet-actions">
-            <button class="btn" type="button" id="pairSave">Save</button>
-          </div>
+          <p class="set-note">the distance is worked out from both our spots — nothing to type</p>
         </div>
       </section>
 
@@ -2952,30 +2990,17 @@
       if ($('clockHer')) $('clockHer').classList.toggle('me', state.who === 'her');
     }
 
-    function meetLine() {
-      const pair = state.pair;
-      if (!pair || !pair.meet_at) return '';
-      const at = Date.parse(pair.meet_at + (String(pair.meet_at).length <= 10 ? 'T00:00:00' : ''));
-      if (isNaN(at)) return '';
-      const days = Math.ceil((at - Date.now()) / 86400000);
-      if (days < 0) return '';
-      let when = '';
-      try { when = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(at)); }
-      catch (e) { when = pair.meet_at; }
-      const label = pair.meet_label ? ' · ' + pair.meet_label : '';
-      const head = days === 0 ? 'today' : (days === 1 ? 'tomorrow' : 'in ' + days + ' days');
-      return 'meet <b>' + head + '</b> — ' + esc(when) + esc(label);
-    }
-
     function paintDistance() {
       const pair = state.pair;
       const kmEl = $('apartLine');
       const awakeEl = $('awakeLine');
-      const meetEl = $('meetLine');
+      const whenEl = $('whereWhen');
+      const refreshBtn = $('whereRefresh');
       if (!pair) {
         if (kmEl) kmEl.hidden = true;
         if (awakeEl) awakeEl.hidden = true;
-        if (meetEl) meetEl.hidden = true;
+        if (whenEl) whenEl.hidden = true;
+        if (refreshBtn) refreshBtn.hidden = true;
         return;
       }
       const him = pair.him_tz || 'Asia/Manila';
@@ -2989,8 +3014,7 @@
         const theirs = coordsOf(pair, other);
         const parts = [];
         if (mine && theirs) {
-          const km = kmBetween(mine, theirs);
-          parts.push(km < 1 ? 'less than a <b>kilometre</b> apart' : '<b>' + num.format(km) + ' km</b> apart');
+          parts.push(kmWords(kmBetween(mine, theirs)));
         } else if (mine && !theirs) {
           parts.push('waiting for <b>' + esc(NAME(other)) + '</b> to share their spot');
         } else if (!mine && theirs) {
@@ -3039,10 +3063,24 @@
         }
       }
 
-      if (meetEl) {
-        const line = meetLine();
-        meetEl.innerHTML = line;
-        meetEl.hidden = !line;
+      /* when the spots were last checked, so a stale distance cannot lie */
+      const mineNow = coordsOf(pair, state.who === 'her' ? 'her' : 'him');
+      const theirsNow = coordsOf(pair, state.who === 'her' ? 'him' : 'her');
+      if (whenEl) {
+        const stamps = [mineNow && mineNow.at, theirsNow && theirsNow.at]
+          .map(t => Date.parse(t || ''))
+          .filter(t => !!t);
+        if (stamps.length) {
+          const latest = Math.max.apply(null, stamps);
+          whenEl.textContent = 'spots checked ' + agoWords(latest);
+          whenEl.hidden = false;
+        } else {
+          whenEl.hidden = true;
+        }
+      }
+      if (refreshBtn) {
+        refreshBtn.hidden = !(navigator.geolocation);
+        refreshBtn.textContent = mineNow ? 'update my spot' : 'share my spot';
       }
     }
 
@@ -3054,12 +3092,41 @@
       return { lat, lng, at: who === 'her' ? pair.her_at : pair.him_at };
     }
 
+    /* the distance between two spots on the round earth, in kilometres */
     function kmBetween(a, b) {
       const R = 6371, rad = n => (n * Math.PI) / 180;
       const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
       const h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
         Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-      return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(h))));
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+
+    /* a phone's idea of "here" can be a few metres off, so say metres when
+       we are close and kilometres when we are not */
+    function kmWords(km) {
+      if (!isFinite(km)) return 'somewhere on this earth';
+      if (km < 0.03) return 'in the <b>same spot</b> right now';
+      if (km < 1) {
+        const m = Math.max(10, Math.round((km * 1000) / 10) * 10);
+        return 'about <b>' + num.format(m) + ' m</b> apart';
+      }
+      if (km < 10) {
+        const one = (Math.round(km * 10) / 10).toFixed(1);
+        return '<b>' + one + ' km</b> apart';
+      }
+      return '<b>' + num.format(Math.round(km)) + ' km</b> apart';
+    }
+
+    function agoWords(ms) {
+      const mins = Math.max(0, Math.round((Date.now() - ms) / 60000));
+      if (mins < 1) return 'just now';
+      if (mins === 1) return 'a minute ago';
+      if (mins < 60) return mins + ' minutes ago';
+      const h = Math.round(mins / 60);
+      if (h === 1) return 'an hour ago';
+      if (h < 24) return h + ' hours ago';
+      const d = Math.round(h / 24);
+      return d === 1 ? 'yesterday' : d + ' days ago';
     }
 
     function paintWhere() {
@@ -3073,18 +3140,18 @@
       btn.classList.toggle('on', !!mine);
       btn.setAttribute('aria-checked', mine ? 'true' : 'false');
 
-      if (mine && theirs) hint.textContent = 'on — we are ' + num.format(kmBetween(mine, theirs)) + ' km apart, set by both our spots';
+      if (mine && theirs) hint.textContent = 'on — ' + kmWords(kmBetween(mine, theirs)).replace(/<[^>]+>/g, '') + ', set by both our spots';
       else if (mine) hint.textContent = 'on — waiting for ' + NAME(other) + ' to turn theirs on too';
       else if (theirs) hint.textContent = NAME(other) + ' is sharing — turn yours on and the distance appears';
       else hint.textContent = 'turn it on and the distance between us sets itself';
     }
 
-    function shareWhere() {
+    function shareWhere(quiet) {
       if (!state.who) { openGate(); return; }
       const btn = $('whereBtn');
       if (!navigator.geolocation) { toast('this phone cannot share a location'); return; }
       if (btn) btn.disabled = true;
-      if ($('whereHint')) $('whereHint').textContent = 'finding you…';
+      if ($('whereHint') && !quiet) $('whereHint').textContent = 'finding you…';
       navigator.geolocation.getCurrentPosition(async pos => {
         try {
           const row = await rpc('lc_set_where', {
@@ -3093,21 +3160,29 @@
           });
           if (row && row.room) { state.pair = row; store.set('lc.pair.cache', JSON.stringify(row)); }
           renderPair();
-          toast('location on — the distance is on the home page');
+          if (!quiet) toast('location on — the distance is on the home page');
         } catch (e) {
-          toast('could not share it just now');
+          if (!quiet) toast('could not share it just now');
           paintWhere();
         } finally {
           if (btn) btn.disabled = false;
         }
       }, err => {
         if (btn) btn.disabled = false;
+        if (quiet) return;
         const no = err && err.code === 1;
         if ($('whereHint')) $('whereHint').textContent = no
           ? 'you said no to the location — allow it for this site, then turn it on'
           : 'could not find you right now — try again in a moment';
         toast(no ? 'allow location for this site first' : 'could not find you right now');
       }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 5 * 60 * 1000 });
+    }
+
+    function quietWhere() {
+      if (!state.who || !navigator.geolocation) return;
+      const me = state.who === 'her' ? 'her' : 'him';
+      if (!coordsOf(state.pair, me)) return;      /* only if they turned it on */
+      shareWhere(true);
     }
 
     async function hideWhere() {
@@ -3126,6 +3201,39 @@
       }
     }
 
+    function faceOf(who) {
+      const pair = state.pair;
+      if (!pair) return '';
+      return (who === 'her' ? pair.her_face : pair.him_face) || '';
+    }
+
+    function paintFaces() {
+      const me = state.who === 'her' ? 'her' : 'him';
+      const mine = faceOf(me);
+      const letter = NAME(me).charAt(0).toUpperCase();
+      const paint = (el, url, fallback) => {
+        if (!el) return;
+        el.textContent = url ? '' : fallback;
+        el.style.backgroundImage = url ? 'url("' + url + '")' : '';
+        el.classList.toggle('has-photo', !!url);
+        if (el.hasAttribute('hidden') || url) el.hidden = false;
+        if (!url) el.hidden = !fallback;
+      };
+      paint($('profileInitial'), mine, letter);
+      paint($('settingsInitial'), mine, letter);
+      paint($('whoBtn'), mine, letter);
+
+      const himFace = faceOf('him');
+      const herFace = faceOf('her');
+      document.querySelectorAll('[data-face]').forEach(el => {
+        const who = el.dataset.face;
+        const url = who === 'her' ? herFace : himFace;
+        el.style.backgroundImage = url ? 'url("' + url + '")' : '';
+        el.classList.toggle('has-photo', !!url);
+        el.hidden = !url;
+      });
+    }
+
     function renderPair() {
       const pair = state.pair;
       if (!pair) return;
@@ -3138,15 +3246,10 @@
           sel.value = mine;
         }
       }
-      if ($('meetDate') && document.activeElement !== $('meetDate')) {
-        $('meetDate').value = pair.meet_at ? String(pair.meet_at).slice(0, 10) : '';
-      }
-      if ($('meetLabel') && document.activeElement !== $('meetLabel')) {
-        $('meetLabel').value = pair.meet_label || '';
-      }
       paintClocks();
       paintDistance();
       paintWhere();
+      paintFaces();
     }
 
     async function loadPair() {
@@ -3160,25 +3263,6 @@
       } catch (e) { renderPair(); }
     }
 
-    async function savePair(quiet) {
-      if (!state.who) { toast('pick your name first'); return; }
-      try {
-        const row = await rpc('lc_set_pair', {
-          p_room: ROOM,
-          p_who: state.who,
-          p_tz: null,
-          p_km: null,
-          p_meet_at: $('meetDate') && $('meetDate').value ? $('meetDate').value : null,
-          p_meet_label: $('meetLabel') && $('meetLabel').value.trim() ? $('meetLabel').value.trim() : null
-        });
-        if (row && row.room) {
-          state.pair = row;
-          store.set('lc.pair.cache', JSON.stringify(row));
-        }
-        renderPair();
-        if (!quiet) toast('saved');
-      } catch (e) { if (!quiet) toast('could not save that'); }
-    }
 
     function fillTimezones() {
       const sel = $('tzSelect');
@@ -3672,6 +3756,39 @@
     });
 
     /* ══════════════════ settings ══════════════════ */
+    $('whereRefresh') && $('whereRefresh').addEventListener('click', () => {
+      if (!state.who) { openGate(); return; }
+      if (!navigator.geolocation) { toast('this phone cannot share a location'); return; }
+      const mine = coordsOf(state.pair, state.who === 'her' ? 'her' : 'him');
+      if (mine) { toast('checking your spot…'); shareWhere(true); }
+      else shareWhere(false);
+    });
+
+    $('faceBtn') && $('faceBtn').addEventListener('click', () => {
+      if (!state.who) { openGate(); return; }
+      if ($('faceInput')) { try { $('faceInput').click(); } catch (e) {} }
+    });
+
+    $('faceInput') && $('faceInput').addEventListener('change', async ev => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file || !state.who) return;
+      const status = $('faceStatus');
+      if (status) status.textContent = 'sending your photo…';
+      try {
+        const photo = await uploadPhoto(file);
+        const row = await rpc('lc_set_face', { p_room: ROOM, p_who: state.who, p_photo: photo });
+        if (row && row.room) { state.pair = row; store.set('lc.pair.cache', JSON.stringify(row)); }
+        paintFaces();
+        renderPair();
+        if (status) status.textContent = 'saved — that is you now';
+        toast('your photo is on');
+      } catch (e) {
+        if (status) status.textContent = 'the photo did not go — try a smaller one';
+      } finally {
+        try { ev.target.value = ''; } catch (e) { /* nothing to reset */ }
+      }
+    });
+
     $('whereBtn') && $('whereBtn').addEventListener('click', () => {
       if (!state.who) { openGate(); return; }
       const mine = coordsOf(state.pair, state.who === 'her' ? 'her' : 'him');
@@ -3707,7 +3824,6 @@
       } catch (e) { toast('could not save that'); }
     });
 
-    $('pairSave') && $('pairSave').addEventListener('click', () => savePair(false));
 
     $('syncNow') && $('syncNow').addEventListener('click', async () => {
       toast('checking…');
@@ -3824,6 +3940,7 @@
       safe('moods', loadMoods);
       safe('plans', loadPlans);
       safe('snaps', renderSnaps);
+      safe('faces', paintFaces);
       safe('views', () => {
         const startView = (location.hash || '').replace('#', '');
         showView(VIEWS.indexOf(startView) >= 0 ? startView : 'home', false);
@@ -3847,6 +3964,8 @@
       setInterval(() => { if (!document.hidden) safe('hearts', loadPings); }, 25000);
       setInterval(() => { if (!document.hidden) safe('moods', loadMoods); }, 30000);
       setInterval(() => { if (!document.hidden) safe('plans', loadPlans); }, 20000);
+      /* if a spot was shared, keep it honest without anyone thinking about it */
+      setInterval(() => { if (!document.hidden) safe('where', quietWhere); }, 10 * 60 * 1000);
 
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) return;
@@ -3855,6 +3974,7 @@
         safe('hearts', loadPings);
         safe('moods', loadMoods);
         safe('plans', loadPlans);
+        safe('where', quietWhere);
       });
 
       window.addEventListener('hashchange', () => {
