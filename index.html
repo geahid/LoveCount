@@ -4,11 +4,11 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="theme-color" content="#060003"/>
-  <title>For Sheamir 💕</title>
+  <title>For Sheamir</title>
   <meta name="description" content="Every day, hour, minute and second since May 10, 2025 — a little page that keeps counting."/>
   <meta property="og:type" content="website"/>
   <meta property="og:url" content="https://geahid.github.io/LoveCount/"/>
-  <meta property="og:title" content="For Sheamir 💕"/>
+  <meta property="og:title" content="For Sheamir"/>
   <meta property="og:description" content="Every day, hour, minute and second since May 10, 2025 — a little page that keeps counting."/>
   <meta property="og:image" content="https://geahid.github.io/LoveCount/og.jpg"/>
   <meta property="og:image:width" content="1200"/>
@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="A glowing rose-pink glass heart among falling rose petals"/>
   <meta name="twitter:card" content="summary_large_image"/>
   <meta name="twitter:image" content="https://geahid.github.io/LoveCount/og.jpg"/>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❤️</text></svg>"/>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28C8.6 22.6 3 18 3 12.2 3 8.2 6.2 5.1 10.1 5.1c2.4 0 4.6 1.2 5.9 3.2 1.3-2 3.5-3.2 5.9-3.2C25.8 5.1 29 8.2 29 12.2 29 18 23.4 22.6 16 28z' fill='%23ff3d6e'/%3E%3C/svg%3E"/>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Great+Vibes&display=swap" rel="stylesheet"/>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -362,7 +362,7 @@
       transition: opacity .6s ease;
     }
     .scroll-hint.hide { opacity: 0; }
-    .scroll-hint .chev { font-size: 16px; line-height: 1; animation: chev 2.2s ease-in-out infinite; }
+    .scroll-hint .chev { display: block; animation: chev 2.2s ease-in-out infinite; }
     @keyframes chev { 0%,100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(6px); opacity: 1; } }
 
     /* ── Chapters ── */
@@ -464,7 +464,7 @@
     .divider::before, .divider::after { content: ''; height: 1px; flex: 1; }
     .divider::before { background: linear-gradient(90deg, transparent, rgba(255,110,145,.5)); }
     .divider::after { background: linear-gradient(90deg, rgba(255,110,145,.5), transparent); }
-    .divider span { font-size: 11px; color: #ff8098; filter: drop-shadow(0 0 8px rgba(255,60,100,.8)); }
+    .divider span { display: block; }
 
 
     /* ── Moods ── */
@@ -522,12 +522,135 @@
       font-family: 'Cormorant Garamond', serif; font-size: 13px;
       letter-spacing: 3px; text-transform: uppercase; color: rgba(255,200,195,.8);
     }
+    /* ── Mood skies: hand-drawn, animated, no emoji ── */
     .mood-face {
-      margin-top: 10px; font-size: clamp(34px, 7vw, 46px); line-height: 1;
-      filter: drop-shadow(0 6px 16px rgba(255,40,90,.35));
-      transition: transform .5s cubic-bezier(.2,.9,.3,1.2);
+      position: relative;
+      width: clamp(66px, 15vw, 84px); aspect-ratio: 1;
+      margin: 12px auto 0; border-radius: 50%;
+      display: grid; place-items: center; overflow: hidden;
+      background:
+        radial-gradient(circle at 38% 30%, rgba(255,150,180,.22), rgba(88,0,28,.34) 58%, rgba(18,0,8,.55));
+      border: 1px solid rgba(255,140,170,.28);
+      box-shadow: inset 0 0 24px rgba(255,60,105,.16), 0 8px 22px rgba(60,0,18,.45);
+      transition: transform .5s cubic-bezier(.2,.9,.3,1.2), border-color .4s, box-shadow .4s;
     }
-    .mood-card.bump .mood-face { transform: scale(1.18); }
+    .mood-card.bump .mood-face {
+      transform: scale(1.1);
+      border-color: rgba(255,150,175,.6);
+      box-shadow: inset 0 0 26px rgba(255,80,120,.3), 0 10px 28px rgba(90,0,25,.5);
+    }
+
+    .sky { display: block; width: 76%; height: 76%; overflow: visible; }
+    .sky .center { transform-box: fill-box; transform-origin: center; }
+
+    @keyframes sky-spin    { to { transform: rotate(360deg); } }
+    @keyframes sky-breathe { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.1); opacity: 1; } }
+    @keyframes sky-beat    { 0%, 100% { transform: scale(1); } 10% { transform: scale(1.14); } 22% { transform: scale(1.02); } 34% { transform: scale(1.1); } 56% { transform: scale(1); } }
+    @keyframes sky-ring    { 0% { transform: scale(.66); opacity: .55; } 75%, 100% { transform: scale(1.18); opacity: 0; } }
+    @keyframes sky-twinkle { 0%, 100% { opacity: .28; transform: scale(.72); } 50% { opacity: 1; transform: scale(1.12); } }
+    @keyframes sky-wave    { 0%, 100% { transform: translateX(-2.5px); } 50% { transform: translateX(2.5px); } }
+    @keyframes sky-float   { 0%, 100% { transform: translateY(-1.5px); } 50% { transform: translateY(1.5px); } }
+    @keyframes sky-spark   { 0%, 100% { opacity: .15; transform: scale(.45) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(35deg); } }
+    @keyframes sky-sink    { 0%, 100% { transform: translateY(-1px); opacity: .75; } 50% { transform: translateY(2px); opacity: 1; } }
+    @keyframes sky-jitter  { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(1.2px, -1.2px); } }
+    @keyframes sky-fall    { 0% { transform: translateY(-7px); opacity: 0; } 30% { opacity: .95; } 100% { transform: translateY(11px); opacity: 0; } }
+    @keyframes sky-flicker { 0%, 100% { opacity: 0; } 3%, 6% { opacity: 1; } 8% { opacity: .15; } 11%, 14% { opacity: 1; } 42% { opacity: 0; } }
+    @keyframes sky-fog     { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+
+    /* in love */
+    .sky--love .s-heart { fill: #ff7ba0; animation: sky-beat 1.9s ease-in-out infinite; }
+    .sky--love .s-heart--small { fill: #ffc2d2; animation-delay: .35s; }
+    .sky--love .s-glow { fill: rgba(255,60,110,.4); filter: blur(5px); animation: sky-breathe 4.5s ease-in-out infinite; }
+    .sky--love .s-ring { fill: none; stroke: rgba(255,120,150,.55); stroke-width: 1.3; animation: sky-ring 3.6s ease-out infinite; }
+
+    /* happy */
+    .sky--happy .s-glow { fill: rgba(255,150,110,.35); filter: blur(6px); animation: sky-breathe 5s ease-in-out infinite; }
+    .sky--happy .s-rays { animation: sky-spin 26s linear infinite; }
+    .sky--happy .s-rays line { stroke: #ffc2cd; stroke-width: 2.3; stroke-linecap: round; }
+    .sky--happy .s-disc { fill: #ffe0e6; animation: sky-breathe 4s ease-in-out infinite; }
+
+    /* calm */
+    .sky--calm .s-glow { fill: rgba(255,90,130,.28); filter: blur(7px); animation: sky-breathe 6s ease-in-out infinite; }
+    .sky--calm .s-waves path { fill: none; stroke: rgba(255,180,200,.7); stroke-width: 1.6; stroke-linecap: round; animation: sky-wave 5.5s ease-in-out infinite; }
+
+    /* missing you */
+    .sky--missing .s-glow { fill: rgba(255,90,130,.3); filter: blur(7px); animation: sky-breathe 6.5s ease-in-out infinite; }
+    .sky--missing .s-moon { fill: #ffe3ea; animation: sky-float 6s ease-in-out infinite; }
+    .sky--missing .s-stars circle { fill: #fff; animation: sky-twinkle 3.2s ease-in-out infinite; }
+
+    /* excited */
+    .sky--excited .s-glow { fill: rgba(255,90,120,.34); filter: blur(6px); animation: sky-breathe 3.6s ease-in-out infinite; }
+    .sky--excited .s-spark { fill: #ffd9e2; animation: sky-spark 2.6s ease-in-out infinite; }
+
+    /* sleepy */
+    .sky--sleepy .s-glow { fill: rgba(255,90,130,.22); filter: blur(8px); animation: sky-breathe 8s ease-in-out infinite; }
+    .sky--sleepy .s-moon { fill: #f6e2ea; animation: sky-float 9s ease-in-out infinite; }
+    .sky--sleepy .s-cloud { animation: sky-drift 11s ease-in-out infinite alternate; }
+    .sky--sleepy .s-cloud ellipse { fill: rgba(255,190,210,.3); filter: blur(1.5px); }
+    @keyframes sky-drift { from { transform: translateX(-5px); } to { transform: translateX(5px); } }
+
+    /* tired */
+    .sky--tired .s-glow { fill: rgba(255,110,90,.26); filter: blur(7px); animation: sky-breathe 7s ease-in-out infinite; }
+    .sky--tired .s-horizon { stroke: rgba(255,180,190,.4); stroke-width: 1.3; stroke-linecap: round; }
+    .sky--tired .s-disc { fill: #ff9a92; animation: sky-sink 5.5s ease-in-out infinite; }
+
+    /* busy */
+    .sky--busy .s-orbit { fill: none; stroke: rgba(255,140,170,.32); stroke-width: 1.1; stroke-dasharray: 2 5; stroke-linecap: round; }
+    .sky--busy .s-spin { animation: sky-spin 4.6s linear infinite; }
+    .sky--busy .s-spin circle { fill: #ffb3c4; }
+    .sky--busy .s-core { fill: #ffe0e6; animation: sky-breathe 2.4s ease-in-out infinite; }
+
+    /* stressed */
+    .sky--stressed .s-glow { fill: rgba(255,90,120,.3); filter: blur(7px); animation: sky-breathe 2.8s ease-in-out infinite; }
+    .sky--stressed .s-zig { fill: none; stroke: #ffb3c4; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; animation: sky-jitter .3s steps(2, end) infinite; }
+    .sky--stressed .s-ring { fill: none; stroke: rgba(255,120,150,.45); stroke-width: 1.2; animation: sky-ring 2.6s ease-out infinite; }
+
+    /* sad */
+    .sky--sad .s-glow { fill: rgba(120,150,255,.22); filter: blur(7px); animation: sky-breathe 7.5s ease-in-out infinite; }
+    .sky--sad .s-drops line { stroke: rgba(190,205,255,.75); stroke-width: 1.8; stroke-linecap: round; animation: sky-fall 2.4s linear infinite; }
+
+    /* upset */
+    .sky--upset .s-glow { fill: rgba(255,110,90,.22); filter: blur(8px); animation: sky-breathe 6s ease-in-out infinite; }
+    .sky--upset .s-cloudbar ellipse, .sky--upset .s-cloudbar rect { fill: rgba(255,170,190,.2); }
+    .sky--upset .s-bolt { fill: #ffd166; animation: sky-flicker 4.2s steps(1, end) infinite; }
+
+    /* sick */
+    .sky--sick .s-glow { fill: rgba(180,190,255,.16); filter: blur(8px); animation: sky-breathe 8s ease-in-out infinite; }
+    .sky--sick .s-fog rect { fill: rgba(215,222,242,.3); filter: blur(2px); animation: sky-fog 13s linear infinite; }
+
+    /* not set yet */
+    .sky--none .s-idle { fill: none; stroke: rgba(255,150,175,.35); stroke-width: 1.3; stroke-dasharray: 3 6; animation: sky-spin 20s linear infinite; }
+
+    /* chips: tiny skies, only animate the selected / hovered one */
+    .mood-chip .chip-sky { width: 18px; height: 18px; flex: none; display: block; }
+    .mood-chip .sky { width: 18px; height: 18px; }
+    .mood-chip .sky * { animation-play-state: paused; }
+    .mood-chip.on .sky *, .mood-chip:hover .sky * { animation-play-state: running; }
+    .mood-chip.on .sky--love .s-heart, .mood-chip.on .sky--love .s-heart--small { fill: #fff; }
+
+    /* ── Drawn heart accent (replaces the emoji hearts) ── */
+    .heart-glyph {
+      display: inline-block; width: .82em; height: .82em;
+      vertical-align: -.06em;
+      background: linear-gradient(150deg, #ffb3c4, #ff3d6e 55%, #b10035);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      filter: drop-shadow(0 0 6px rgba(255,60,105,.55));
+    }
+    .since-text .heart-glyph { margin: 0 6px .1em; }
+
+    /* drawn divider mark instead of a flower glyph */
+    .divider-dot {
+      width: 7px; height: 7px; flex: none; display: block;
+      background: linear-gradient(150deg, #ffb3c4, #ff3d6e);
+      transform: rotate(45deg); border-radius: 1.5px;
+      box-shadow: 0 0 10px rgba(255,60,105,.8);
+    }
+
+    /* drawn petals + bursts (SVG shapes, no emoji) */
+    .petal .flut { display: block; }
+    .petal svg, .burst svg { display: block; width: 100%; height: 100%; }
+    .petal svg { filter: drop-shadow(0 2px 6px rgba(255,40,90,.35)); }
     .mood-label {
       margin-top: 8px; font-family: 'Playfair Display', serif; font-style: italic;
       font-size: clamp(15px, 2.4vw, 18px); color: #ffe6ec;
@@ -692,7 +815,7 @@
   <div class="name-banner">
     <div class="for-text">With all my love, for</div>
     <div class="her-name" id="herName">Sheamir</div>
-    <div class="since-text" id="sinceText">💕 Together since May 10, 2025 💕</div>
+    <div class="since-text"><span class="heart-glyph" aria-hidden="true"></span>Together since <span id="sinceDate">May 10, 2025</span><span class="heart-glyph" aria-hidden="true"></span></div>
   </div>
 
   <!-- Big Heart -->
@@ -775,13 +898,13 @@
                 </g>
 
                 <!-- Mini hearts rising inside the silhouette -->
-                <text class="mini" x="55"  y="120" font-size="13" style="--mdur:5.2s; --mdelay:0s;">💕</text>
-                <text class="mini" x="95"  y="135" font-size="11" style="--mdur:6.4s; --mdelay:1.2s;">💖</text>
-                <text class="mini" x="135" y="122" font-size="13" style="--mdur:5.8s; --mdelay:2.4s;">💗</text>
-                <text class="mini" x="75"  y="150" font-size="10" style="--mdur:7s;   --mdelay:3.1s;">❤️</text>
-                <text class="mini" x="118" y="152" font-size="10" style="--mdur:6s;   --mdelay:.7s;">🌹</text>
-                <text class="mini" x="150" y="140" font-size="9"  style="--mdur:7.4s; --mdelay:4s;">💓</text>
-                <text class="mini" x="40"  y="140" font-size="9"  style="--mdur:6.8s; --mdelay:2s;">✨</text>
+                <g transform="translate(46 100)"><path class="mini" d="M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z" fill="#ffd3e0" style="--mdur:5.2s; --mdelay:0s;"/></g>
+                <g transform="translate(87 119)"><path class="mini" d="M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z" fill="#ff8fab" style="--mdur:6.4s; --mdelay:1.2s;"/></g>
+                <g transform="translate(128 105)"><path class="mini" d="M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z" fill="#ffe0e8" style="--mdur:5.8s; --mdelay:2.4s;"/></g>
+                <g transform="translate(67 134)"><path class="mini" d="M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z" fill="#ffffff" style="--mdur:7s;   --mdelay:3.1s;"/></g>
+                <g transform="translate(110 136)"><path class="mini" d="M12 2.2c4.6 3.6 6.8 7.2 6.8 10.1a6.8 6.8 0 1 1-13.6 0c0-2.9 2.2-6.5 6.8-10.1z" fill="#c24a6e" style="--mdur:6s;   --mdelay:.7s;"/></g>
+                <g transform="translate(142 124)"><path class="mini" d="M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z" fill="#ffb3c4" style="--mdur:7.4s; --mdelay:4s;"/></g>
+                <g transform="translate(32 124)"><path class="mini" d="M12 1.8l2.3 8.1 8.1 2.3-8.1 2.3L12 22.6l-2.3-8.1-8.1-2.3 8.1-2.3z" fill="#ffe6ec" style="--mdur:6.8s; --mdelay:2s;"/></g>
               </g>
             </svg>
 
@@ -804,9 +927,9 @@
     <div class="counter-card" style="--cd:1.35s"><div class="counter-number" id="seconds">00</div><span class="live-dot" id="liveDot"></span><div class="counter-word">Seconds</div></div>
   </div>
 
-  <div class="bottom-msg"><p>Every second with you is a blessing <span class="pulse">💕</span></p></div>
+  <div class="bottom-msg"><p>Every second with you is a blessing <span class="heart-glyph pulse" aria-hidden="true"></span></p></div>
 
-  <div class="scroll-hint" id="scrollHint" aria-hidden="true">scroll<span class="chev">⌄</span></div>
+  <div class="scroll-hint" id="scrollHint" aria-hidden="true">scroll<svg class="chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 </main>
 
   <!-- ── Us, by the numbers ── -->
@@ -826,7 +949,7 @@
   <section class="section reveal" id="moods">
     <p class="eyebrow">right now, us</p>
     <h2 class="section-title">How we're <em>feeling</em></h2>
-    <p class="lead">Tap your own card to say how today is going — it appears on the other's screen in a few seconds.</p>
+    <p class="lead">Tap your own card to set your little sky — it appears on the other's screen in a few seconds.</p>
 
     <div class="who-switch" id="whoSwitch" role="group" aria-label="Who is holding this phone?">
       <button class="who-btn" type="button" data-who="him">Geahid</button>
@@ -839,7 +962,7 @@
           <span class="mood-avatar" data-initial aria-hidden="true">G</span>
           <span class="mood-name" data-name>Geahid</span>
         </div>
-        <div class="mood-face" data-face aria-hidden="true">🫥</div>
+        <div class="mood-face" data-sky aria-hidden="true"><svg class="sky sky--none" viewBox="0 0 64 64" aria-hidden="true"><circle class="s-idle center" cx="32" cy="32" r="18"/></svg></div>
         <div class="mood-label" data-label>not set yet</div>
         <p class="mood-note" data-note></p>
         <div class="mood-meta" data-meta>&nbsp;</div>
@@ -851,7 +974,7 @@
           <span class="mood-avatar" data-initial aria-hidden="true">S</span>
           <span class="mood-name" data-name>Sheamir</span>
         </div>
-        <div class="mood-face" data-face aria-hidden="true">🫥</div>
+        <div class="mood-face" data-sky aria-hidden="true"><svg class="sky sky--none" viewBox="0 0 64 64" aria-hidden="true"><circle class="s-idle center" cx="32" cy="32" r="18"/></svg></div>
         <div class="mood-label" data-label>not set yet</div>
         <p class="mood-note" data-note></p>
         <div class="mood-meta" data-meta>&nbsp;</div>
@@ -895,7 +1018,7 @@
       </div>
     </div>
     <p class="countdown-line" id="cdLine">counting&hellip;</p>
-    <div class="divider" aria-hidden="true"><span>❀</span></div>
+    <div class="divider" aria-hidden="true"><span class="divider-dot"></span></div>
     <p class="countdown-line" id="annLine"></p>
   </section>
 
@@ -910,6 +1033,18 @@
   <script>
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    /* ── drawn shapes (petals, sparks, tap bursts) — no emoji ── */
+    const SHAPES = {
+      heart: 'M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z',
+      petal: 'M12 2.2c4.6 3.6 6.8 7.2 6.8 10.1a6.8 6.8 0 1 1-13.6 0c0-2.9 2.2-6.5 6.8-10.1z',
+      spark: 'M12 1.8l2.3 8.1 8.1 2.3-8.1 2.3L12 22.6l-2.3-8.1-8.1-2.3 8.1-2.3z',
+      leaf: 'M12 2c5.5 2.2 8 6.4 8 10.2 0 5.2-4.6 8.8-8 8.8s-8-3.6-8-8.8C4 8.4 6.5 4.2 12 2z'
+    };
+    function shapeSVG(kind, fill, opacity) {
+      const d = SHAPES[kind] || SHAPES.heart;
+      return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}" fill="${fill}" opacity="${opacity == null ? 1 : opacity}"/></svg>`;
+    }
+
     /* ══ Personalise everything here ══ */
     const CONFIG = {
       her: 'Sheamir',
@@ -918,7 +1053,7 @@
       startISO: '2025-05-10T00:00:00+08:00',
       tz: 'Asia/Manila',
       tzOffsetMinutes: 480,
-      secret: 'You found it 💕 — in every version of this life, I would still choose you.'
+      secret: 'You found it — in every version of this life, I would still choose you.'
     };
 
 
@@ -958,16 +1093,22 @@
 
     /* ── Fluttering petals ── */
     if (!reduceMotion) {
-      ['💕','🌹','❤️','💖','🌸','💗'].forEach(emoji => {
+      const PETALS = [
+        ['heart', '#ff9ab3'], ['petal', '#ffc2d2'], ['heart', '#ff6f95'],
+        ['spark', '#ffe6ec'], ['leaf', '#c24a6e'], ['petal', '#ffb3c4']
+      ];
+      PETALS.forEach(([kind, fill]) => {
         for (let i = 0; i < (compact ? 1 : 2); i++) {
           const p = document.createElement('div');
           p.className = 'petal';
           const flut = document.createElement('span');
           flut.className = 'flut';
-          flut.textContent = emoji;
+          flut.innerHTML = shapeSVG(kind, fill, 0.9);
           p.appendChild(flut);
           p.style.left = (Math.random() * 100) + '%';
-          p.style.fontSize = (10 + Math.random() * 11) + 'px';
+          const size = 10 + Math.random() * 11;
+          flut.style.width = size + 'px';
+          flut.style.height = size + 'px';
           p.style.setProperty('--po', (0.5 + Math.random() * 0.45).toFixed(2));
           p.style.setProperty('--fd', (1.8 + Math.random() * 1.8).toFixed(2) + 's');
           p.style.animationDuration = (11 + Math.random() * 12) + 's';
@@ -1004,7 +1145,7 @@
     let running = false;
 
     /* Keep the "together since" line in sync with the date above */
-    const sinceEl = document.getElementById('sinceText');
+    const sinceEl = document.getElementById('sinceDate');
     if (sinceEl) {
       let pretty = 'May 10, 2025';
       try {
@@ -1012,7 +1153,7 @@
           month: 'long', day: 'numeric', year: 'numeric', timeZone: START_TZ
         }).format(START);
       } catch (e) { /* old browser: keep the text already in the markup */ }
-      sinceEl.textContent = `\u{1F495} Together since ${pretty} \u{1F495}`;
+      sinceEl.textContent = pretty;
     }
 
     const pad = (n, len = 2) => String(n).padStart(len, '0');
@@ -1118,7 +1259,7 @@
       if (CONFIG.her) {
         const nameEl = el('herName');
         if (nameEl) nameEl.textContent = CONFIG.her;
-        document.title = `For ${CONFIG.her} 💕`;
+        document.title = 'For ' + CONFIG.her;
       }
 
       /* ── calendar helpers (all in Manila wall-clock) ── */
@@ -1235,7 +1376,10 @@
 
       /* ── Tap the heart: little bursts, and a secret at seven ── */
       const heart = el('parallax');
-      const BURST = ['💗', '💖', '💕', '❤️', '✨', '🌹'];
+      const BURST = [
+        ['heart', '#ff7ba0'], ['petal', '#ffc2d2'], ['heart', '#ff4f7d'],
+        ['spark', '#ffe6ec'], ['leaf', '#c24a6e'], ['heart', '#ffb3c4']
+      ];
       let taps = 0, tapReset = null, toastEl = null, toastTimer = null;
 
       function burst(x, y) {
@@ -1244,7 +1388,9 @@
           if (!document.body.animate) return;   /* no WAAPI: skip the flourish */
           const s = document.createElement('span');
           s.className = 'burst';
-          s.textContent = BURST[i % BURST.length];
+          const [kind, fill] = BURST[i % BURST.length];
+          s.innerHTML = shapeSVG(kind, fill, 0.95);
+          s.style.width = s.style.height = (13 + Math.random() * 9) + 'px';
           s.style.left = x + 'px';
           s.style.top = y + 'px';
           document.body.appendChild(s);
@@ -1338,11 +1484,111 @@
         her: (CONFIG.people && CONFIG.people.her) || CONFIG.her || 'Sheamir'
       };
 
-      const OPTIONS = [
-        ['🥰', 'in love'], ['😊', 'happy'], ['😌', 'calm'], ['💭', 'missing you'],
-        ['🥳', 'excited'], ['😴', 'sleepy'], ['😫', 'tired'], ['📚', 'busy'],
-        ['🤯', 'stressed'], ['😢', 'sad'], ['😠', 'upset'], ['🤒', 'sick']
+      /* ── hand-drawn skies: one animated scene per mood, no emoji anywhere ── */
+      const H64 = 'M32 53C18.7 44 11 36.6 11 27.4c0-6.6 5.1-11.6 11.2-11.6 3.9 0 7.4 2.1 9.8 5.4 2.4-3.3 5.9-5.4 9.8-5.4 6.1 0 11.2 5 11.2 11.6 0 9.2-7.7 16.6-21 25.6z';
+      const SPARK64 = 'M0 -9.5 L2.5 -2.5 L9.5 0 L2.5 2.5 L0 9.5 L-2.5 2.5 L-9.5 0 L-2.5 -2.5 Z';
+      const RAYS64 = [0, 45, 90, 135, 180, 225, 270, 315]
+        .map(a => `<line x1="32" y1="4.5" x2="32" y2="11.5" transform="rotate(${a} 32 32)"/>`)
+        .join('');
+
+      const MOODS = [
+        { key: 'love', label: 'in love' },
+        { key: 'happy', label: 'happy' },
+        { key: 'calm', label: 'calm' },
+        { key: 'missing', label: 'missing you' },
+        { key: 'excited', label: 'excited' },
+        { key: 'sleepy', label: 'sleepy' },
+        { key: 'tired', label: 'tired' },
+        { key: 'busy', label: 'busy' },
+        { key: 'stressed', label: 'stressed' },
+        { key: 'sad', label: 'sad' },
+        { key: 'upset', label: 'upset' },
+        { key: 'sick', label: 'sick' }
       ];
+
+      const SKY = {
+        none: '<circle class="s-idle center" cx="32" cy="32" r="18"/>',
+
+        love: `<circle class="s-glow center" cx="32" cy="32" r="15"/>
+          <circle class="s-ring center" cx="32" cy="32" r="21"/>
+          <path class="s-heart center" d="${H64}"/>
+          <g transform="translate(43 5) scale(.3)"><path class="s-heart s-heart--small center" d="${H64}"/></g>`,
+
+        happy: `<circle class="s-glow center" cx="32" cy="32" r="16"/>
+          <g class="s-rays center">${RAYS64}</g>
+          <circle class="s-disc center" cx="32" cy="32" r="8.5"/>`,
+
+        calm: `<circle class="s-glow center" cx="32" cy="32" r="16"/>
+          <g class="s-waves">
+            <path d="M6 26q6-4 12 0t12 0t12 0"/>
+            <path d="M6 34q6-4 12 0t12 0t12 0" style="animation-delay:.8s"/>
+            <path d="M6 42q6-4 12 0t12 0t12 0" style="animation-delay:1.6s"/>
+          </g>`,
+
+        missing: `<circle class="s-glow center" cx="34" cy="30" r="14"/>
+          <path class="s-moon center" d="M40 11a21 21 0 1 0 0 42 17 17 0 1 1 0-42z"/>
+          <g class="s-stars">
+            <circle cx="15" cy="19" r="1.7"/>
+            <circle cx="23" cy="36" r="1.1" style="animation-delay:.7s"/>
+            <circle cx="11" cy="31" r=".9" style="animation-delay:1.4s"/>
+            <circle cx="27" cy="11" r="1" style="animation-delay:2.1s"/>
+          </g>`,
+
+        excited: `<circle class="s-glow center" cx="32" cy="32" r="13"/>
+          <g transform="translate(32 32)"><path class="s-spark center" d="${SPARK64}"/></g>
+          <g transform="translate(17 19) scale(.62)"><path class="s-spark center" d="${SPARK64}" style="animation-delay:.5s"/></g>
+          <g transform="translate(47 21) scale(.5)"><path class="s-spark center" d="${SPARK64}" style="animation-delay:1s"/></g>
+          <g transform="translate(19 47) scale(.46)"><path class="s-spark center" d="${SPARK64}" style="animation-delay:1.5s"/></g>
+          <g transform="translate(46 46) scale(.58)"><path class="s-spark center" d="${SPARK64}" style="animation-delay:2s"/></g>`,
+
+        sleepy: `<circle class="s-glow center" cx="36" cy="26" r="13"/>
+          <path class="s-moon center" d="M42 8a17 17 0 1 0 0 34 13.5 13.5 0 1 1 0-34z"/>
+          <g class="s-cloud"><ellipse cx="26" cy="47" rx="15" ry="4.6"/><ellipse cx="40" cy="44" rx="9" ry="3.4"/></g>`,
+
+        tired: `<circle class="s-glow center" cx="32" cy="40" r="15"/>
+          <path class="s-horizon" d="M7 45h50"/>
+          <circle class="s-disc center" cx="32" cy="41" r="7.5"/>`,
+
+        busy: `<circle class="s-orbit" cx="32" cy="32" r="17"/>
+          <g class="s-spin center">
+            <circle cx="49" cy="32" r="4"/>
+            <circle cx="15" cy="32" r="2.4"/>
+            <circle cx="32" cy="15" r="3"/>
+            <circle cx="32" cy="49" r="2"/>
+          </g>
+          <circle class="s-core center" cx="32" cy="32" r="3.2"/>`,
+
+        stressed: `<circle class="s-glow center" cx="32" cy="32" r="13"/>
+          <circle class="s-ring center" cx="32" cy="32" r="20"/>
+          <path class="s-zig center" d="M13 44 L23 27 L29 36 L37 21 L43 30 L50 19"/>`,
+
+        sad: `<circle class="s-glow center" cx="32" cy="27" r="13"/>
+          <g class="s-drops">
+            <line x1="20" y1="30" x2="20" y2="37"/>
+            <line x1="27" y1="34" x2="27" y2="41" style="animation-delay:.35s"/>
+            <line x1="34" y1="29" x2="34" y2="36" style="animation-delay:.7s"/>
+            <line x1="41" y1="33" x2="41" y2="40" style="animation-delay:1.05s"/>
+            <line x1="47" y1="27" x2="47" y2="34" style="animation-delay:1.4s"/>
+            <line x1="14" y1="24" x2="14" y2="31" style="animation-delay:1.75s"/>
+          </g>`,
+
+        upset: `<circle class="s-glow center" cx="32" cy="30" r="14"/>
+          <g class="s-cloudbar"><ellipse cx="24" cy="25" rx="11" ry="6.5"/><ellipse cx="38" cy="26" rx="8" ry="5.5"/><rect x="12" y="25" width="33" height="6.5" rx="3.2"/></g>
+          <path class="s-bolt center" d="M34 32 L26 44 h6 l-3 12 11-16 h-6 l5-8z"/>`,
+
+        sick: `<circle class="s-glow center" cx="32" cy="30" r="13"/>
+          <g class="s-fog">
+            <rect x="10" y="27" width="44" height="6" rx="3"/>
+            <rect x="6" y="37" width="52" height="6" rx="3" style="animation-delay:-4s"/>
+            <rect x="14" y="47" width="36" height="6" rx="3" style="animation-delay:-8s"/>
+          </g>`
+      };
+
+      function skySVG(key, mini) {
+        const known = Object.prototype.hasOwnProperty.call(SKY, key) ? key : 'none';
+        return `<svg class="sky sky--${known}${mini ? ' sky--mini' : ''}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${SKY[known]}</svg>`;
+      }
+
 
       let me = null;
       let rows = [];
@@ -1402,13 +1648,19 @@
         document.querySelectorAll('.mood-card').forEach(card => {
           const who = card.dataset.card;
           const row = rows.find(r => r.who === who);
-          const face = card.querySelector('[data-face]');
+          const face = card.querySelector('[data-sky]');
           const label = card.querySelector('[data-label]');
           const note = card.querySelector('[data-note]');
           const meta = card.querySelector('[data-meta]');
 
           if (row) {
-            face.textContent = row.emoji || '🙂';
+            /* only rebuild the scene when it actually changes, so the sky
+               animation is never restarted by the 5 s refresh */
+            const sceneKey = row.emoji || 'calm';
+            if (face.dataset.sky !== sceneKey) {
+              face.innerHTML = skySVG(sceneKey);
+              face.dataset.sky = sceneKey;
+            }
             label.textContent = row.label || 'okay';
             note.textContent = row.note || '';
             meta.textContent = 'updated ' + ago(row.updated_at);
@@ -1418,7 +1670,10 @@
             }
             lastStamps[who] = row.updated_at;
           } else {
-            face.textContent = '🫥';
+            if (face.dataset.sky !== 'none') {
+              face.innerHTML = skySVG('none');
+              face.dataset.sky = 'none';
+            }
             label.textContent = 'not set yet';
             note.textContent = '';
             meta.innerHTML = '&nbsp;';
@@ -1488,16 +1743,17 @@
         const wrap = el('moodChips');
         if (!wrap) return;
         wrap.textContent = '';
-        OPTIONS.forEach(([emoji, label]) => {
+        MOODS.forEach(mood => {
           const b = document.createElement('button');
           b.type = 'button';
-          b.className = 'mood-chip' + (selected && selected[1] === label ? ' on' : '');
-          const face = document.createElement('span');
-          face.setAttribute('aria-hidden', 'true');
-          face.textContent = emoji;
-          b.appendChild(face);
-          b.appendChild(document.createTextNode(label));
-          b.addEventListener('click', () => { selected = [emoji, label]; buildChips(); });
+          b.className = 'mood-chip' + (selected && selected[0] === mood.key ? ' on' : '');
+          const mark = document.createElement('span');
+          mark.className = 'chip-sky';
+          mark.setAttribute('aria-hidden', 'true');
+          mark.innerHTML = skySVG(mood.key, true);
+          b.appendChild(mark);
+          b.appendChild(document.createTextNode(mood.label));
+          b.addEventListener('click', () => { selected = [mood.key, mood.label]; buildChips(); });
           wrap.appendChild(b);
         });
       }
@@ -1506,7 +1762,7 @@
         if (!who) { status('tap your name above first', false); return; }
         pickerWho = who;
         const row = rows.find(r => r.who === who);
-        selected = row ? [row.emoji || '🙂', row.label || 'okay'] : null;
+        selected = row ? [row.emoji || 'calm', row.label || 'calm'] : null;
         if (el('moodNote')) el('moodNote').value = row ? (row.note || '') : '';
         if (el('moodPickerTitle')) el('moodPickerTitle').textContent = `how are you feeling, ${WHO[who]}?`;
         buildChips();
