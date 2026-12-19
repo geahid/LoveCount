@@ -324,6 +324,57 @@
     .mem-heart { position: absolute; top: 7px; right: 7px; color: #fff; }
     .mem-heart svg { width: 15px; height: 15px; }
 
+    /* ── snaps, kept apart from moments ── */
+    .snap-strip { display: grid; grid-auto-flow: column; grid-auto-columns: 44%; gap: 10px; overflow-x: auto; padding-bottom: 2px; scroll-snap-type: x mandatory; }
+    .snap-strip::-webkit-scrollbar { display: none; }
+    .snap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .snap-tile {
+      position: relative; border-radius: var(--radius-sm); overflow: hidden;
+      background: var(--card); box-shadow: var(--shadow-1); text-align: left;
+      scroll-snap-align: start; min-width: 0;
+    }
+    .snap-tile img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--soft); }
+    .snap-tile .snap-cap {
+      display: block; padding: 7px 9px 8px;
+      font-size: 11.5px; line-height: 1.35; color: var(--ink);
+      overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    }
+    .snap-tile .snap-meta {
+      display: block; padding: 0 9px 8px;
+      font-size: 10px; color: var(--muted-2);
+    }
+    .snap-tile .snap-who { color: var(--pink-deep); font-weight: 500; }
+    .snap-tile .mem-del { top: 6px; right: 6px; }
+
+    /* ── plans: the day and the hour ── */
+    .plan-list { display: grid; gap: 9px; margin-bottom: 6px; }
+    .plan-item {
+      display: flex; align-items: flex-start; gap: 11px;
+      padding: 12px 13px; border-radius: var(--radius-sm);
+      background: var(--card); box-shadow: var(--shadow-1);
+    }
+    .plan-item.done { opacity: .62; }
+    .plan-item.done .plan-title { text-decoration: line-through; }
+    .plan-when {
+      flex: 0 0 auto; min-width: 62px; text-align: center;
+      padding: 6px 8px; border-radius: 12px;
+      background: var(--pink-soft); color: var(--pink-deep);
+    }
+    .plan-when b { display: block; font-size: 13px; font-weight: 700; line-height: 1.1; }
+    .plan-when span { display: block; font-size: 9.5px; letter-spacing: .4px; text-transform: uppercase; opacity: .8; }
+    .plan-copy { flex: 1 1 auto; min-width: 0; }
+    .plan-title { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.3; overflow-wrap: anywhere; }
+    .plan-note { margin-top: 2px; font-size: 11.5px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+    .plan-who { margin-top: 3px; font-size: 10.5px; color: var(--muted-2); }
+    .plan-btns { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+    .plan-btn {
+      width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--card-2); color: var(--muted);
+    }
+    .plan-btn.tick { background: var(--pink-soft); color: var(--pink-deep); }
+    .plan-btn svg { width: 13px; height: 13px; }
+    .plan-empty { font-size: 12px; color: var(--muted); line-height: 1.5; padding: 2px 2px 6px; }
+
     .add-pill { display: flex; justify-content: center; margin: 16px 0 4px; }
     .add-pill .btn { padding: 12px 26px; }
 
@@ -938,7 +989,7 @@
           <div class="card-head">
             <span class="card-title">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg>
-              The distance
+              Where we are
             </span>
             <a class="card-link" href="#settings" data-view="settings">Set up
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
@@ -961,6 +1012,19 @@
           <p class="distance-line" id="meetLine" hidden></p>
         </article>
 
+        <article class="card" id="nextCard" hidden>
+          <div class="card-head">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="5.4" width="17.2" height="15" rx="2.4"/><path d="M8 3.4v3.4M16 3.4v3.4M3.4 10.4h17.2"/></svg>
+              Next on our list
+            </span>
+            <a class="card-link" href="#activities" data-view="activities">Plans
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+          <div id="nextPlan"></div>
+        </article>
+
         <article class="card">
           <div class="card-head">
             <span class="card-title">
@@ -972,6 +1036,19 @@
             </a>
           </div>
           <div id="home-moments" class="mem-grid"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.6h3l1.6-2.2h6.8L17 7.6h3v11H4z"/><circle cx="12" cy="12.8" r="3.4"/></svg>
+              Recent Snaps
+            </span>
+            <a class="card-link" href="#gallery" data-view="gallery">See all
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+          <div id="home-snaps" class="snap-strip"></div>
         </article>
 
         <article class="card">
@@ -1007,13 +1084,15 @@
         </div>
 
         <div class="chips" id="memChips">
-          <button class="chip on" type="button" data-filter="all">All</button>
-          <button class="chip" type="button" data-filter="photos">Photos</button>
-          <button class="chip" type="button" data-filter="moments">Moments</button>
-          <button class="chip" type="button" data-filter="dates">Dates</button>
+          <button class="chip on" type="button" data-filter="all">All moments</button>
+          <button class="chip" type="button" data-filter="photos">With photos</button>
+          <button class="chip" type="button" data-filter="dates">By date</button>
         </div>
 
         <div id="all-moments" class="mem-grid"></div>
+
+        <p class="section-label">recent snaps</p>
+        <div id="all-snaps" class="snap-grid"></div>
 
         <div class="add-pill">
           <button class="btn" type="button" data-add="memory">
@@ -1034,7 +1113,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.4 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.9-5.2 2.9 1-5.9-4.3-4.1 5.9-.8z"/></svg>
           </span>
         </div>
-        <p class="section-label">Fun things to do together</p>
+        <p class="section-label">what we have planned</p>
+        <div class="plan-list" id="planList"></div>
+
+        <p class="section-label">fun things to do together</p>
         <div class="act-list" id="actList"></div>
       </section>
 
@@ -1269,9 +1351,13 @@
             <label class="field-label" for="tzSelect">Where are you?</label>
             <select class="select" id="tzSelect"></select>
           </div>
-          <div class="set-field">
-            <label class="field-label" for="kmInput">How far apart (km)</label>
-            <input class="input" id="kmInput" type="number" inputmode="numeric" min="0" max="30000" placeholder="for example 6900"/>
+          <div class="set-row">
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.4-5.6 6.4-10.4a6.4 6.4 0 1 0-12.8 0C5.6 15.4 12 21 12 21Z"/><circle cx="12" cy="10.4" r="2.4"/></svg></span>
+            <span class="grow">
+              <span class="set-label">Share my location</span>
+              <span class="set-hint" id="whereHint">turn it on and the distance between us sets itself</span>
+            </span>
+            <button class="switch" type="button" id="whereBtn" role="switch" aria-checked="false" aria-label="Share my location"></button>
           </div>
           <div class="set-field">
             <label class="field-label" for="meetDate">Next time we are together</label>
@@ -1371,6 +1457,24 @@
         <div class="sheet-foot">
           <button class="btn ghost" type="button" data-close-sheet>Cancel</button>
           <button class="btn" type="button" id="snapSend" disabled>Send it</button>
+        </div>
+      </form>
+
+      <form id="planForm" hidden>
+        <div class="sheet-body">
+          <label class="field-label" for="planTitle">What are we doing?</label>
+          <input class="input" id="planTitle" type="text" maxlength="80" placeholder="a long walk, no phones" autocomplete="off"/>
+          <label class="field-label" for="planDate">The day</label>
+          <input class="input" id="planDate" type="date"/>
+          <label class="field-label" for="planTime">The hour</label>
+          <input class="input" id="planTime" type="time"/>
+          <label class="field-label" for="planNote">Anything to remember?</label>
+          <input class="input" id="planNote" type="text" maxlength="140" placeholder="bring the camera" autocomplete="off"/>
+        </div>
+        <p class="sheet-status" id="planStatus" role="status"></p>
+        <div class="sheet-foot">
+          <button class="btn ghost" type="button" data-close-sheet>Cancel</button>
+          <button class="btn" type="button" id="planSave">Put it on our list</button>
         </div>
       </form>
 
@@ -1557,6 +1661,7 @@
       pings: asList(readJSON('lc.pings.cache', [])),
       pair: (p => (p && typeof p === 'object' && !Array.isArray(p) ? p : null))(readJSON('lc.pair.cache', null)),
       moods: asList(readJSON('lc.moods.cache', [])),
+      plans: asList(readJSON('lc.plans.cache', [])),
       seenMem: [], seenNote: [], loadedOnce: false,
       pingSeen: store.get('lc.pings.seen') || '',
       online: true,
@@ -1723,9 +1828,15 @@
     const EMPTY_MOMENTS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="5" width="17.6" height="14" rx="2.4"/><path d="m4.6 16.6 4.4-4.2 3.4 3.2 2.6-2.4 4.6 4.2"/></svg>';
     const EMPTY_NOTES = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 3.6H7.2a1.4 1.4 0 0 0-1.4 1.4v14.6a1.4 1.4 0 0 0 1.4 1.4h11.4"/><path d="M9.6 8.4h7.4M9.6 12.4h5"/></svg>';
 
+    /* a snap is a photo taken in the moment; a moment is something we kept.
+       they are stored together but shown apart. */
+    const isSnap = m => !!m && m.kind === 'snap';
+    const momentsOnly = () => (state.memories || []).filter(m => !isSnap(m));
+    const snapsOnly = () => (state.memories || []).filter(isSnap);
+
     function visibleMemories() {
       const f = state.filter.trim().toLowerCase();
-      let list = state.memories;
+      let list = momentsOnly();
       if (state.memFilter === 'photos') list = list.filter(m => !!m.photo_url);
       else if (state.memFilter === 'moments') list = list.filter(m => !m.photo_url);
       else if (state.memFilter === 'dates') {
@@ -1745,9 +1856,10 @@
       homeMoments = homeMoments || $('home-moments');
       allMoments = allMoments || $('all-moments');
 
-      if (!state.memories.length) {
-        homeMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'No moments yet. Add the first one and it lands on her phone.', 'Add a moment', 'memory');
+      if (!momentsOnly().length) {
+        homeMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'No moments yet. Add the first one and it lands on their phone.', 'Add a moment', 'memory');
         allMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'Nothing kept yet. The first one is the hardest to write and the nicest to find later.', 'Add our first moment', 'memory');
+        renderSnaps();
         renderGallery();
         paintHeroPhoto();
         return;
@@ -1757,12 +1869,14 @@
         allMoments.innerHTML = state.memFilter === 'photos'
           ? emptyHTML(EMPTY_MOMENTS, 'No photos yet — a moment with a picture lands here.', 'Add a photo', 'photo')
           : emptyHTML(EMPTY_MOMENTS, 'Nothing here yet for that one.', 'Add a moment', 'memory');
+        renderSnaps();
         renderGallery();
         paintHeroPhoto();
         return;
       }
       homeMoments.innerHTML = list.slice(0, 3).map(m => memoryHTML(m, true)).join('');
       allMoments.innerHTML = list.map(m => memoryHTML(m, false)).join('');
+      renderSnaps();
       renderGallery();
     }
 
@@ -1784,10 +1898,50 @@
       paintHeroPhoto();
     }
 
+    function agoShort(iso) {
+      const t = Date.parse(iso || '');
+      if (!t) return '';
+      const mins = Math.round((Date.now() - t) / 60000);
+      if (mins < 1) return 'just now';
+      if (mins < 60) return mins + 'm ago';
+      const h = Math.round(mins / 60);
+      if (h < 24) return h + 'h ago';
+      const d = Math.round(h / 24);
+      return d + 'd ago';
+    }
+
+    function snapHTML(s) {
+      const photo = s.photo_url
+        ? '<img src="' + esc(s.photo_url) + '" alt="" loading="lazy" decoding="async"/>'
+        : '<div class="mem-photo mem-photo--none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="' + HEART + '"/></svg></div>';
+      return '<article class="snap-tile" data-mem="' + esc(s.id) + '">' + photo +
+        '<button class="mem-del" type="button" data-del-mem="' + esc(s.id) + '" aria-label="Remove this snap">' + TRASH + '</button>' +
+        '<span class="snap-cap">' + esc(s.caption || s.title || 'a quick snap') + '</span>' +
+        '<span class="snap-meta"><span class="snap-who">' + esc(s.from_who ? NAME(s.from_who) : 'us') + '</span>' +
+          (agoShort(s.created_at) ? ' · ' + esc(agoShort(s.created_at)) : '') + '</span>' +
+      '</article>';
+    }
+
+    function renderSnaps() {
+      const snaps = snapsOnly();
+      const strip = $('home-snaps');
+      if (strip) {
+        strip.innerHTML = snaps.length
+          ? snaps.slice(0, 6).map(snapHTML).join('')
+          : '<button class="btn small" type="button" data-add="snap">Take the first snap</button>';
+      }
+      const grid = $('all-snaps');
+      if (grid) {
+        grid.innerHTML = snaps.length
+          ? snaps.map(snapHTML).join('')
+          : emptyHTML(EMPTY_MOMENTS, 'No snaps yet. One tap and they see what you see.', 'Take a snap', 'snap');
+      }
+    }
+
     function paintHeroPhoto() {
       const img = $('heroImg'), veil = $('heroVeil');
       if (!img) return;
-      const withPhoto = state.memories.find(m => m.photo_url);
+      const withPhoto = momentsOnly().find(m => m.photo_url) || snapsOnly().find(m => m.photo_url);
       if (withPhoto) {
         img.src = withPhoto.photo_url;
         img.hidden = false;
@@ -1939,7 +2093,7 @@
     const noteForm = $('noteForm');
     const snapForm = $('snapForm');
     const moodForm = $('moodForm');
-    const SHEET_TITLES = { memory: 'A new moment', note: 'A note for you', snap: 'A quick snap', mood: 'How are you feeling?' };
+    const SHEET_TITLES = { memory: 'A new moment', note: 'A note for you', snap: 'A quick snap', mood: 'How are you feeling?', plan: 'What are we planning?' };
 
     function openSheet(mode) {
       const wantsPhoto = mode === 'photo';
@@ -1948,6 +2102,8 @@
       noteForm.hidden = mode !== 'note';
       snapForm.hidden = mode !== 'snap';
       moodForm.hidden = mode !== 'mood';
+      if ($('planForm')) $('planForm').hidden = mode !== 'plan';
+      if ($('planStatus')) { $('planStatus').textContent = ''; $('planStatus').className = 'sheet-status'; }
       if ($('sheetTitle')) $('sheetTitle').textContent = SHEET_TITLES[mode] || 'A new moment';
       if ($('snapStatus')) { $('snapStatus').textContent = ''; $('snapStatus').className = 'sheet-status'; }
       if ($('moodStatus')) { $('moodStatus').textContent = ''; $('moodStatus').className = 'sheet-status'; }
@@ -2045,7 +2201,7 @@
         }
         closeSheet();
         toast(photoFailed ? 'saved — the photo was too heavy to send' : 'saved · it is on both phones now');
-        pushToPartner('memory', title);
+        pushToPartner('memory', title, { image: photo || undefined, url: './#moments' });
         loadAll(true);
       } catch (e) {
         status.className = 'sheet-status bad';
@@ -2216,6 +2372,7 @@
         catch (e) { /* file:// */ }
       }
       if (name === 'moments' || name === 'notes' || name === 'home' || name === 'gallery') loadAll(true);
+      if (name === 'activities') { renderPlans(); renderNextPlan(); loadPlans(); }
       if (name === 'profile' || name === 'settings') renderProfile();
     }
 
@@ -2721,7 +2878,7 @@
         }
         closeSheet();
         toast('sent — it is on their phone now');
-        pushToPartner('snap', caption);
+        pushToPartner('snap', caption || 'a quick snap', { image: photo, url: './#gallery' });
         loadAll(true);
       } catch (e) {
         $('snapStatus').className = 'sheet-status bad';
@@ -2826,9 +2983,21 @@
       const diff = hoursApart(him, her);
 
       if (kmEl) {
-        const km = Number(pair.km_apart);
+        const me = state.who === 'her' ? 'her' : 'him';
+        const other = me === 'her' ? 'him' : 'her';
+        const mine = coordsOf(pair, me);
+        const theirs = coordsOf(pair, other);
         const parts = [];
-        if (km > 0) parts.push('<b>' + num.format(km) + ' km</b> apart');
+        if (mine && theirs) {
+          const km = kmBetween(mine, theirs);
+          parts.push(km < 1 ? 'less than a <b>kilometre</b> apart' : '<b>' + num.format(km) + ' km</b> apart');
+        } else if (mine && !theirs) {
+          parts.push('waiting for <b>' + esc(NAME(other)) + '</b> to share their spot');
+        } else if (!mine && theirs) {
+          parts.push('<b>' + esc(NAME(other)) + '</b> shared theirs — turn yours on');
+        } else {
+          parts.push('turn on <b>location</b> and this sets itself');
+        }
         if (diff) parts.push('<b>' + diff + (diff === 1 ? ' hour' : ' hours') + '</b> apart');
         else parts.push('the <b>same clock</b>');
         kmEl.innerHTML = parts.join(' · ');
@@ -2877,6 +3046,86 @@
       }
     }
 
+    function coordsOf(pair, who) {
+      if (!pair) return null;
+      const lat = who === 'her' ? pair.her_lat : pair.him_lat;
+      const lng = who === 'her' ? pair.her_lng : pair.him_lng;
+      if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+      return { lat, lng, at: who === 'her' ? pair.her_at : pair.him_at };
+    }
+
+    function kmBetween(a, b) {
+      const R = 6371, rad = n => (n * Math.PI) / 180;
+      const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+      const h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(h))));
+    }
+
+    function paintWhere() {
+      const btn = $('whereBtn');
+      const hint = $('whereHint');
+      if (!btn || !hint) return;
+      const me = state.who === 'her' ? 'her' : 'him';
+      const other = me === 'her' ? 'him' : 'her';
+      const mine = coordsOf(state.pair, me);
+      const theirs = coordsOf(state.pair, other);
+      btn.classList.toggle('on', !!mine);
+      btn.setAttribute('aria-checked', mine ? 'true' : 'false');
+
+      if (mine && theirs) hint.textContent = 'on — we are ' + num.format(kmBetween(mine, theirs)) + ' km apart, set by both our spots';
+      else if (mine) hint.textContent = 'on — waiting for ' + NAME(other) + ' to turn theirs on too';
+      else if (theirs) hint.textContent = NAME(other) + ' is sharing — turn yours on and the distance appears';
+      else hint.textContent = 'turn it on and the distance between us sets itself';
+    }
+
+    function shareWhere() {
+      if (!state.who) { openGate(); return; }
+      const btn = $('whereBtn');
+      if (!navigator.geolocation) { toast('this phone cannot share a location'); return; }
+      if (btn) btn.disabled = true;
+      if ($('whereHint')) $('whereHint').textContent = 'finding you…';
+      navigator.geolocation.getCurrentPosition(async pos => {
+        try {
+          const row = await rpc('lc_set_where', {
+            p_room: ROOM, p_who: state.who,
+            p_lat: pos.coords.latitude, p_lng: pos.coords.longitude
+          });
+          if (row && row.room) { state.pair = row; store.set('lc.pair.cache', JSON.stringify(row)); }
+          renderPair();
+          toast('location on — the distance is on the home page');
+        } catch (e) {
+          toast('could not share it just now');
+          paintWhere();
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }, err => {
+        if (btn) btn.disabled = false;
+        const no = err && err.code === 1;
+        if ($('whereHint')) $('whereHint').textContent = no
+          ? 'you said no to the location — allow it for this site, then turn it on'
+          : 'could not find you right now — try again in a moment';
+        toast(no ? 'allow location for this site first' : 'could not find you right now');
+      }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 5 * 60 * 1000 });
+    }
+
+    async function hideWhere() {
+      if (!state.who) { openGate(); return; }
+      const btn = $('whereBtn');
+      if (btn) btn.disabled = true;
+      try {
+        const row = await rpc('lc_set_where', { p_room: ROOM, p_who: state.who, p_lat: null, p_lng: null });
+        if (row && row.room) { state.pair = row; store.set('lc.pair.cache', JSON.stringify(row)); }
+        renderPair();
+        toast('location off on this phone');
+      } catch (e) {
+        toast('could not turn it off just now');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     function renderPair() {
       const pair = state.pair;
       if (!pair) return;
@@ -2889,9 +3138,6 @@
           sel.value = mine;
         }
       }
-      if ($('kmInput') && document.activeElement !== $('kmInput')) {
-        $('kmInput').value = Number(pair.km_apart) > 0 ? String(pair.km_apart) : '';
-      }
       if ($('meetDate') && document.activeElement !== $('meetDate')) {
         $('meetDate').value = pair.meet_at ? String(pair.meet_at).slice(0, 10) : '';
       }
@@ -2900,6 +3146,7 @@
       }
       paintClocks();
       paintDistance();
+      paintWhere();
     }
 
     async function loadPair() {
@@ -2915,13 +3162,12 @@
 
     async function savePair(quiet) {
       if (!state.who) { toast('pick your name first'); return; }
-      const kmRaw = $('kmInput') ? Number($('kmInput').value) : 0;
       try {
         const row = await rpc('lc_set_pair', {
           p_room: ROOM,
           p_who: state.who,
           p_tz: null,
-          p_km: kmRaw > 0 ? Math.round(kmRaw) : null,
+          p_km: null,
           p_meet_at: $('meetDate') && $('meetDate').value ? $('meetDate').value : null,
           p_meet_label: $('meetLabel') && $('meetLabel').value.trim() ? $('meetLabel').value.trim() : null
         });
@@ -3093,14 +3339,17 @@
       }
     }
 
-    async function pushToPartner(kind, text) {
+    async function pushToPartner(kind, text, extra) {
       if (!state.who) return;
       try {
         const key = KEYS[keyIdx];
+        const body = { room: ROOM, from: state.who, kind, text: String(text || '').slice(0, 120) };
+        if (extra && extra.image) body.image = extra.image;      /* the photo itself */
+        if (extra && extra.url) body.url = extra.url;            /* where a tap lands */
         await fetch(SB_URL + '/functions/v1/lovecount-push', {
           method: 'POST',
           headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ room: ROOM, from: state.who, kind, text: String(text || '').slice(0, 120) })
+          body: JSON.stringify(body)
         });
       } catch (e) { /* a notification must never break a save */ }
     }
@@ -3110,7 +3359,7 @@
       const pill = $('refresh'), text = $('refreshText');
       if (pill) { pill.classList.add('on', 'busy'); }
       if (text) text.textContent = 'refreshing';
-      await Promise.all([loadAll(true), loadPings(), loadPair(), loadMoods()]);
+      await Promise.all([loadAll(true), loadPings(), loadPair(), loadMoods(), loadPlans()]);
       if (pill) pill.classList.remove('busy');
       if (text) text.textContent = state.online ? 'up to date' : 'no connection';
       setTimeout(() => { if (pill) pill.classList.remove('on'); }, 650);
@@ -3182,34 +3431,236 @@
       { k: 'hobby', t: 'Try a New Hobby', s: 'Learn something together, badly', i: ACT_ICONS.hobby }
     ];
 
+    const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.6 4.4 4.4L19 7.4"/></svg>';
+    const CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    let planKind = 'date';
+    let planEdit = null;
+
+    function planParts(iso) {
+      const d = new Date(iso || '');
+      if (!iso || isNaN(d)) return { day: 'soon', weekday: '—', time: '' };
+      const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(d);
+      const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(d);
+      let time = '';
+      try { time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(d); } catch (e) { time = ''; }
+      return { day, weekday, time };
+    }
+    function planWhen(iso) {
+      const p = planParts(iso);
+      return p.weekday === '—' ? p.day : p.weekday + ', ' + p.day + (p.time ? ' · ' + p.time : '');
+    }
+    function planFor(kind) {
+      return (state.plans || []).find(p => p && p.kind === kind && !p.done && p.starts_at) || null;
+    }
+
+    function planRow(p, withButtons) {
+      const parts = planParts(p.starts_at);
+      const who = p.from_who ? NAME(p.from_who) : '';
+      const meta = [parts.time, who ? who + ' thought of it' : ''].filter(Boolean).join(' · ');
+      return '<div class="plan-item' + (p.done ? ' done' : '') + '"' + (withButtons ? ' data-plan-open="' + esc(p.id) + '"' : '') + '>' +
+        '<span class="plan-when"><b>' + esc(parts.day) + '</b><span>' + esc(parts.weekday) + '</span></span>' +
+        '<span class="plan-copy">' +
+          '<span class="plan-title">' + esc(p.title || 'something together') + '</span>' +
+          (p.note ? '<span class="plan-note">' + esc(p.note) + '</span>' : '') +
+          (meta ? '<span class="plan-who">' + esc(meta) + '</span>' : '') +
+        '</span>' +
+        (withButtons
+          ? '<span class="plan-btns">' +
+              '<button class="plan-btn tick" type="button" data-plan-done="' + esc(p.id) + '" data-done="' + (p.done ? '1' : '0') + '" aria-label="' + (p.done ? 'Put it back on the list' : 'We did this') + '">' + CHECK + '</button>' +
+              '<button class="plan-btn" type="button" data-plan-del="' + esc(p.id) + '" aria-label="Remove this plan">' + CROSS + '</button>' +
+            '</span>'
+          : '') +
+      '</div>';
+    }
+
+    function renderPlans() {
+      const box = $('planList');
+      if (!box) return;
+      const list = (state.plans || []).slice().sort((a, b) => {
+        const ad = a.done ? 1 : 0, bd = b.done ? 1 : 0;
+        if (ad !== bd) return ad - bd;
+        return String(a.starts_at || '').localeCompare(String(b.starts_at || ''));
+      });
+      box.innerHTML = list.length
+        ? list.map(p => planRow(p, true)).join('')
+        : '<p class="plan-empty">Nothing planned yet. Tap one of these and pick the day and the hour — it lands on their phone too.</p>';
+    }
+
+    function renderNextPlan() {
+      const card = $('nextCard');
+      const box = $('nextPlan');
+      if (!card || !box) return;
+      const now = Date.now();
+      const up = (state.plans || [])
+        .filter(p => p && !p.done && p.starts_at && Date.parse(p.starts_at) > now - 6 * 3600 * 1000)
+        .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+      if (!up.length) { card.hidden = true; box.innerHTML = ''; return; }
+      card.hidden = false;
+      box.innerHTML = planRow(up[0], false);
+    }
+
     function renderActivities() {
       const list = $('actList');
       if (!list) return;
-      const done = asList(readJSON('lc.acts', [])).map(a => a && a.k).filter(Boolean);
       list.innerHTML = ACTIVITIES.map(a => {
-        const on = done.indexOf(a.k) >= 0;
-        return '<button class="act' + (on ? ' done' : '') + '" type="button" data-act="' + a.k + '">' +
+        const plan = planFor(a.k);
+        const sub = plan ? 'planned — ' + planWhen(plan.starts_at) : a.s;
+        return '<button class="act' + (plan ? ' done' : '') + '" type="button" data-act="' + a.k + '">' +
           '<span class="act-ico">' + a.i + '</span>' +
           '<span class="act-copy"><span class="act-title">' + esc(a.t) + '</span>' +
-          '<span class="act-sub">' + esc(on ? 'we are doing this one' : a.s) + '</span></span>' +
-          '<span class="act-go">' + (on
-            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.6 4.4 4.4L19 7.4"/></svg>'
+          '<span class="act-sub">' + esc(sub) + '</span></span>' +
+          '<span class="act-go">' + (plan
+            ? CHECK
             : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>') +
           '</span></button>';
       }).join('');
     }
 
+    function isoDay(d) {
+      const p = n => String(n).padStart(2, '0');
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    }
+    function isoClock(d) {
+      const p = n => String(n).padStart(2, '0');
+      return p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function openPlan(kind, planId) {
+      if (!state.who) { openGate(); return; }
+      const meta = ACTIVITIES.find(a => a.k === kind) || { t: 'Something together' };
+      const existing = planId
+        ? (state.plans || []).find(p => p && p.id === planId) || null
+        : planFor(kind);
+      if (existing && existing.kind) kind = existing.kind;
+      planKind = kind;
+      planEdit = existing && existing.id ? existing.id : null;
+      const when = existing && existing.starts_at ? new Date(existing.starts_at) : null;
+      if ($('planTitle')) $('planTitle').value = existing ? existing.title : meta.t;
+      if ($('planDate')) $('planDate').value = isoDay(when && !isNaN(when) ? when : new Date());
+      if ($('planTime')) $('planTime').value = isoClock(when && !isNaN(when) ? when : new Date(new Date().setHours(19, 0, 0, 0)));
+      if ($('planNote')) $('planNote').value = existing && existing.note ? existing.note : '';
+      if ($('planSave')) $('planSave').textContent = planEdit ? 'Save the change' : 'Put it on our list';
+      openSheet('plan');
+      if ($('planSave')) $('planSave').textContent = planEdit ? 'Save the change' : 'Put it on our list';
+      setTimeout(() => { try { $('planTitle').focus(); } catch (e) {} }, 90);
+    }
+
     document.addEventListener('click', ev => {
       const act = ev.target.closest('[data-act]');
       if (!act) return;
-      const key = act.dataset.act;
-      const done = asList(readJSON('lc.acts', [])).map(a => a && a.k).filter(Boolean);
-      const at = done.indexOf(key);
-      if (at >= 0) { done.splice(at, 1); toast('taken off the list'); }
-      else { done.push(key); toast('on the list — tell them'); }
-      store.set('lc.acts', JSON.stringify(done));
-      renderActivities();
+      openPlan(act.dataset.act);
     });
+
+    document.addEventListener('click', ev => {
+      if (ev.target.closest('[data-plan-done]') || ev.target.closest('[data-plan-del]')) return;
+      const row = ev.target.closest('[data-plan-open]');
+      if (!row) return;
+      const plan = (state.plans || []).find(p => p && p.id === row.dataset.planOpen);
+      if (plan) openPlan(plan.kind || 'date', plan.id);
+    });
+
+    $('planSave') && $('planSave').addEventListener('click', async () => {
+      if (!state.who) { openGate(); return; }
+      const title = ($('planTitle') ? $('planTitle').value : '').trim();
+      const day = $('planDate') ? $('planDate').value : '';
+      const clock = $('planTime') ? $('planTime').value : '';
+      const note = $('planNote') ? $('planNote').value.trim() : '';
+      const status = $('planStatus');
+      if (!title) { status.className = 'sheet-status bad'; status.textContent = 'give it a name first'; return; }
+      if (!day) { status.className = 'sheet-status bad'; status.textContent = 'pick the day it happens'; return; }
+      const at = new Date(day + 'T' + (clock || '19:00') + ':00');
+      if (isNaN(at)) { status.className = 'sheet-status bad'; status.textContent = 'that date did not read — try again'; return; }
+
+      const btn = $('planSave');
+      btn.disabled = true;
+      status.className = 'sheet-status';
+      status.textContent = 'putting it on our list…';
+      try {
+        const row = planEdit
+          ? await rpc('lc_update_plan', {
+              p_room: ROOM, p_id: planEdit,
+              p_title: title, p_note: note, p_starts_at: at.toISOString()
+            })
+          : await rpc('lc_add_plan', {
+              p_room: ROOM, p_key: uid(), p_kind: planKind || 'date',
+              p_title: title, p_note: note,
+              p_starts_at: at.toISOString(), p_from: state.who
+            });
+        if (row && row.id) {
+          state.plans = [row].concat((state.plans || []).filter(p => p.id !== row.id));
+          store.set('lc.plans.cache', JSON.stringify(state.plans.slice(0, 60)));
+        } else {
+          state.plans = asList(await rpc('lc_get_plans', { p_room: ROOM }));
+        }
+        planEdit = null;
+        if ($('planSave')) $('planSave').textContent = 'Put it on our list';
+        closeSheet();
+        renderPlans();
+        renderNextPlan();
+        renderActivities();
+        toast('on our list — they will see it');
+        pushToPartner('plan', title + ' · ' + planWhen(at.toISOString()), { url: './#activities' });
+        loadPlans();
+      } catch (e) {
+        status.className = 'sheet-status bad';
+        status.textContent = 'could not save it — check the connection and try again';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.addEventListener('click', async ev => {
+      const tick = ev.target.closest('[data-plan-done]');
+      const drop = ev.target.closest('[data-plan-del]');
+      if (!tick && !drop) return;
+
+      if (tick) {
+        const id = tick.dataset.planDone;
+        const done = tick.dataset.done !== '1';
+        tick.disabled = true;
+        try {
+          const row = await rpc('lc_set_plan_done', { p_room: ROOM, p_id: id, p_done: done });
+          if (row && row.id) {
+            state.plans = (state.plans || []).map(p => (p.id === row.id ? row : p));
+            store.set('lc.plans.cache', JSON.stringify(state.plans.slice(0, 60)));
+          }
+          renderPlans();
+          renderNextPlan();
+          renderActivities();
+          toast(done ? 'done — that is one for us' : 'back on the list');
+        } catch (e) {
+          toast('could not change that one');
+          tick.disabled = false;
+        }
+        return;
+      }
+
+      const id = drop.dataset.planDel;
+      drop.disabled = true;
+      try {
+        await rpc('lc_delete_plan', { p_room: ROOM, p_id: id });
+        state.plans = (state.plans || []).filter(p => p.id !== id);
+        store.set('lc.plans.cache', JSON.stringify(state.plans.slice(0, 60)));
+        renderPlans();
+        renderNextPlan();
+        renderActivities();
+        toast('taken off the list');
+      } catch (e) {
+        toast('could not remove that one');
+        drop.disabled = false;
+      }
+    });
+
+    async function loadPlans() {
+      try {
+        const rows = await rpc('lc_get_plans', { p_room: ROOM });
+        state.plans = asList(rows);
+        store.set('lc.plans.cache', JSON.stringify(state.plans.slice(0, 60)));
+      } catch (e) { /* the last known plans will do */ }
+      renderPlans();
+      renderNextPlan();
+      renderActivities();
+    }
 
     /* ── the memory filters ── */
     document.querySelectorAll('#memChips [data-filter]').forEach(b => {
@@ -3221,6 +3672,13 @@
     });
 
     /* ══════════════════ settings ══════════════════ */
+    $('whereBtn') && $('whereBtn').addEventListener('click', () => {
+      if (!state.who) { openGate(); return; }
+      const mine = coordsOf(state.pair, state.who === 'her' ? 'her' : 'him');
+      if (mine) hideWhere();
+      else shareWhere();
+    });
+
     $('notifBtn') && $('notifBtn').addEventListener('click', () => {
       if (!notifSupported()) { toast('this browser does not allow notifications'); return; }
       if (NOTIFY.on) disableNotifications();
@@ -3364,6 +3822,8 @@
       safe('the pair', loadPair);
       safe('moods', paintMoods);
       safe('moods', loadMoods);
+      safe('plans', loadPlans);
+      safe('snaps', renderSnaps);
       safe('views', () => {
         const startView = (location.hash || '').replace('#', '');
         showView(VIEWS.indexOf(startView) >= 0 ? startView : 'home', false);
@@ -3386,6 +3846,7 @@
       setInterval(() => { if (!document.hidden) safe('moments', () => loadAll(true)); }, 7000);
       setInterval(() => { if (!document.hidden) safe('hearts', loadPings); }, 25000);
       setInterval(() => { if (!document.hidden) safe('moods', loadMoods); }, 30000);
+      setInterval(() => { if (!document.hidden) safe('plans', loadPlans); }, 20000);
 
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) return;
@@ -3393,6 +3854,7 @@
         safe('moments', () => loadAll(true));
         safe('hearts', loadPings);
         safe('moods', loadMoods);
+        safe('plans', loadPlans);
       });
 
       window.addEventListener('hashchange', () => {
