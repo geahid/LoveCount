@@ -1,0 +1,2703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#060003"/>
+  <title>For Sheamir</title>
+  <meta name="description" content="Every day, hour, minute and second since May 10, 2025 — a little page that keeps counting."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://geahid.github.io/LoveCount/"/>
+  <meta property="og:title" content="For Sheamir"/>
+  <meta property="og:description" content="Every day, hour, minute and second since May 10, 2025 — a little page that keeps counting."/>
+  <meta property="og:image" content="https://geahid.github.io/LoveCount/og.jpg"/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta property="og:image:alt" content="A glowing rose-pink glass heart among falling rose petals"/>
+  <meta property="og:site_name" content="For Sheamir"/>
+  <meta property="og:image:type" content="image/jpeg"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="For Sheamir"/>
+  <meta name="twitter:description" content="Every day, hour, minute and second since May 10, 2025 — a little page that keeps counting."/>
+  <meta name="twitter:image" content="https://geahid.github.io/LoveCount/og.jpg"/>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28C8.6 22.6 3 18 3 12.2 3 8.2 6.2 5.1 10.1 5.1c2.4 0 4.6 1.2 5.9 3.2 1.3-2 3.5-3.2 5.9-3.2C25.8 5.1 29 8.2 29 12.2 29 18 23.4 22.6 16 28z' fill='%23ff3d6e'/%3E%3C/svg%3E"/>
+  <link rel="apple-touch-icon" href="icon-180.png"/>
+  <link rel="manifest" href="manifest.webmanifest"/>
+  <meta name="apple-mobile-web-app-title" content="For Sheamir"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Great+Vibes&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --beat-dur: 1.5s;
+      --rose: #e8185a;
+      --rose-deep: #7a0025;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    ::selection { background: rgba(255,70,115,.35); color: #fff; }
+
+    body {
+      background:
+        linear-gradient(180deg, #150008 0%, #0d0005 55%, #060003 100%),
+        #060003;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      overflow-x: hidden;
+      position: relative;
+      color: #fff;
+      /* the page is an artwork: tapping/dragging must never paint blue boxes */
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, textarea { -webkit-user-select: text; user-select: text; }
+
+    /* Cinematic vignette */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,0.55) 100%);
+      pointer-events: none; z-index: 50;
+    }
+
+    /* ── Ambient background: one painted gradient, moved on the GPU ── */
+    .aurora {
+      position: fixed; inset: -18%; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(36% 30% at 22% 16%, rgba(150,0,26,.55), transparent 70%),
+        radial-gradient(28% 24% at 78% 10%, rgba(96,0,32,.5), transparent 72%),
+        radial-gradient(24% 22% at 54% 58%, rgba(122,0,48,.42), transparent 74%);
+      animation: aurora-drift 30s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    @keyframes aurora-drift {
+      from { transform: translate3d(-1.2%, -1%, 0) scale(1); }
+      to   { transform: translate3d(1.2%, 1.4%, 0) scale(1.05); }
+    }
+
+    .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .star {
+      position: absolute; border-radius: 50%;
+      background: #ffd9e2;
+      will-change: opacity;
+      animation: twinkle var(--td, 3s) ease-in-out var(--delay, 0s) infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: .08; transform: scale(.8); }
+      50%      { opacity: .85; transform: scale(1.25); }
+    }
+
+    /* Soft floating dust motes for depth */
+    .mote {
+      position: fixed; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,170,190,.85), rgba(255,120,160,0) 70%);
+      pointer-events: none; z-index: 1;
+      opacity: 0;
+      animation: mote-rise var(--md, 26s) linear var(--delay, 0s) infinite;
+    }
+    @keyframes mote-rise {
+      0%   { transform: translateY(6vh)  translateX(0);      opacity: 0; }
+      12%  { opacity: var(--mo, .25); }
+      50%  { transform: translateY(-50vh) translateX(var(--mx, 30px)); }
+      88%  { opacity: var(--mo, .25); }
+      100% { transform: translateY(-108vh) translateX(calc(var(--mx, 30px) * -1)); opacity: 0; }
+    }
+
+    /* ── Falling petals: outer falls, inner flutters ── */
+    .petal {
+      position: fixed; top: -4vh; pointer-events: none; opacity: 0;
+      animation: petal-fall linear infinite; z-index: 1;
+      will-change: transform;
+    }
+    .petal .flut {
+      display: inline-block;
+      animation: petal-flutter var(--fd, 2.4s) ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    @keyframes petal-fall {
+      0%   { transform: translateY(-6vh);  opacity: 0; }
+      9%   { opacity: var(--po, .9); }
+      88%  { opacity: var(--po, .9); }
+      100% { transform: translateY(112vh); opacity: 0; }
+    }
+    @keyframes petal-flutter {
+      0%   { transform: translateX(-16px) rotate(-18deg) scale(1); }
+      100% { transform: translateX(16px)  rotate(18deg)  scale(1.06); }
+    }
+
+    /* ── Entrance choreography ── */
+    @keyframes enter-up    { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+    @keyframes enter-down  { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: none; } }
+    @keyframes enter-pop   { 0% { opacity: 0; transform: scale(.7); } 65% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: scale(1); } }
+
+    /* ── Name ── */
+    .name-banner {
+      position: relative; z-index: 2; text-align: center;
+      animation: enter-down .9s cubic-bezier(.2,.85,.3,1) .15s both;
+    }
+    .for-text {
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(12px, 2vw, 16px); color: rgba(255,190,170,0.65);
+      letter-spacing: 6px; text-transform: uppercase;
+    }
+    .her-name {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(34px, 8vw, 66px); font-weight: 700;
+      color: #fff; letter-spacing: 4px; line-height: 1.05;
+      animation: enter-down .9s cubic-bezier(.2,.85,.3,1) .3s both,
+                 name-glow 4.5s ease-in-out 1.4s infinite;
+    }
+    @keyframes name-glow {
+      0%, 100% { text-shadow: 0 0 18px rgba(255,60,80,.75),  0 0 50px rgba(200,10,40,.40); }
+      50%      { text-shadow: 0 0 30px rgba(255,100,130,.95), 0 0 80px rgba(220,20,70,.60); }
+    }
+    .since-text {
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(11px, 1.8vw, 14px); color: rgba(255,160,150,0.6);
+      letter-spacing: 3px; margin-top: 2px;
+      animation: enter-down .9s cubic-bezier(.2,.85,.3,1) .55s both;
+    }
+
+    /* ── Heart stage: entrance > float > parallax > beat ── */
+    .heart-container { position: relative; z-index: 2; perspective: 900px; }
+
+    .heart-stage { animation: enter-pop 1s cubic-bezier(.2,.9,.25,1.15) .45s both; }
+
+    .heart-float {
+      animation: levitate 6s ease-in-out 1.6s infinite;
+      display: flex; align-items: center; justify-content: center;
+    }
+    @keyframes levitate {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-9px); }
+    }
+
+    .heart-parallax {
+      position: relative;
+      width: min(275px, 64vw, 34vh);
+      aspect-ratio: 200 / 185;
+      transition: transform .35s cubic-bezier(.2,.8,.3,1);
+      transform-style: preserve-3d;
+    }
+
+    /* Realistic double-beat (lub-dub) */
+    .heart-beat {
+      position: absolute; inset: 0;
+      animation: heart-beat var(--beat-dur) ease-in-out infinite;
+      transform-origin: 50% 46%;
+      will-change: transform;
+    }
+    @keyframes heart-beat {
+      0%   { transform: scale(1); }
+      7%   { transform: scale(1.065); }   /* lub */
+      15%  { transform: scale(1.008); }
+      24%  { transform: scale(1.10); }    /* dub */
+      38%  { transform: scale(1); }
+      100% { transform: scale(1); }
+    }
+
+    /* Glow aura synced to the beat */
+    .aura {
+      position: absolute; inset: -14%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,60,105,.46) 0%, rgba(255,50,95,.26) 26%, rgba(200,10,60,.12) 50%, transparent 72%);
+      animation: aura-beat var(--beat-dur) ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes aura-beat {
+      0%   { opacity: .55; transform: scale(1); }
+      7%   { opacity: .85; transform: scale(1.06); }
+      24%  { opacity: 1;   transform: scale(1.12); }
+      45%  { opacity: .55; transform: scale(1); }
+      100% { opacity: .55; transform: scale(1); }
+    }
+
+    /* Light cast below the heart, breathing with the beat */
+    .ground-glow {
+      position: absolute; left: 8%; right: 8%; bottom: -7%;
+      height: 16%;
+      background: radial-gradient(ellipse at center, rgba(255,60,105,.45) 0%, rgba(230,30,80,.2) 34%, rgba(180,0,50,.08) 58%, transparent 76%);
+      animation: ground-beat var(--beat-dur) ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes ground-beat {
+      0%, 100% { opacity: .45; transform: scaleX(1); }
+      7%       { opacity: .7;  transform: scaleX(1.06); }
+      24%      { opacity: .85; transform: scaleX(1.12); }
+      45%      { opacity: .45; transform: scaleX(1); }
+    }
+
+    .heart-beat svg {
+      position: relative; width: 100%; height: 100%; display: block;
+    }
+
+    /* Specular sweep across the glossy surface */
+    .sweep { animation: sweep 6.5s ease-in-out infinite; }
+    @keyframes sweep {
+      0%        { transform: translateX(-30px);  opacity: 0; }
+      6%        { opacity: .9; }
+      58%       { transform: translateX(290px);  opacity: .9; }
+      66%, 100% { transform: translateX(330px);  opacity: 0; }
+    }
+
+    /* Mini hearts rising inside the heart (clipped to its shape) */
+    .mini {
+      opacity: 0;
+      animation: mini-rise var(--mdur, 5.5s) linear var(--mdelay, 0s) infinite;
+    }
+    @keyframes mini-rise {
+      0%   { transform: translateY(38px)  scale(.55); opacity: 0; }
+      14%  { opacity: .95; }
+      80%  { opacity: .5; }
+      100% { transform: translateY(-58px) scale(1.1); opacity: 0; }
+    }
+
+    .heart-inner-name {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -54%);
+      text-align: center; pointer-events: none; z-index: 3;
+    }
+    .heart-inner-name span {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: clamp(13px, 3vw, 20px);
+      color: rgba(255,240,245,0.92);
+      letter-spacing: 2px;
+      text-shadow: 0 0 10px rgba(255,150,180,.85), 0 1px 2px rgba(60,0,15,.8);
+      animation: inner-breathe 3.2s ease-in-out infinite;
+    }
+    @keyframes inner-breathe {
+      0%, 100% { opacity: .82; }
+      50%      { opacity: 1; }
+    }
+
+    /* ── Counter ── */
+    .love-label {
+      z-index: 2; position: relative; text-align: center;
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(11px, 1.8vw, 14px); color: rgba(255,180,160,0.55);
+      letter-spacing: 3px;
+      animation: enter-up .8s ease .95s both;
+    }
+    .counter-grid {
+      display: grid; grid-template-columns: repeat(4,1fr);
+      gap: clamp(7px,1.8vw,13px); z-index: 2; position: relative;
+      width: min(520px, 95vw);
+    }
+    .counter-card {
+      position: relative;
+      background:
+        linear-gradient(160deg, rgba(200,25,55,.2), rgba(120,5,30,.14) 55%, rgba(60,0,18,.2)),
+        rgba(22,0,9,.55);
+      border: 1px solid rgba(220,60,80,0.25);
+      border-radius: 14px;
+      padding: clamp(9px,2vw,16px) clamp(5px,1.5vw,10px);
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(180,10,40,0.18),
+                  inset 0 1px 0 rgba(255,255,255,0.08),
+                  inset 0 -12px 24px rgba(40,0,10,.25);
+      transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+      /* `backwards`, not `both`: a finished animation with fill `both` keeps
+         owning `transform`, which killed the hover lift and the tick flash. */
+      animation: enter-up .7s cubic-bezier(.2,.85,.3,1) var(--cd, 1.05s) backwards;
+      overflow: hidden;
+    }
+    .counter-card::before {
+      content: '';
+      position: absolute; top: 0; left: -60%; width: 45%; height: 100%;
+      background: linear-gradient(105deg, transparent, rgba(255,255,255,.10), transparent);
+      transform: skewX(-18deg);
+      transition: left .55s ease;
+    }
+    .counter-card:hover { transform: translateY(-5px); border-color: rgba(255,110,140,.5); }
+    .counter-card:hover::before { left: 120%; }
+    .counter-card.tick {
+      border-color: rgba(255,130,160,.85);
+      box-shadow: 0 0 26px rgba(255,60,105,.55),
+                  inset 0 0 16px rgba(255,90,130,.28),
+                  inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .counter-number {
+      font-family: 'Playfair Display', serif; font-size: clamp(24px,5vw,44px);
+      font-weight: 700; color: #fff; line-height: 1.05;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums; /* stops the row shifting each tick */
+      text-shadow: 0 1px 0 rgba(80,0,20,.9), 0 0 18px rgba(255,70,100,.9);
+      display: inline-block; will-change: transform, opacity;
+    }
+    .counter-word {
+      font-size: clamp(9px,1.4vw,12px); color: rgba(255,180,160,0.75);
+      font-weight: 500; margin-top: 4px; letter-spacing: 2px;
+      text-transform: uppercase; font-family: 'Cormorant Garamond', serif;
+    }
+    .live-dot {
+      display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+      background: #ff4d6d; margin-left: 5px; vertical-align: middle;
+      box-shadow: 0 0 8px #ff2d55;
+      opacity: .25;
+      transition: opacity .12s ease, transform .12s ease;
+    }
+    .live-dot.on { opacity: 1; transform: scale(1.5); }
+
+    .bottom-msg {
+      text-align: center; z-index: 2; position: relative;
+      animation: enter-up .8s ease 1.5s both;
+    }
+    .bottom-msg p {
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(11px,1.8vw,15px); color: rgba(255,175,155,0.45); letter-spacing: 3px;
+    }
+    .pulse { display: inline-block; animation: hb 1.6s ease-in-out infinite; }
+    @keyframes hb { 0%,100%{transform:scale(1)} 50%{transform:scale(1.4)} }
+
+
+    /* ── Page shell: hero + scrollable chapters ── */
+    .hero {
+      position: relative;
+      background: radial-gradient(ellipse at 50% 0%, rgba(42,0,16,.95) 0%, rgba(18,0,8,0) 68%);
+      min-height: 100vh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      justify-content: safe center;
+      padding: clamp(24px, 5vh, 56px) 16px clamp(46px, 8vh, 76px);
+      gap: clamp(10px, 1.8vh, 18px);
+    }
+
+    .scroll-hint {
+      position: absolute; left: 50%; bottom: clamp(10px, 2vh, 20px);
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 1px;
+      font-size: 9px; letter-spacing: 4px; text-transform: uppercase;
+      color: rgba(255,180,165,.45); z-index: 3; pointer-events: none;
+      transition: opacity .6s ease;
+    }
+    .scroll-hint.hide { opacity: 0; }
+    .scroll-hint .chev { display: block; animation: chev 2.2s ease-in-out infinite; }
+    @keyframes chev { 0%,100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(6px); opacity: 1; } }
+
+    /* ── Chapters ── */
+    .section {
+      position: relative; z-index: 2;
+      width: min(720px, 92vw);
+      margin: 0 auto;
+      padding: clamp(44px, 8vh, 84px) 0;
+      text-align: center;
+    }
+    .section::before {
+      content: ''; position: absolute; left: 50%; top: 8%;
+      width: 74%; aspect-ratio: 1; transform: translateX(-50%);
+      border-radius: 50%; pointer-events: none; z-index: -1;
+      background: radial-gradient(circle,
+        rgba(255,45,95,.10) 0%, rgba(255,40,90,.06) 30%, rgba(255,40,90,.025) 52%, transparent 70%);
+    }
+
+    .eyebrow {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(21px, 3.6vw, 30px);
+      color: rgba(255,150,175,.88);
+      letter-spacing: .5px; line-height: 1.2;
+      margin-bottom: 4px;
+      text-shadow: 0 0 22px rgba(255,60,110,.35);
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif; font-weight: 700;
+      font-size: clamp(23px, 4.5vw, 36px); line-height: 1.2;
+      letter-spacing: .5px; color: #fff;
+      text-shadow: 0 0 26px rgba(255,50,95,.35);
+    }
+    .section-title em { font-style: italic; color: #ffd0dc; }
+    .lead {
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(14px, 2.1vw, 17px); line-height: 1.6;
+      color: rgba(255,190,175,.62); margin-top: 8px;
+    }
+
+    /* ── Stat chips ── */
+    .stat-row {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: clamp(8px, 1.6vw, 14px);
+      margin-top: clamp(20px, 3.4vh, 32px);
+    }
+    .stat {
+      border-radius: 16px; padding: clamp(12px, 2.4vw, 18px) 8px;
+      background: linear-gradient(160deg, rgba(200,25,55,.2), rgba(70,0,22,.2)), rgba(22,0,9,.5);
+      border: 1px solid rgba(220,60,80,.22);
+      box-shadow: 0 10px 30px rgba(120,0,30,.22), inset 0 1px 0 rgba(255,255,255,.07);
+      transition: transform .35s cubic-bezier(.2,.8,.3,1), border-color .35s, box-shadow .35s;
+    }
+    .stat:hover { transform: translateY(-4px); border-color: rgba(255,120,150,.5); }
+    .stat-num {
+      display: block; font-family: 'Playfair Display', serif; font-weight: 700;
+      font-size: clamp(19px, 3.4vw, 30px); line-height: 1.1; color: #fff;
+      letter-spacing: -.5px; font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 16px rgba(255,70,105,.75);
+    }
+    .stat-word {
+      display: block; margin-top: 5px; line-height: 1.35;
+      font-size: clamp(8.5px, 1.4vw, 11px); letter-spacing: 2px; text-transform: uppercase;
+      color: rgba(255,190,175,.7);
+    }
+    @media (max-width: 560px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ── Monthsary ring ── */
+    .ring-wrap {
+      position: relative; width: clamp(150px, 34vw, 196px); aspect-ratio: 1;
+      margin: clamp(18px, 3.2vh, 30px) auto 0;
+    }
+    .ring { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+    .ring circle { fill: none; stroke-width: 6; stroke-linecap: round; }
+    .ring-bg { stroke: rgba(255,110,145,.15); }
+    .ring-fg { stroke: url(#ringGrad); transition: stroke-dashoffset .9s linear; }
+    .ring-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px;
+    }
+    .ring-days {
+      font-family: 'Playfair Display', serif; font-weight: 700;
+      font-size: clamp(30px, 6.6vw, 42px); line-height: 1; color: #fff;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 22px rgba(255,60,100,.8);
+    }
+    .ring-sub { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,190,175,.68); }
+    .countdown-line {
+      margin-top: 16px; font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(13px, 2vw, 16px); line-height: 1.6; color: rgba(255,195,180,.72);
+    }
+    .countdown-line b { color: #ffd7e0; font-style: normal; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .countdown-line + .countdown-line { margin-top: 6px; opacity: .72; font-size: clamp(12px, 1.8vw, 14px); }
+
+    .divider {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      width: min(220px, 60vw); margin: clamp(16px, 2.6vh, 24px) auto 0;
+    }
+    .divider::before, .divider::after { content: ''; height: 1px; flex: 1; }
+    .divider::before { background: linear-gradient(90deg, transparent, rgba(255,110,145,.5)); }
+    .divider::after { background: linear-gradient(90deg, rgba(255,110,145,.5), transparent); }
+    .divider span { display: block; }
+
+
+    /* ── Moods ── */
+    .who-switch {
+      display: inline-flex; gap: 4px; margin-top: 14px; padding: 4px;
+      border-radius: 999px; background: rgba(60,0,20,.38);
+      border: 1px solid rgba(220,60,80,.26);
+    }
+    .who-btn {
+      border: 0; cursor: pointer; border-radius: 999px;
+      padding: 8px 16px; background: none; color: rgba(255,190,200,.75);
+      font-family: 'Cormorant Garamond', serif; font-size: 12px;
+      letter-spacing: 2px; text-transform: uppercase;
+      transition: background .3s, color .3s, box-shadow .3s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .who-btn:hover { color: #fff; }
+    .who-btn.on {
+      background: linear-gradient(160deg, #ff5c85, #a30034); color: #fff;
+      box-shadow: 0 0 18px rgba(255,60,105,.45);
+    }
+    .who-btn:focus-visible { outline: 2px solid rgba(255,140,170,.85); outline-offset: 2px; }
+
+    .mood-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: clamp(10px, 2vw, 16px);
+      margin-top: clamp(16px, 3vh, 24px);
+    }
+    @media (max-width: 540px) { .mood-grid { grid-template-columns: 1fr; } }
+
+    .mood-card {
+      position: relative; text-align: center;
+      padding: clamp(16px, 3vw, 22px) clamp(12px, 2.4vw, 18px);
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(200,25,55,.18), rgba(70,0,22,.2)), rgba(22,0,9,.55);
+      border: 1px solid rgba(220,60,80,.22);
+      box-shadow: 0 14px 40px rgba(90,0,25,.28), inset 0 1px 0 rgba(255,255,255,.06);
+      transition: border-color .4s, box-shadow .4s, transform .4s;
+    }
+    .mood-card.mine { border-color: rgba(255,120,150,.42); }
+    .mood-card.mine.editing {
+      border-color: rgba(255,150,175,.75);
+      box-shadow: 0 0 26px rgba(255,60,105,.35), inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .mood-head { display: flex; align-items: center; justify-content: center; gap: 9px; }
+    .mood-avatar {
+      width: 26px; height: 26px; border-radius: 50%;
+      display: grid; place-items: center; flex: none;
+      font-family: 'Playfair Display', serif; font-size: 12px; font-weight: 700;
+      color: #ffdfe7; background: linear-gradient(160deg, #8a002b, #3e0010);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+    }
+    .mood-name {
+      font-family: 'Cormorant Garamond', serif; font-size: 13px;
+      letter-spacing: 3px; text-transform: uppercase; color: rgba(255,200,195,.8);
+    }
+    /* ── Mood skies: hand-drawn, animated, no emoji ── */
+    .mood-face {
+      position: relative;
+      width: clamp(66px, 15vw, 84px); aspect-ratio: 1;
+      margin: 12px auto 0; border-radius: 50%;
+      display: grid; place-items: center; overflow: hidden;
+      background:
+        radial-gradient(circle at 38% 30%, rgba(255,150,180,.22), rgba(88,0,28,.34) 58%, rgba(18,0,8,.55));
+      border: 1px solid rgba(255,140,170,.28);
+      box-shadow: inset 0 0 24px rgba(255,60,105,.16), 0 8px 22px rgba(60,0,18,.45);
+      transition: transform .5s cubic-bezier(.2,.9,.3,1.2), border-color .4s, box-shadow .4s;
+    }
+    .mood-card.bump .mood-face {
+      transform: scale(1.1);
+      border-color: rgba(255,150,175,.6);
+      box-shadow: inset 0 0 26px rgba(255,80,120,.3), 0 10px 28px rgba(90,0,25,.5);
+    }
+
+    .sky { display: block; width: 76%; height: 76%; overflow: visible; }
+    .sky .center { transform-box: fill-box; transform-origin: center; }
+
+    @keyframes sky-spin    { to { transform: rotate(360deg); } }
+    @keyframes sky-breathe { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.1); opacity: 1; } }
+    @keyframes sky-beat    { 0%, 100% { transform: scale(1); } 10% { transform: scale(1.14); } 22% { transform: scale(1.02); } 34% { transform: scale(1.1); } 56% { transform: scale(1); } }
+    @keyframes sky-ring    { 0% { transform: scale(.66); opacity: .55; } 75%, 100% { transform: scale(1.18); opacity: 0; } }
+    @keyframes sky-twinkle { 0%, 100% { opacity: .28; transform: scale(.72); } 50% { opacity: 1; transform: scale(1.12); } }
+    @keyframes sky-wave    { 0%, 100% { transform: translateX(-2.5px); } 50% { transform: translateX(2.5px); } }
+    @keyframes sky-float   { 0%, 100% { transform: translateY(-1.5px); } 50% { transform: translateY(1.5px); } }
+    @keyframes sky-spark   { 0%, 100% { opacity: .15; transform: scale(.45) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(35deg); } }
+    @keyframes sky-sink    { 0%, 100% { transform: translateY(-1px); opacity: .75; } 50% { transform: translateY(2px); opacity: 1; } }
+    @keyframes sky-jitter  { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(1.2px, -1.2px); } }
+    @keyframes sky-fall    { 0% { transform: translateY(-7px); opacity: 0; } 30% { opacity: .95; } 100% { transform: translateY(11px); opacity: 0; } }
+    @keyframes sky-flicker { 0%, 100% { opacity: 0; } 3%, 6% { opacity: 1; } 8% { opacity: .15; } 11%, 14% { opacity: 1; } 42% { opacity: 0; } }
+    @keyframes sky-fog     { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+
+    /* in love */
+    .sky--love .s-heart { fill: #ff7ba0; animation: sky-beat 1.9s ease-in-out infinite; }
+    .sky--love .s-heart--small { fill: #ffc2d2; animation-delay: .35s; }
+    .sky--love .s-glow { fill: rgba(255,60,110,.4); filter: blur(5px); animation: sky-breathe 4.5s ease-in-out infinite; }
+    .sky--love .s-ring { fill: none; stroke: rgba(255,120,150,.55); stroke-width: 1.3; animation: sky-ring 3.6s ease-out infinite; }
+
+    /* happy */
+    .sky--happy .s-glow { fill: rgba(255,150,110,.35); filter: blur(6px); animation: sky-breathe 5s ease-in-out infinite; }
+    .sky--happy .s-rays { animation: sky-spin 26s linear infinite; }
+    .sky--happy .s-rays line { stroke: #ffc2cd; stroke-width: 2.3; stroke-linecap: round; }
+    .sky--happy .s-disc { fill: #ffe0e6; animation: sky-breathe 4s ease-in-out infinite; }
+
+    /* calm */
+    .sky--calm .s-glow { fill: rgba(255,90,130,.28); filter: blur(7px); animation: sky-breathe 6s ease-in-out infinite; }
+    .sky--calm .s-waves path { fill: none; stroke: rgba(255,180,200,.7); stroke-width: 1.6; stroke-linecap: round; animation: sky-wave 5.5s ease-in-out infinite; }
+
+    /* missing you */
+    .sky--missing .s-glow { fill: rgba(255,90,130,.3); filter: blur(7px); animation: sky-breathe 6.5s ease-in-out infinite; }
+    .sky--missing .s-moon { fill: #ffe3ea; animation: sky-float 6s ease-in-out infinite; }
+    .sky--missing .s-stars circle { fill: #fff; animation: sky-twinkle 3.2s ease-in-out infinite; }
+
+    /* excited */
+    .sky--excited .s-glow { fill: rgba(255,90,120,.34); filter: blur(6px); animation: sky-breathe 3.6s ease-in-out infinite; }
+    .sky--excited .s-spark { fill: #ffd9e2; animation: sky-spark 2.6s ease-in-out infinite; }
+
+    /* sleepy */
+    .sky--sleepy .s-glow { fill: rgba(255,90,130,.22); filter: blur(8px); animation: sky-breathe 8s ease-in-out infinite; }
+    .sky--sleepy .s-moon { fill: #f6e2ea; animation: sky-float 9s ease-in-out infinite; }
+    .sky--sleepy .s-cloud { animation: sky-drift 11s ease-in-out infinite alternate; }
+    .sky--sleepy .s-cloud ellipse { fill: rgba(255,190,210,.3); filter: blur(1.5px); }
+    @keyframes sky-drift { from { transform: translateX(-5px); } to { transform: translateX(5px); } }
+
+    /* tired */
+    .sky--tired .s-glow { fill: rgba(255,110,90,.26); filter: blur(7px); animation: sky-breathe 7s ease-in-out infinite; }
+    .sky--tired .s-horizon { stroke: rgba(255,180,190,.4); stroke-width: 1.3; stroke-linecap: round; }
+    .sky--tired .s-disc { fill: #ff9a92; animation: sky-sink 5.5s ease-in-out infinite; }
+
+    /* busy */
+    .sky--busy .s-orbit { fill: none; stroke: rgba(255,140,170,.32); stroke-width: 1.1; stroke-dasharray: 2 5; stroke-linecap: round; }
+    .sky--busy .s-spin { animation: sky-spin 4.6s linear infinite; }
+    .sky--busy .s-spin circle { fill: #ffb3c4; }
+    .sky--busy .s-core { fill: #ffe0e6; animation: sky-breathe 2.4s ease-in-out infinite; }
+
+    /* stressed */
+    .sky--stressed .s-glow { fill: rgba(255,90,120,.3); filter: blur(7px); animation: sky-breathe 2.8s ease-in-out infinite; }
+    .sky--stressed .s-zig { fill: none; stroke: #ffb3c4; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; animation: sky-jitter .3s steps(2, end) infinite; }
+    .sky--stressed .s-ring { fill: none; stroke: rgba(255,120,150,.45); stroke-width: 1.2; animation: sky-ring 2.6s ease-out infinite; }
+
+    /* sad */
+    .sky--sad .s-glow { fill: rgba(120,150,255,.22); filter: blur(7px); animation: sky-breathe 7.5s ease-in-out infinite; }
+    .sky--sad .s-drops line { stroke: rgba(190,205,255,.75); stroke-width: 1.8; stroke-linecap: round; animation: sky-fall 2.4s linear infinite; }
+
+    /* upset */
+    .sky--upset .s-glow { fill: rgba(255,110,90,.22); filter: blur(8px); animation: sky-breathe 6s ease-in-out infinite; }
+    .sky--upset .s-cloudbar ellipse, .sky--upset .s-cloudbar rect { fill: rgba(255,170,190,.2); }
+    .sky--upset .s-bolt { fill: #ffd166; animation: sky-flicker 4.2s steps(1, end) infinite; }
+
+    /* sick */
+    .sky--sick .s-glow { fill: rgba(180,190,255,.16); filter: blur(8px); animation: sky-breathe 8s ease-in-out infinite; }
+    .sky--sick .s-fog rect { fill: rgba(215,222,242,.3); filter: blur(2px); animation: sky-fog 13s linear infinite; }
+
+    /* not set yet */
+    .sky--none .s-idle { fill: none; stroke: rgba(255,150,175,.35); stroke-width: 1.3; stroke-dasharray: 3 6; animation: sky-spin 20s linear infinite; }
+
+    /* chips: tiny skies, only animate the selected / hovered one */
+    .mood-chip .chip-sky { width: 18px; height: 18px; flex: none; display: block; }
+    .mood-chip .sky { width: 18px; height: 18px; }
+    .mood-chip .sky * { animation-play-state: paused; }
+    .mood-chip.on .sky *, .mood-chip:hover .sky * { animation-play-state: running; }
+    .mood-chip.on .sky--love .s-heart, .mood-chip.on .sky--love .s-heart--small { fill: #fff; }
+
+    /* ── Drawn heart accent (replaces the emoji hearts) ── */
+    .heart-glyph {
+      display: inline-block; width: .82em; height: .82em;
+      vertical-align: -.06em;
+      background: linear-gradient(150deg, #ffb3c4, #ff3d6e 55%, #b10035);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    .since-text .heart-glyph { margin: 0 6px .1em; }
+
+    /* drawn divider mark instead of a flower glyph */
+    .divider-dot {
+      width: 7px; height: 7px; flex: none; display: block;
+      background: linear-gradient(150deg, #ffb3c4, #ff3d6e);
+      transform: rotate(45deg); border-radius: 1.5px;
+      box-shadow: 0 0 10px rgba(255,60,105,.8);
+    }
+
+    /* drawn petals + bursts (SVG shapes, no emoji) */
+    .petal .flut { display: block; }
+    .petal svg, .burst svg { display: block; width: 100%; height: 100%; }
+
+    .mood-label {
+      margin-top: 8px; font-family: 'Playfair Display', serif; font-style: italic;
+      font-size: clamp(15px, 2.4vw, 18px); color: #ffe6ec;
+    }
+    .mood-note {
+      margin-top: 4px; min-height: 1.35em; line-height: 1.45;
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(12px, 1.9vw, 14px); color: rgba(255,195,185,.7);
+      overflow-wrap: anywhere;
+    }
+    .mood-meta {
+      margin-top: 10px; font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+      color: rgba(255,175,165,.4);
+    }
+    .mood-edit {
+      margin-top: 12px; padding: 7px 16px; border-radius: 999px; cursor: pointer;
+      background: none; border: 1px solid rgba(255,130,160,.4); color: #ffb9c9;
+      font-family: 'Cormorant Garamond', serif; font-size: 11px;
+      letter-spacing: 2px; text-transform: uppercase;
+      transition: background .25s, color .25s, border-color .25s;
+    }
+    .mood-edit:hover { background: rgba(255,80,120,.16); color: #fff; border-color: rgba(255,150,175,.8); }
+    .mood-edit[hidden] { display: none; }
+
+    .mood-picker {
+      margin-top: clamp(14px, 2.6vh, 20px);
+      padding: clamp(14px, 3vw, 22px);
+      border-radius: 18px;
+      background: rgba(34,0,12,.72);
+      border: 1px solid rgba(220,60,80,.3);
+      box-shadow: 0 16px 44px rgba(60,0,18,.4);
+    }
+    .mood-picker[hidden] { display: none; }
+    .mood-picker-title {
+      font-family: 'Cormorant Garamond', serif; font-size: 11px;
+      letter-spacing: 3px; text-transform: uppercase; color: rgba(255,190,180,.6);
+      margin-bottom: 12px;
+    }
+    .mood-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .mood-chip {
+      border: 1px solid rgba(255,140,170,.26); background: rgba(90,0,25,.32);
+      color: #ffdbe4; padding: 8px 13px; border-radius: 999px; cursor: pointer;
+      font-family: 'Cormorant Garamond', serif; font-size: 13px; line-height: 1;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: transform .2s, background .25s, border-color .25s, box-shadow .25s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mood-chip:hover { transform: translateY(-2px); border-color: rgba(255,150,175,.6); }
+    .mood-chip.on {
+      background: linear-gradient(160deg, #ff5c85, #a30034);
+      border-color: transparent; color: #fff;
+      box-shadow: 0 0 20px rgba(255,60,105,.5);
+    }
+    .mood-input {
+      width: 100%; margin-top: 14px; padding: 11px 14px;
+      border-radius: 12px; font-family: 'Cormorant Garamond', serif; font-size: 15px;
+      background: rgba(18,0,7,.55); color: #ffe6ec;
+      border: 1px solid rgba(220,60,80,.32);
+    }
+    .mood-input::placeholder { color: rgba(255,180,175,.35); font-style: italic; }
+    .mood-input:focus { outline: none; border-color: rgba(255,140,170,.75); box-shadow: 0 0 18px rgba(255,60,105,.25); }
+    .mood-actions { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+    .mood-save, .mood-cancel {
+      padding: 9px 22px; border-radius: 999px; cursor: pointer;
+      font-family: 'Cormorant Garamond', serif; font-size: 12px;
+      letter-spacing: 2px; text-transform: uppercase;
+      transition: transform .2s, background .25s, color .25s, opacity .25s;
+    }
+    .mood-save {
+      border: 0; color: #fff;
+      background: linear-gradient(160deg, #ff5c85, #a30034);
+      box-shadow: 0 8px 24px rgba(180,0,60,.4);
+    }
+    .mood-save:hover { transform: translateY(-2px); }
+    .mood-save[disabled] { opacity: .55; cursor: default; transform: none; }
+    .mood-cancel { background: none; border: 1px solid rgba(255,130,160,.35); color: #ffb9c9; }
+    .mood-cancel:hover { background: rgba(255,80,120,.14); color: #fff; }
+    .mood-status {
+      margin-top: 14px; min-height: 1.2em;
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: 12px; letter-spacing: 1px; color: rgba(255,185,175,.55);
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .mood-status .dot {
+      width: 6px; height: 6px; border-radius: 50%; background: #ff4d6d;
+      box-shadow: 0 0 8px #ff2d55; opacity: .35; transition: opacity .3s;
+    }
+    .mood-status.live .dot { opacity: 1; }
+
+    /* ── Footer ── */
+    .footer {
+      position: relative; z-index: 2; text-align: center;
+      padding: clamp(30px, 6vh, 60px) 16px clamp(44px, 8vh, 80px);
+    }
+    .footer-script {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(30px, 6vw, 46px); line-height: 1.2;
+      color: rgba(255,170,190,.92);
+      text-shadow: 0 0 30px rgba(255,50,100,.45);
+    }
+    .footer-fine {
+      margin-top: 4px; font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(10px, 1.7vw, 13px); letter-spacing: 3px; text-transform: uppercase;
+      color: rgba(255,180,165,.55);
+    }
+    .footer-tiny {
+      margin-top: 22px; font-size: 11px; letter-spacing: 2px;
+      color: rgba(255,170,160,.34);
+    }
+    .footer-tiny a { color: rgba(255,175,195,.62); text-decoration: none; border-bottom: 1px solid rgba(255,140,170,.3); }
+
+    /* ── Reveal on scroll ── */
+    .reveal {
+      opacity: 0; transform: translateY(26px);
+      transition: opacity .9s ease, transform .9s cubic-bezier(.2,.85,.3,1);
+    }
+    .reveal.in { opacity: 1; transform: none; }
+
+    /* ── Heart tap particles + toast ── */
+    .heart-parallax { cursor: pointer; }
+    .burst {
+      position: fixed; z-index: 60; pointer-events: none;
+      font-size: 16px; line-height: 1; will-change: transform, opacity;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; z-index: 70;
+      max-width: min(90vw, 430px); padding: 14px 22px; border-radius: 14px;
+      background: rgba(42,0,16,.86); border: 1px solid rgba(255,120,150,.35);
+      box-shadow: 0 18px 50px rgba(0,0,0,.5);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      color: #ffe3ea; font-family: 'Cormorant Garamond', serif; font-size: 15px;
+      font-style: italic; line-height: 1.5; text-align: center;
+      opacity: 0; transform: translate(-50%, 18px); pointer-events: none;
+      transition: opacity .5s ease, transform .5s cubic-bezier(.2,.85,.3,1);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ── Reading progress ── */
+    .progress {
+      position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 65;
+      background: rgba(255,120,150,.12); pointer-events: none;
+    }
+    .progress-fill {
+      height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%;
+      background: linear-gradient(90deg, rgba(255,140,170,.55), #ff3d6e 60%, #ffd0dc);
+      box-shadow: 0 0 12px rgba(255,60,105,.7);
+      will-change: transform;
+    }
+
+    /* ── Spotlight that follows the pointer (desktop only) ── */
+    .spotlight {
+      position: fixed; top: 0; left: 0; width: 620px; height: 620px;
+      margin: -310px 0 0 -310px; z-index: 1; pointer-events: none;
+      background: radial-gradient(circle, rgba(255,90,130,.11), rgba(255,60,105,.045) 38%, transparent 66%);
+      opacity: 0; transition: opacity .5s ease; will-change: transform;
+    }
+
+    /* ── Staggered chapter entrances ── */
+    .reveal > * {
+      opacity: 0; transform: translateY(20px);
+      transition: opacity .75s ease, transform .75s cubic-bezier(.2,.85,.3,1);
+    }
+    .reveal.in > * { opacity: 1; transform: none; }
+    .reveal.in > *:nth-child(1) { transition-delay: .04s; }
+    .reveal.in > *:nth-child(2) { transition-delay: .1s; }
+    .reveal.in > *:nth-child(3) { transition-delay: .16s; }
+    .reveal.in > *:nth-child(4) { transition-delay: .22s; }
+    .reveal.in > *:nth-child(5) { transition-delay: .28s; }
+    .reveal.in > *:nth-child(6) { transition-delay: .34s; }
+    .reveal.in > *:nth-child(n+7) { transition-delay: .4s; }
+
+    /* ── Old / weak device: keep the look, drop the per-frame cost ── */
+    html.low-power .sky .s-glow { filter: none; opacity: .6; }
+    html.low-power .aurora { animation-duration: 70s; }
+    html.low-power .sweep { animation: none; }
+    html.low-power .spotlight { display: none; }
+
+    /* ── Don't animate what nobody can see ── */
+    .offscreen *, .offscreen *::before, .offscreen *::after { animation-play-state: paused !important; }
+    html.is-hidden *, html.is-hidden *::before, html.is-hidden *::after { animation-play-state: paused !important; }
+
+    /* ── Press feedback ── */
+    .who-btn:active, .mood-chip:active, .mood-edit:active,
+    .mood-save:active, .mood-cancel:active { transform: scale(.95); }
+
+    /* ── Reduced motion ── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .001s !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001s !important;
+      }
+      .star, .mote, .petal { display: none; }
+      .reveal { opacity: 1 !important; transform: none !important; }
+      .reveal > * { opacity: 1 !important; transform: none !important; }
+      .burst { display: none; }
+    }
+
+    /* ── Pages, not a scroll: one screen each, with buttons ── */
+    :root { --nav-h: 66px; }
+
+    body { overflow: hidden; height: 100%; }
+
+    .pager { position: fixed; inset: 0; z-index: 2; overflow: hidden; }
+
+    .page {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
+      overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      opacity: 0; visibility: hidden;
+      transform: translateX(24px) scale(.994);
+      transition: opacity .5s ease, transform .62s cubic-bezier(.2,.85,.3,1), visibility .62s;
+      will-change: opacity, transform;
+    }
+    .page::-webkit-scrollbar { display: none; }
+    .page.before { transform: translateX(-24px) scale(.994); }
+    .page.active { opacity: 1; visibility: visible; transform: none; z-index: 3; }
+
+    /* inner sheets centre themselves, and can never be clipped at the top */
+    .page > .sheet { margin: auto 0; width: min(720px, 100%); }
+
+    /* a page you are not on costs nothing */
+    .page:not(.active) *, .page:not(.active) *::before, .page:not(.active) *::after {
+      animation-play-state: paused !important;
+    }
+
+    /* the flat backgrounds belong to the page, not the window */
+    .page .aurora, .page .stars { position: absolute; }
+    .hero.page, .footer.page { min-height: 0; height: auto; }
+    .section.page { width: auto; margin: 0; }
+    .hero.page { justify-content: flex-start; gap: clamp(8px, 1.3vh, 15px); }
+    .hero.page > .name-banner { margin-top: auto; }
+    .hero.page > .scroll-hint { margin-bottom: auto; }
+    .hero.page .heart-beat svg { width: min(258px, 58vw, 30vh); }
+    @media (max-height: 680px) {
+      .hero.page .heart-beat svg { width: min(210px, 48vw, 25vh); }
+      .hero.page { gap: 6px; }
+    }
+
+    /* the old scroll hint is now a real "next" button */
+    .page .scroll-hint {
+      position: static; left: auto; bottom: auto; transform: none;
+      margin: 2px auto 0; padding: 8px 14px; border: 0; border-radius: 999px;
+      background: transparent; color: rgba(255,185,175,.6);
+      font-family: 'Cormorant Garamond', serif; font-size: 9px; letter-spacing: 4px;
+      text-transform: uppercase; cursor: pointer; pointer-events: auto;
+      -webkit-tap-highlight-color: transparent;
+      transition: color .3s, background .3s;
+    }
+    .page .scroll-hint:hover { color: #fff; background: rgba(255,90,130,.12); }
+    .page .scroll-hint.hide { opacity: 1; }
+
+    /* ── The buttons ── */
+    .pager-nav {
+      position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+      transform: translateX(-50%); z-index: 40;
+      display: flex; align-items: center; gap: 2px;
+      padding: 6px; border-radius: 999px;
+      max-width: calc(100vw - 20px);
+      background: linear-gradient(160deg, rgba(64,0,22,.86), rgba(16,0,7,.92));
+      border: 1px solid rgba(255,120,155,.24);
+      box-shadow: 0 12px 30px -14px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .nav-btn {
+      position: relative;
+      display: flex; align-items: center; gap: 5px;
+      padding: 9px 11px; border: 0; border-radius: 999px; cursor: pointer;
+      background: transparent; color: rgba(255,180,195,.58);
+      font-family: 'Cormorant Garamond', serif; font-size: 10px;
+      letter-spacing: 1.6px; text-transform: uppercase; white-space: nowrap;
+      transition: color .3s, background .3s, transform .2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .nav-btn:hover { color: #fff; }
+    .nav-btn:active { transform: scale(.94); }
+    .nav-btn.on { color: #fff; background: rgba(255,70,110,.18); }
+    .nav-btn:focus-visible { outline: 2px solid rgba(255,140,170,.85); outline-offset: 2px; }
+    .nav-dot {
+      width: 5px; height: 5px; border-radius: 50%; background: currentColor;
+      opacity: .5; transition: opacity .3s, transform .3s;
+    }
+    .nav-btn.on .nav-dot { opacity: 1; transform: scale(1.3); }
+    .nav-btn.has-heart::after {
+      content: ''; position: absolute; top: 4px; right: 6px;
+      width: 6px; height: 6px; border-radius: 50%; background: #ff3d6e;
+      box-shadow: 0 0 8px rgba(255,61,110,.9);
+      animation: nav-beat 1.6s ease-in-out infinite;
+    }
+    @keyframes nav-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.4); } }
+    @media (max-width: 390px) {
+      .nav-btn { padding: 9px 7px; font-size: 9px; letter-spacing: 1px; gap: 4px; }
+      .nav-dot { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .page, .page.before { transform: none; transition-duration: .001s; }
+    }
+
+    /* ── Phones: every page has to fit the screen it is given ── */
+    @media (max-width: 540px) {
+      .mood-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .mood-card { padding: 12px 9px; border-radius: 16px; }
+      .mood-face { width: clamp(50px, 15vw, 66px); margin-top: 8px; }
+      .mood-label { font-size: 12px; }
+      .mood-note { font-size: 11px; line-height: 1.3; }
+      .mood-meta { font-size: 9px; }
+      .mood-edit { padding: 6px 10px; font-size: 9px; }
+      .who-switch { margin-top: 10px; }
+      .mood-status { margin-top: 8px; }
+      .ping-dock { margin-top: 12px; }
+
+      /* the mood picker comes up as a sheet, so the page itself never has to scroll */
+      .mood-picker {
+        position: fixed; left: 12px; right: 12px; z-index: 45;
+        bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 16px);
+        margin-top: 0; padding: 14px 14px 16px;
+        max-height: calc(100% - var(--nav-h) - 110px);
+        overflow-y: auto; border-radius: 18px;
+        background: linear-gradient(170deg, rgba(56,0,20,.98), rgba(18,0,8,.99));
+        box-shadow: 0 -8px 40px rgba(0,0,0,.72);
+        animation: picker-up .38s cubic-bezier(.2,.85,.3,1);
+      }
+      .mood-chips { gap: 6px; }
+      .mood-chip { padding: 7px 10px; font-size: 12px; }
+      .mood-input { margin-top: 10px; padding: 9px 12px; font-size: 14px; }
+    }
+    @keyframes picker-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+    @media (max-height: 730px) {
+      #moods .lead, #next .lead { display: none; }
+      .section-title { font-size: clamp(21px, 5.6vw, 28px); }
+      .eyebrow { font-size: clamp(18px, 3.2vw, 24px); }
+      .section.page > .sheet { padding-top: 0; padding-bottom: 0; }
+    }
+
+    /* ── First-open veil ── */
+    .veil {
+      position: fixed; inset: 0; z-index: 120;
+      display: flex; align-items: center; justify-content: center;
+      padding: 28px 20px;
+      background:
+        radial-gradient(ellipse at 50% 30%, rgba(60,0,20,.92), rgba(8,0,4,.98) 70%),
+        #060003;
+      transition: opacity .9s ease, transform .9s cubic-bezier(.2,.85,.3,1);
+      will-change: opacity, transform;
+    }
+    .veil.opening { opacity: 0; transform: scale(1.06); pointer-events: none; }
+    .veil-inner { text-align: center; max-width: 420px; }
+    .veil-script {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(24px, 5.4vw, 34px); line-height: 1.1;
+      color: rgba(255,170,190,.9);
+      text-shadow: 0 0 26px rgba(255,50,100,.45);
+      animation: enter-up .9s cubic-bezier(.2,.85,.3,1) .1s backwards;
+    }
+    .veil-name {
+      margin-top: 2px;
+      font-family: 'Playfair Display', serif; font-weight: 700;
+      font-size: clamp(40px, 11vw, 64px); line-height: 1.05; letter-spacing: 2px;
+      color: #fff;
+      animation: enter-up .9s cubic-bezier(.2,.85,.3,1) .2s backwards,
+                 name-glow 5s ease-in-out 1s infinite;
+    }
+    .veil-heart {
+      display: block; width: clamp(48px, 12vw, 66px); aspect-ratio: 1;
+      margin: clamp(20px, 4vh, 30px) auto 0;
+      background: linear-gradient(150deg, #ffb3c4, #ff3d6e 55%, #b10035);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      animation: veil-beat 1.8s ease-in-out infinite;
+      filter: drop-shadow(0 0 26px rgba(255,50,100,.55));
+    }
+    @keyframes veil-beat {
+      0%, 100% { transform: scale(1); }
+      12% { transform: scale(1.12); }
+      28% { transform: scale(1.02); }
+      40% { transform: scale(1.08); }
+    }
+    .veil-ask {
+      margin-top: clamp(20px, 4vh, 30px);
+      font-family: 'Cormorant Garamond', serif; font-style: italic;
+      font-size: clamp(13px, 2.4vw, 16px); letter-spacing: 1px;
+      color: rgba(255,190,180,.7);
+    }
+    .veil-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+    .veil-btn {
+      padding: 11px 22px; border-radius: 999px; cursor: pointer;
+      background: rgba(90,0,25,.4); color: #ffdbe4;
+      border: 1px solid rgba(255,140,170,.35);
+      font-family: 'Cormorant Garamond', serif; font-size: 13px;
+      letter-spacing: 2px; text-transform: uppercase;
+      transition: background .3s, color .3s, transform .2s, box-shadow .3s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .veil-btn:hover { background: rgba(255,80,120,.2); color: #fff; transform: translateY(-2px); }
+    .veil-btn:active { transform: scale(.95); }
+    .veil-btn.gone { display: none; }
+    .veil-hint {
+      margin-top: clamp(22px, 4vh, 32px);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 10px; letter-spacing: 4px; text-transform: uppercase;
+      color: rgba(255,190,180,.55);
+      animation: veil-pulse 2.6s ease-in-out infinite;
+    }
+    .veil-hint[hidden] { display: none; }
+    @keyframes veil-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+    .veil[hidden] { display: none; }
+    html.locked, html.locked body { overflow: hidden; }
+    .veil-btn[hidden] { display: none; }
+
+    /* ── Thinking-of-you ping ── */
+    .ping-dock {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      margin: 30px auto 0; padding: 10px 18px 10px 12px; width: max-content; max-width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(140deg, rgba(70,0,20,.55), rgba(25,0,10,.6));
+      border: 1px solid rgba(255,130,165,.22);
+      box-shadow: 0 10px 26px -14px rgba(0,0,0,.7);
+    }
+    .ping-btn {
+      position: relative; flex: 0 0 auto;
+      display: grid; place-items: center;
+      width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
+      border: 1px solid rgba(255,140,170,.4);
+      background: linear-gradient(150deg, rgba(255,150,180,.28), rgba(200,20,70,.32));
+      color: #ffd9e2;
+      transition: transform .25s cubic-bezier(.2,.8,.3,1), background .3s, box-shadow .3s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ping-btn svg { width: 22px; height: 22px; display: block; }
+    .ping-btn:hover { background: linear-gradient(150deg, rgba(255,170,195,.42), rgba(220,30,85,.42)); }
+    .ping-btn:active { transform: scale(.9); }
+    .ping-btn.sent { box-shadow: 0 0 0 6px rgba(255,70,110,.16); }
+    .ping-btn.busy { opacity: .55; cursor: progress; }
+    .ping-copy { font-family: 'Cormorant Garamond', serif; line-height: 1.15; text-align: left; }
+    .ping-title { display: block; font-size: 13px; letter-spacing: 2.4px; text-transform: uppercase; color: #ffe2e9; }
+    .ping-sub { display: block; margin-top: 2px; font-size: 12px; letter-spacing: .6px; color: rgba(255,180,195,.66); }
+    .ping-count {
+      display: inline-block; min-width: 17px; padding: 0 5px; margin-left: 7px;
+      border-radius: 999px; background: rgba(255,70,110,.32);
+      font-size: 10px; letter-spacing: 1px; color: #fff; vertical-align: 1px;
+    }
+    .ping-count[hidden] { display: none; }
+    .ping-heart {
+      position: absolute; left: 50%; bottom: 50%; width: 16px; height: 16px;
+      margin: 0 0 -8px -8px; pointer-events: none;
+      background: linear-gradient(150deg, #ffc2ce, #ff3d6e);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      opacity: 0;
+    }
+    .ping-heart.fly { animation: ping-fly 1.15s cubic-bezier(.3,.7,.4,1) forwards; }
+    @keyframes ping-fly {
+      0% { opacity: 0; transform: translate(0, 0) scale(.55); }
+      18% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--dx, 0), -58px) scale(1.35); }
+    }
+    .ping-dock.incoming { animation: dock-glow 2.4s ease-out 1; }
+    @keyframes dock-glow {
+      0% { box-shadow: 0 10px 26px -14px rgba(0,0,0,.7), 0 0 0 0 rgba(255,70,110,.45); }
+      60% { box-shadow: 0 10px 26px -14px rgba(0,0,0,.7), 0 0 0 10px rgba(255,70,110,0); }
+      100% { box-shadow: 0 10px 26px -14px rgba(0,0,0,.7), 0 0 0 0 rgba(255,70,110,0); }
+    }
+    html.low-power .ping-dock.incoming, html.low-power .ping-heart.fly { animation: none; }
+    .ping-dock.has-unread {
+      border-color: rgba(255,130,165,.5);
+      background: linear-gradient(140deg, rgba(105,0,30,.62), rgba(35,0,14,.7));
+    }
+    .ping-dock.attn { animation: dock-nudge .45s ease 2; }
+    @keyframes dock-nudge { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-6px); } 65% { transform: translateX(5px); } }
+    .ping-copy { min-width: 0; }
+
+    .mood-card.pinged::after {
+      content: ''; position: absolute; top: 10px; right: 12px; width: 13px; height: 13px;
+      background: linear-gradient(150deg, #ffc2ce, #ff3d6e);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      animation: badge-beat 1.9s ease-in-out infinite;
+    }
+    @keyframes badge-beat {
+      0%, 100% { transform: scale(1); }
+      15% { transform: scale(1.28); }
+      30% { transform: scale(1); }
+      45% { transform: scale(1.14); }
+    }
+    html.low-power .mood-card.pinged::after { animation: none; }
+  </style>
+  <noscript>
+    <style>
+      .reveal, .reveal > * { opacity: 1 !important; transform: none !important; }
+      /* without JavaScript: one long page, the way it used to be */
+      html, body { overflow: auto !important; height: auto !important; }
+      .pager { position: static !important; overflow: visible !important; }
+      .page { position: relative !important; inset: auto !important; visibility: visible !important;
+              opacity: 1 !important; transform: none !important; min-height: 100vh; padding-bottom: 40px !important; }
+      .pager-nav { display: none !important; }
+    </style>
+  </noscript>
+</head>
+<body>
+
+  <!-- ── first open: her name, and nothing else to do but come in ── -->
+  <div class="veil" id="veil" role="dialog" aria-modal="true" aria-label="For Sheamir">
+    <div class="veil-inner">
+      <div class="veil-script">a little something for</div>
+      <div class="veil-name">Sheamir</div>
+      <span class="veil-heart" aria-hidden="true"></span>
+      <p class="veil-ask" data-veil-ask>which one is you?</p>
+      <div class="veil-btns">
+        <button class="veil-btn" type="button" data-veil-btn="him">Geahid</button>
+        <button class="veil-btn" type="button" data-veil-btn="her">Sheamir</button>
+      </div>
+      <div class="veil-btns">
+        <button class="veil-btn" type="button" data-veil-btn="open">just show me</button>
+      </div>
+      <p class="veil-hint">tap anywhere to open</p>
+    </div>
+  </div>
+  <noscript><style>.veil { display: none !important; }</style></noscript>
+
+  <div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="spotlight" id="spotlight" aria-hidden="true"></div>
+
+  <nav class="pager-nav" id="pagerNav" aria-label="pages of this little site">
+    <button class="nav-btn on" type="button" data-go="top"><span class="nav-dot" aria-hidden="true"></span>start</button>
+    <button class="nav-btn" type="button" data-go="us"><span class="nav-dot" aria-hidden="true"></span>numbers</button>
+    <button class="nav-btn" type="button" data-go="moods"><span class="nav-dot" aria-hidden="true"></span>moods</button>
+    <button class="nav-btn" type="button" data-go="next"><span class="nav-dot" aria-hidden="true"></span>date</button>
+    <button class="nav-btn" type="button" data-go="forever"><span class="nav-dot" aria-hidden="true"></span>forever</button>
+  </nav>
+
+  <div class="pager" id="pager">
+
+<main class="hero page active" id="top">
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="stars" id="stars" aria-hidden="true"></div>
+
+  <!-- Name -->
+  <div class="name-banner">
+    <div class="for-text">With all my love, for</div>
+    <div class="her-name" id="herName">Sheamir</div>
+    <div class="since-text"><span class="heart-glyph" aria-hidden="true"></span>Together since <span id="sinceDate">May 10, 2025</span><span class="heart-glyph" aria-hidden="true"></span></div>
+  </div>
+
+  <!-- Big Heart -->
+  <div class="heart-container">
+    <div class="heart-stage">
+      <div class="heart-float">
+        <div class="heart-parallax" id="parallax">
+          <div class="ground-glow"></div>
+          <div class="heart-beat">
+            <div class="aura"></div>
+            <svg viewBox="0 0 200 185" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <radialGradient id="hgMain" cx="38%" cy="32%" r="68%">
+                  <stop offset="0%"   stop-color="#ff8fab"/>
+                  <stop offset="25%"  stop-color="#e8185a"/>
+                  <stop offset="60%"  stop-color="#c4003e"/>
+                  <stop offset="100%" stop-color="#7a0025"/>
+                </radialGradient>
+                <radialGradient id="hgShine" cx="35%" cy="28%" r="40%">
+                  <stop offset="0%"   stop-color="rgba(255,230,240,0.55)"/>
+                  <stop offset="100%" stop-color="rgba(255,150,180,0)"/>
+                </radialGradient>
+                <radialGradient id="hgRim" cx="50%" cy="50%" r="50%">
+                  <stop offset="70%"  stop-color="rgba(232,24,90,0)"/>
+                  <stop offset="100%" stop-color="rgba(255,80,120,0.25)"/>
+                </radialGradient>
+                <linearGradient id="hgDepth" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%"   stop-color="rgba(70,0,18,0)"/>
+                  <stop offset="62%"  stop-color="rgba(70,0,18,0.06)"/>
+                  <stop offset="100%" stop-color="rgba(45,0,12,0.5)"/>
+                </linearGradient>
+                <linearGradient id="hgBounce" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%"   stop-color="rgba(255,90,130,0)"/>
+                  <stop offset="100%" stop-color="rgba(255,90,130,0.35)"/>
+                </linearGradient>
+                <clipPath id="heartClip">
+                  <path d="M100,168 C60,140 10,110 10,65 C10,35 35,14 60,14 C75,14 90,22 100,34 C110,22 125,14 140,14 C165,14 190,35 190,65 C190,110 140,140 100,168 Z"/>
+                </clipPath>
+                <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="5"/>
+                </filter>
+                <filter id="soft2" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="3"/>
+                </filter>
+              </defs>
+
+              <!-- Main heart fill -->
+              <path d="M100,168 C60,140 10,110 10,65 C10,35 35,14 60,14 C75,14 90,22 100,34 C110,22 125,14 140,14 C165,14 190,35 190,65 C190,110 140,140 100,168 Z"
+                    fill="url(#hgMain)"/>
+
+              <!-- Depth: darker toward the bottom for volume -->
+              <path d="M100,168 C60,140 10,110 10,65 C10,35 35,14 60,14 C75,14 90,22 100,34 C110,22 125,14 140,14 C165,14 190,35 190,65 C190,110 140,140 100,168 Z"
+                    fill="url(#hgDepth)"/>
+
+              <!-- Bounce light from below -->
+              <path d="M100,168 C60,140 10,110 10,65 C10,35 35,14 60,14 C75,14 90,22 100,34 C110,22 125,14 140,14 C165,14 190,35 190,65 C190,110 140,140 100,168 Z"
+                    fill="url(#hgBounce)" opacity=".5"/>
+
+              <!-- Shine overlay -->
+              <path d="M100,168 C60,140 10,110 10,65 C10,35 35,14 60,14 C75,14 90,22 100,34 C110,22 125,14 140,14 C165,14 190,35 190,65 C190,110 140,140 100,168 Z"
+                    fill="url(#hgShine)"/>
+
+              <!-- Rim glow -->
+              <path d="M100,168 C60,140 10,110 10,65 C10,35 35,14 60,14 C75,14 90,22 100,34 C110,22 125,14 140,14 C165,14 190,35 190,65 C190,110 140,140 100,168 Z"
+                    fill="url(#hgRim)"/>
+
+              <g clip-path="url(#heartClip)">
+                <!-- Soft shadow in the cleft -->
+                <ellipse cx="100" cy="34" rx="30" ry="13" fill="rgba(60,0,16,.42)" filter="url(#soft)"/>
+                <!-- Lower inner shading -->
+                <ellipse cx="100" cy="166" rx="66" ry="26" fill="rgba(50,0,14,.4)" filter="url(#soft)"/>
+
+                <!-- Highlight blob top-left -->
+                <ellipse cx="68" cy="50" rx="22" ry="14" fill="rgba(255,220,235,0.22)" transform="rotate(-30,68,50)"/>
+                <ellipse cx="62" cy="44" rx="10" ry="6"  fill="rgba(255,240,248,0.35)" transform="rotate(-30,62,44)" filter="url(#soft2)"/>
+
+                <!-- Specular sweep -->
+                <g class="sweep">
+                  <rect x="-72" y="-40" width="34" height="270" fill="rgba(255,255,255,.16)" transform="rotate(20 -55 95)"/>
+                </g>
+
+                <!-- Mini hearts rising inside the silhouette -->
+                <g transform="translate(46 100)"><path class="mini" d="M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z" fill="#ffd3e0" style="--mdur:5.2s; --mdelay:0s;"/></g>
+                <g transform="translate(87 119)"><path class="mini" d="M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z" fill="#ff8fab" style="--mdur:6.4s; --mdelay:1.2s;"/></g>
+                <g transform="translate(128 105)"><path class="mini" d="M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z" fill="#ffe0e8" style="--mdur:5.8s; --mdelay:2.4s;"/></g>
+                <g transform="translate(67 134)"><path class="mini" d="M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z" fill="#ffffff" style="--mdur:7s;   --mdelay:3.1s;"/></g>
+                <g transform="translate(110 136)"><path class="mini" d="M12 2.2c4.6 3.6 6.8 7.2 6.8 10.1a6.8 6.8 0 1 1-13.6 0c0-2.9 2.2-6.5 6.8-10.1z" fill="#c24a6e" style="--mdur:6s;   --mdelay:.7s;"/></g>
+                <g transform="translate(142 124)"><path class="mini" d="M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z" fill="#ffb3c4" style="--mdur:7.4s; --mdelay:4s;"/></g>
+                <g transform="translate(32 124)"><path class="mini" d="M12 1.8l2.3 8.1 8.1 2.3-8.1 2.3L12 22.6l-2.3-8.1-8.1-2.3 8.1-2.3z" fill="#ffe6ec" style="--mdur:6.8s; --mdelay:2s;"/></g>
+              </g>
+            </svg>
+
+            <!-- Name inside heart -->
+            <div class="heart-inner-name">
+              <span>forever yours</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Counter -->
+  <div class="love-label">Our love has been growing for...</div>
+  <div class="counter-grid">
+    <div class="counter-card" style="--cd:1.05s"><div class="counter-number" id="days">000</div><div class="counter-word">Days</div></div>
+    <div class="counter-card" style="--cd:1.15s"><div class="counter-number" id="hours">00</div><div class="counter-word">Hours</div></div>
+    <div class="counter-card" style="--cd:1.25s"><div class="counter-number" id="minutes">00</div><div class="counter-word">Minutes</div></div>
+    <div class="counter-card" style="--cd:1.35s"><div class="counter-number" id="seconds">00</div><span class="live-dot" id="liveDot"></span><div class="counter-word">Seconds</div></div>
+  </div>
+
+  <div class="bottom-msg"><p>Every second with you is a blessing <span class="heart-glyph pulse" aria-hidden="true"></span></p></div>
+
+  <button class="scroll-hint" id="scrollHint" type="button" data-step="1" aria-label="next page">next<svg class="chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</main>
+
+  <!-- ── Us, by the numbers ── -->
+  <section class="section page" id="us">
+    <div class="sheet reveal">
+    <p class="eyebrow">us, by the numbers</p>
+    <h2 class="section-title"><span id="elapsedWords">a little while</span> <em>of us</em></h2>
+    <p class="lead">And not a single day of it wasted.</p>
+    <div class="stat-row">
+      <div class="stat"><span class="stat-num" id="statDays">—</span><span class="stat-word">days<br>together</span></div>
+      <div class="stat"><span class="stat-num" id="statHours">—</span><span class="stat-word">hours<br>together</span></div>
+      <div class="stat"><span class="stat-num" id="statBeats">—</span><span class="stat-word">heartbeats<br>each</span></div>
+      <div class="stat"><span class="stat-num" id="statMoons">—</span><span class="stat-word">full moons<br>shared</span></div>
+    </div>
+    </div>
+  </section>
+
+  <!-- ── Moods ── -->
+  <section class="section page" id="moods">
+    <div class="sheet reveal">
+    <p class="eyebrow">right now, us</p>
+    <h2 class="section-title">How we're <em>feeling</em></h2>
+    <p class="lead">Tap your own card to set your little sky — it appears on the other's screen in a few seconds.</p>
+
+    <div class="who-switch" id="whoSwitch" role="group" aria-label="Who is holding this phone?">
+      <button class="who-btn" type="button" data-who="him">Geahid</button>
+      <button class="who-btn" type="button" data-who="her">Sheamir</button>
+    </div>
+
+    <div class="mood-grid">
+      <article class="mood-card" data-card="him">
+        <div class="mood-head">
+          <span class="mood-avatar" data-initial aria-hidden="true">G</span>
+          <span class="mood-name" data-name>Geahid</span>
+        </div>
+        <div class="mood-face" data-sky aria-hidden="true"><svg class="sky sky--none" viewBox="0 0 64 64" aria-hidden="true"><circle class="s-idle center" cx="32" cy="32" r="18"/></svg></div>
+        <div class="mood-label" data-label>not set yet</div>
+        <p class="mood-note" data-note></p>
+        <div class="mood-meta" data-meta>&nbsp;</div>
+        <button class="mood-edit" type="button" data-edit hidden>set my mood</button>
+      </article>
+
+      <article class="mood-card" data-card="her">
+        <div class="mood-head">
+          <span class="mood-avatar" data-initial aria-hidden="true">S</span>
+          <span class="mood-name" data-name>Sheamir</span>
+        </div>
+        <div class="mood-face" data-sky aria-hidden="true"><svg class="sky sky--none" viewBox="0 0 64 64" aria-hidden="true"><circle class="s-idle center" cx="32" cy="32" r="18"/></svg></div>
+        <div class="mood-label" data-label>not set yet</div>
+        <p class="mood-note" data-note></p>
+        <div class="mood-meta" data-meta>&nbsp;</div>
+        <button class="mood-edit" type="button" data-edit hidden>set my mood</button>
+      </article>
+    </div>
+
+    <div class="ping-dock" id="pingDock">
+      <button class="ping-btn" id="pingBtn" type="button" aria-label="Send a heart">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20.5C7.3 17 3.4 13.6 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-3.9 7.4-8.6 10.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="rgba(255,90,130,.3)"/></svg>
+      </button>
+      <div class="ping-copy">
+        <span class="ping-title">thinking of you<span class="ping-count" id="pingCount" hidden>0</span></span>
+        <span class="ping-sub" id="pingSub" aria-live="polite">one tap, a heart on their phone</span>
+      </div>
+    </div>
+
+    <div class="mood-picker" id="moodPicker" hidden>
+      <p class="mood-picker-title" id="moodPickerTitle">how are you feeling?</p>
+      <div class="mood-chips" id="moodChips"></div>
+      <input class="mood-input" id="moodNote" type="text" maxlength="140"
+             placeholder="a few words, if you want (optional)" autocomplete="off"/>
+      <div class="mood-actions">
+        <button class="mood-save" id="moodSave" type="button">save</button>
+        <button class="mood-cancel" id="moodCancel" type="button">cancel</button>
+      </div>
+    </div>
+
+    <p class="mood-status" id="moodStatus"><span class="dot" aria-hidden="true"></span><span data-status-text>connecting…</span></p>
+    </div>
+  </section>
+
+  <!-- ── Next little celebration ── -->
+  <section class="section page" id="next">
+    <div class="sheet reveal">
+    <p class="eyebrow">the next little celebration</p>
+    <h2 class="section-title">Our next <em>monthsary</em></h2>
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff9ab3"/>
+            <stop offset="55%" stop-color="#ff3d6e"/>
+            <stop offset="100%" stop-color="#b8003f"/>
+          </linearGradient>
+        </defs>
+        <circle class="ring-bg" cx="60" cy="60" r="52"/>
+        <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52"/>
+      </svg>
+      <div class="ring-center">
+        <span class="ring-days" id="cdDays">—</span>
+        <span class="ring-sub">days to go</span>
+      </div>
+    </div>
+    <p class="countdown-line" id="cdLine">counting&hellip;</p>
+    <div class="divider" aria-hidden="true"><span class="divider-dot"></span></div>
+    <p class="countdown-line" id="annLine"></p>
+    </div>
+  </section>
+
+  <!-- ── Last page ── -->
+  <footer class="footer page" id="forever">
+    <div class="sheet reveal">
+      <p class="footer-script">forever &amp; always</p>
+      <p class="footer-fine"><span id="footDays">…</span> days, and still counting</p>
+      <p class="footer-tiny">made by hand, with love · <a href="index.html">the hub</a> · <a href="#top">back to the start</a></p>
+    </div>
+  </footer>
+
+  </div><!-- /.pager -->
+
+
+  <script>
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ── drawn shapes (petals, sparks, tap bursts) — no emoji ── */
+    const SHAPES = {
+      heart: 'M12 21.2C6.9 17.4 2.6 13.7 2.6 9.3c0-3 2.3-5.3 5.1-5.3 1.8 0 3.4 1 4.3 2.5.9-1.5 2.5-2.5 4.3-2.5 2.8 0 5.1 2.3 5.1 5.3 0 4.4-4.3 8.1-9.4 11.9z',
+      petal: 'M12 2.2c4.6 3.6 6.8 7.2 6.8 10.1a6.8 6.8 0 1 1-13.6 0c0-2.9 2.2-6.5 6.8-10.1z',
+      spark: 'M12 1.8l2.3 8.1 8.1 2.3-8.1 2.3L12 22.6l-2.3-8.1-8.1-2.3 8.1-2.3z',
+      leaf: 'M12 2c5.5 2.2 8 6.4 8 10.2 0 5.2-4.6 8.8-8 8.8s-8-3.6-8-8.8C4 8.4 6.5 4.2 12 2z'
+    };
+    function shapeSVG(kind, fill, opacity) {
+      const d = SHAPES[kind] || SHAPES.heart;
+      return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}" fill="${fill}" opacity="${opacity == null ? 1 : opacity}"/></svg>`;
+    }
+
+    /* ══ Personalise everything here ══ */
+    const CONFIG = {
+      her: 'Sheamir',
+      people: { him: 'Geahid', her: 'Sheamir' },
+      /* Philippine midnight, pinned — the count reads the same on any device */
+      startISO: '2025-05-10T00:00:00+08:00',
+      tz: 'Asia/Manila',
+      tzOffsetMinutes: 480,
+      secret: 'You found it — in every version of this life, I would still choose you.'
+    };
+
+
+    /* ── Twinkling stars ── */
+    const compact = window.innerWidth < 640;
+    /* weak phones: fewer moving parts rather than a janky page */
+    const lowPower = reduceMotion
+      || (navigator.hardwareConcurrency || 8) <= 2
+      || (navigator.deviceMemory || 8) <= 2;
+    if (lowPower) document.documentElement.classList.add('low-power');
+    const starsEl = document.getElementById('stars');
+    for (let i = 0; i < (lowPower ? 16 : compact ? 30 : 52); i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = (1 + Math.random() * 2.2).toFixed(1);
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.top = (Math.random() * 100) + '%';
+      s.style.setProperty('--td', (2.2 + Math.random() * 3.5).toFixed(2) + 's');
+      s.style.setProperty('--delay', (Math.random() * 5).toFixed(2) + 's');
+      starsEl.appendChild(s);
+    }
+
+    /* ── Floating dust motes ── */
+    if (!reduceMotion) {
+      for (let i = 0; i < (lowPower ? 0 : compact ? 5 : 9); i++) {
+        const m = document.createElement('div');
+        m.className = 'mote';
+        const size = (4 + Math.random() * 9).toFixed(1);
+        m.style.width = size + 'px';
+        m.style.height = size + 'px';
+        m.style.left = (Math.random() * 100) + '%';
+        m.style.bottom = '-4vh';
+        m.style.setProperty('--md', (20 + Math.random() * 22).toFixed(1) + 's');
+        m.style.setProperty('--delay', (Math.random() * 24).toFixed(1) + 's');
+        m.style.setProperty('--mx', (Math.random() * 70 - 35).toFixed(0) + 'px');
+        m.style.setProperty('--mo', (0.1 + Math.random() * 0.22).toFixed(2));
+        document.body.appendChild(m);
+      }
+    }
+
+    /* ── Fluttering petals ── */
+    if (!reduceMotion) {
+      const PETALS = [
+        ['heart', '#ff9ab3'], ['petal', '#ffc2d2'], ['heart', '#ff6f95'],
+        ['spark', '#ffe6ec'], ['leaf', '#c24a6e'], ['petal', '#ffb3c4']
+      ];
+      PETALS.forEach(([kind, fill]) => {
+        for (let i = 0; i < (lowPower ? 0 : compact ? 1 : 2); i++) {
+          const p = document.createElement('div');
+          p.className = 'petal';
+          const flut = document.createElement('span');
+          flut.className = 'flut';
+          flut.innerHTML = shapeSVG(kind, fill, 0.9);
+          p.appendChild(flut);
+          p.style.left = (Math.random() * 100) + '%';
+          const size = 10 + Math.random() * 11;
+          flut.style.width = size + 'px';
+          flut.style.height = size + 'px';
+          p.style.setProperty('--po', (0.5 + Math.random() * 0.45).toFixed(2));
+          p.style.setProperty('--fd', (1.8 + Math.random() * 1.8).toFixed(2) + 's');
+          p.style.animationDuration = (11 + Math.random() * 12) + 's';
+          p.style.animationDelay = (-Math.random() * 20) + 's';
+          document.body.appendChild(p);
+        }
+      });
+    }
+
+    /* ── Mouse parallax tilt ── */
+    const parallax = document.getElementById('parallax');
+    if (!reduceMotion && window.matchMedia('(hover: hover)').matches) {
+      window.addEventListener('mousemove', (e) => {
+        const x = (e.clientX / window.innerWidth  - 0.5) * 2;
+        const y = (e.clientY / window.innerHeight - 0.5) * 2;
+        parallax.style.transform =
+          `perspective(900px) rotateY(${(x * 7).toFixed(2)}deg) rotateX(${(-y * 7).toFixed(2)}deg) translate(${(x * 8).toFixed(1)}px, ${(y * 6).toFixed(1)}px)`;
+      }, { passive: true });
+    }
+
+    /* ── Counter ── */
+    /* Dates and names live in CONFIG at the top of this script. */
+    const START_ISO = CONFIG.startISO;
+    const START_TZ  = CONFIG.tz;
+
+    const START = new Date(START_ISO);
+    const ids = ['days', 'hours', 'minutes', 'seconds'];
+    const els = ids.map(id => document.getElementById(id));
+    const cards = els.map(el => el.closest('.counter-card'));
+    const liveDot = document.getElementById('liveDot');
+    const prev = ['', '', '', ''];
+    const flashTimers = new Map();
+    let dotTimer = null;
+    let running = false;
+
+    /* Keep the "together since" line in sync with the date above */
+    const sinceEl = document.getElementById('sinceDate');
+    if (sinceEl) {
+      let pretty = 'May 10, 2025';
+      try {
+        pretty = new Intl.DateTimeFormat('en-US', {
+          month: 'long', day: 'numeric', year: 'numeric', timeZone: START_TZ
+        }).format(START);
+      } catch (e) { /* old browser: keep the text already in the markup */ }
+      sinceEl.textContent = pretty;
+    }
+
+    const pad = (n, len = 2) => String(n).padStart(len, '0');
+
+    function rawSeconds() {
+      return Math.max(0, Math.floor((Date.now() - START.getTime()) / 1000));
+    }
+    function toParts(total) {
+      return [
+        Math.floor(total / 86400),
+        Math.floor((total % 86400) / 3600),
+        Math.floor((total % 3600) / 60),
+        total % 60
+      ];
+    }
+
+    function flipNum(el) {
+      if (!el.animate) return;
+      el.animate([
+        { transform: 'translateY(-45%) scale(.92)', opacity: 0, filter: 'blur(3px)' },
+        { transform: 'translateY(0) scale(1)',      opacity: 1, filter: 'blur(0)' }
+      ], { duration: 340, easing: 'cubic-bezier(.2,.85,.3,1.05)' });
+    }
+
+    function flashCard(card) {
+      if (!card) return;
+      card.classList.add('tick');
+      clearTimeout(flashTimers.get(card));
+      flashTimers.set(card, setTimeout(() => card.classList.remove('tick'), 650));
+    }
+
+    function blinkDot() {
+      liveDot.classList.add('on');
+      clearTimeout(dotTimer);
+      dotTimer = setTimeout(() => liveDot.classList.remove('on'), 160);
+    }
+
+    function render(parts, live) {
+      parts.forEach((val, i) => {
+        if (!els[i]) return;
+        const txt = pad(val, i === 0 ? 3 : 2);
+        if (els[i].textContent === txt) return;
+        const first = prev[i] === '';
+        els[i].textContent = txt;
+        if (live && !first) {
+          flipNum(els[i]);
+          if (i < 3) flashCard(cards[i]);
+          if (i === 3) blinkDot();
+        }
+        prev[i] = txt;
+      });
+    }
+
+    function tickNow(live) {
+      render(toParts(rawSeconds()), live);
+    }
+
+    /* Self-correcting loop: re-aligns to the top of every second, so the
+       count can never drift or skip a beat after the tab has been asleep. */
+    function startTicking() {
+      if (running) return;
+      running = true;
+      tickNow(false);
+      const loop = () => {
+        tickNow(!document.hidden);
+        setTimeout(loop, 1000 - (Date.now() % 1000) + 20);
+      };
+      setTimeout(loop, 1000 - (Date.now() % 1000) + 20);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && running) tickNow(false);
+    });
+
+    if (reduceMotion) {
+      startTicking();
+    } else {
+      /* Count-up entrance: roll from 0 to the real value */
+      const target = rawSeconds();
+      const duration = 1600;
+      const t0 = performance.now();
+      const easeOut = t => 1 - Math.pow(1 - t, 3);
+      const frame = now => {
+        const p = Math.min(1, (now - t0) / duration);
+        render(toParts(Math.floor(easeOut(p) * target)), false);
+        /* also bails out if the tab is hidden, so the count can never freeze */
+        if (p < 1 && !document.hidden) requestAnimationFrame(frame);
+        else startTicking();
+      };
+      requestAnimationFrame(frame);
+    }
+
+    /* ══════════ Chapters: numbers, monthsary, reasons, letter, secrets ══════════ */
+    (function chapters() {
+      const el = id => document.getElementById(id);
+      const TZ_MS = CONFIG.tzOffsetMinutes * 60000;
+      const startLocalMs = new Date(CONFIG.startISO).getTime() + TZ_MS;
+      const nowLocal = () => Date.now() + TZ_MS;   /* Manila wall-clock as a UTC stamp */
+      const num = new Intl.NumberFormat('en-US');
+      const compactNum = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+
+      /* ── name + title from CONFIG ── */
+      if (CONFIG.her) {
+        const nameEl = el('herName');
+        if (nameEl) nameEl.textContent = CONFIG.her;
+        document.title = 'For ' + CONFIG.her;
+        /* an unread heart shows up in the tab, too */
+        window.__lcTitle = extra => {
+          document.title = (extra ? extra + ' · ' : '') + 'For ' + CONFIG.her;
+        };
+      }
+
+      /* ── calendar helpers (all in Manila wall-clock) ── */
+      const daysInMonth = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      function elapsedParts(fromMs, toMs) {
+        const a = new Date(fromMs), b = new Date(toMs);
+        let years = b.getUTCFullYear() - a.getUTCFullYear();
+        let months = b.getUTCMonth() - a.getUTCMonth();
+        let days = b.getUTCDate() - a.getUTCDate();
+        let hours = b.getUTCHours() - a.getUTCHours();
+        if (hours < 0) { hours += 24; days -= 1; }
+        if (days < 0) { months -= 1; days += daysInMonth(b.getUTCFullYear(), b.getUTCMonth() - 1); }
+        if (months < 0) { years -= 1; months += 12; }
+        return { years, months, days };
+      }
+      const plural = (n, word) => `${num.format(n)} ${word}${n === 1 ? '' : 's'}`;
+      function wordsOf({ years, months, days }) {
+        const parts = [];
+        if (years) parts.push(plural(years, 'year'));
+        if (months) parts.push(plural(months, 'month'));
+        if (days || !parts.length) parts.push(plural(days, 'day'));
+        return parts.length > 1
+          ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]
+          : parts[0];
+      }
+      const startLocal = new Date(startLocalMs);
+      const START_DAY = startLocal.getUTCDate();
+      const START_MONTH = startLocal.getUTCMonth();
+      const START_YEAR = startLocal.getUTCFullYear();
+      const absMonth = d => d.getUTCFullYear() * 12 + d.getUTCMonth();
+      const monthAt = (k, day) => Date.UTC(Math.floor(k / 12), k % 12, day);
+      const START_ABS_MONTH = absMonth(startLocal);
+
+      let dateFmt = null;
+      try { dateFmt = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: CONFIG.tz }); } catch (e) { dateFmt = null; }
+      function prettyDate(localMs) {
+        try {
+          return dateFmt.format(new Date(localMs - TZ_MS));
+        } catch (e) {
+          return new Date(localMs).toISOString().slice(0, 10);
+        }
+      }
+      const ordinal = n => {
+        const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+        return n + (s[(v - 20) % 10] || s[v] || s[0]);
+      };
+
+      function nextMonthsary(now) {
+        let k = absMonth(new Date(now));
+        if (monthAt(k, START_DAY) <= now) k += 1;
+        return { at: monthAt(k, START_DAY), prev: monthAt(k - 1, START_DAY), n: Math.max(1, k - START_ABS_MONTH) };
+      }
+      function nextAnniversary(now) {
+        let y = new Date(now).getUTCFullYear();
+        let at = Date.UTC(y, START_MONTH, START_DAY);
+        if (at <= now) { y += 1; at = Date.UTC(y, START_MONTH, START_DAY); }
+        return { at, nth: y - START_YEAR };
+      }
+
+      const ringFg = el('ringFg');
+      const RING_C = +(2 * Math.PI * 52).toFixed(2);
+      if (ringFg) {
+        ringFg.style.strokeDasharray = RING_C;
+        ringFg.style.strokeDashoffset = RING_C;
+      }
+
+      const HEARTBEATS_PER_SEC = 1.2;   /* ~72 bpm */
+      const LUNAR_DAYS = 29.53059;
+
+      let statsLive = false;
+      function paintStats(k) {
+        const now = nowLocal();
+        const sec = Math.max(0, Math.floor((now - startLocalMs) / 1000));
+        const days = Math.floor(sec / 86400);
+        if (el('statDays')) el('statDays').textContent = num.format(Math.round(days * k));
+        if (el('statHours')) el('statHours').textContent = num.format(Math.round(Math.floor(sec / 3600) * k));
+        if (el('statBeats')) el('statBeats').textContent = '≈' + compactNum.format(Math.round(sec * HEARTBEATS_PER_SEC * k));
+        if (el('statMoons')) el('statMoons').textContent = num.format(Math.floor(days / LUNAR_DAYS * k));
+      }
+
+      /* the numbers roll up from zero the first time she scrolls to them */
+      /* the numbers count up the first time their page is actually in front of her */
+      const usSection = el('us');
+      let counted = false;
+      function countUp() {
+        counted = true;
+        const t0 = performance.now(), dur = 1200;
+        const ease = t => 1 - Math.pow(1 - t, 3);
+        const step = now => {
+          const prog = Math.min(1, (now - t0) / dur);
+          paintStats(ease(prog));
+          if (prog < 1) requestAnimationFrame(step);
+          else { statsLive = true; paintStats(1); }
+        };
+        requestAnimationFrame(step);
+      }
+      if (reduceMotion) {
+        statsLive = true;
+      } else {
+        document.addEventListener('lc:page', ev => {
+          if (counted || !usSection) return;
+          if (ev.detail && ev.detail.id === 'us') countUp();
+        });
+        /* a link that opens straight onto #us still counts, and so does a browser
+           that never fires the page event */
+        setTimeout(() => {
+          if (!counted && (!usSection || usSection.classList.contains('active'))) countUp();
+        }, 1400);
+      }
+
+      function refresh() {
+        const now = nowLocal();
+        const sec = Math.max(0, Math.floor((now - startLocalMs) / 1000));
+        const days = Math.floor(sec / 86400);
+
+        const wordsEl = el('elapsedWords');
+        if (wordsEl) wordsEl.textContent = wordsOf(elapsedParts(startLocalMs, now));
+        if (statsLive) paintStats(1);
+        if (el('footDays')) el('footDays').textContent = num.format(days);
+
+        const ms = nextMonthsary(now);
+        const remain = Math.max(0, ms.at - now);
+        const cycle = Math.max(1, ms.at - ms.prev);
+        const progress = Math.min(1, Math.max(0, 1 - remain / cycle));
+        if (ringFg) ringFg.style.strokeDashoffset = (RING_C * (1 - progress)).toFixed(2);
+
+        const leftDays = Math.floor(remain / 86400000);
+        const hh = Math.floor(remain / 3600000) % 24;
+        const mm = Math.floor(remain / 60000) % 60;
+        const ss = Math.floor(remain / 1000) % 60;
+        if (el('cdDays')) el('cdDays').textContent = leftDays;
+        if (el('cdLine')) {
+          el('cdLine').innerHTML =
+            `our <b>${ordinal(ms.n)}</b> monthsary lands on <b>${prettyDate(ms.at)}</b> — ` +
+            `<b>${hh}h ${mm}m ${ss}s</b> to go`;
+        }
+
+        const ann = nextAnniversary(now);
+        const daysToAnn = Math.ceil((ann.at - now) / 86400000);
+        if (el('annLine')) {
+          el('annLine').innerHTML =
+            `then our <b>${ordinal(ann.nth)}</b> anniversary on <b>${prettyDate(ann.at)}</b> — ` +
+            `${num.format(daysToAnn)} day${daysToAnn === 1 ? '' : 's'} away`;
+        }
+      }
+
+      refresh();
+      (function loop() {
+        setTimeout(() => { refresh(); loop(); }, 1000 - (Date.now() % 1000) + 20);
+      })();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+      /* ── Tap the heart: little bursts, and a secret at seven ── */
+      const heart = el('parallax');
+      const BURST = [
+        ['heart', '#ff7ba0'], ['petal', '#ffc2d2'], ['heart', '#ff4f7d'],
+        ['spark', '#ffe6ec'], ['leaf', '#c24a6e'], ['heart', '#ffb3c4']
+      ];
+      let taps = 0, tapReset = null, toastEl = null, toastTimer = null;
+
+      function burst(x, y) {
+        if (reduceMotion || document.hidden) return;
+        for (let i = 0; i < 10; i++) {
+          if (!document.body.animate) return;   /* no WAAPI: skip the flourish */
+          const s = document.createElement('span');
+          s.className = 'burst';
+          const [kind, fill] = BURST[i % BURST.length];
+          s.innerHTML = shapeSVG(kind, fill, 0.95);
+          s.style.width = s.style.height = (13 + Math.random() * 9) + 'px';
+          s.style.left = x + 'px';
+          s.style.top = y + 'px';
+          document.body.appendChild(s);
+          const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.6;
+          const dist = 55 + Math.random() * 95;
+          const dx = Math.cos(angle) * dist;
+          const dy = Math.sin(angle) * dist - 45;
+          const spin = Math.random() * 180 - 90;
+          const anim = s.animate([
+            { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 0 },
+            { transform: `translate(calc(-50% + ${dx * 0.45}px), calc(-50% + ${dy * 0.45}px)) scale(1.15) rotate(${spin * 0.4}deg)`, opacity: 1, offset: 0.3 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.65) rotate(${spin}deg)`, opacity: 0 }
+          ], { duration: 1000 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)' });
+          anim.onfinish = () => s.remove();
+          anim.oncancel = () => s.remove();
+        }
+      }
+
+      function toast(msg) {
+        if (!toastEl) {
+          toastEl = document.createElement('div');
+          toastEl.className = 'toast';
+          toastEl.setAttribute('role', 'status');
+          document.body.appendChild(toastEl);
+        }
+        toastEl.textContent = msg;
+        requestAnimationFrame(() => toastEl.classList.add('show'));
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 6500);
+      }
+
+      if (heart) {
+        const tap = () => {
+          taps += 1;
+          clearTimeout(tapReset);
+          tapReset = setTimeout(() => { taps = 0; }, 3500);
+          const r = heart.getBoundingClientRect();
+          burst(r.left + r.width / 2, r.top + r.height * 0.45);
+          if (taps === 7) { taps = 0; toast(CONFIG.secret); }
+        };
+        heart.addEventListener('click', tap);
+        heart.setAttribute('role', 'button');
+        heart.setAttribute('tabindex', '0');
+        heart.setAttribute('aria-label', 'Tap the heart');
+        heart.addEventListener('keydown', ev => {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tap(); }
+        });
+      }
+
+      /* ── Each sheet arrives with its page; the pager replays it every visit ── */
+      if (reduceMotion) document.querySelectorAll('.reveal').forEach(node => node.classList.add('in'));
+
+    })();
+
+    /* ══════════ Moods: shared between the two of us, live ══════════ */
+    (function moods() {
+      const section = document.getElementById('moods');
+      if (!section) return;
+      const el = id => document.getElementById(id);
+
+      /* Backend: Supabase. The table itself is closed to the anon role — the only
+         things a browser can do are lc_get_moods / lc_set_mood for its own room.
+         The key below is the public (anon) key; it is meant to ship in client code. */
+      const SB_URL = 'https://lcsfditcrututqqunbek.supabase.co';
+      const KEYS = [
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxjc2ZkaXRjcnV0dXRxcXVuYmVrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NjU2MDksImV4cCI6MjExMjI0MTYwOX0.ctCX7guwbgvN-x5-ddSVgCGR0fgPXocyU8-vUoZCRqY',
+        'sb_publishable_jUa8MGoHr89ZCiayr1OhWA_OSHSppwg'
+      ];
+      let keyIdx = 0;
+      const ROOM = 'lc-7d1a4c93be2f8a06';   /* our little room, in the database */
+
+      const WHO = {
+        him: (CONFIG.people && CONFIG.people.him) || 'Geahid',
+        her: (CONFIG.people && CONFIG.people.her) || CONFIG.her || 'Sheamir'
+      };
+
+      /* ── hand-drawn skies: one animated scene per mood, no emoji anywhere ── */
+      const H64 = 'M32 53C18.7 44 11 36.6 11 27.4c0-6.6 5.1-11.6 11.2-11.6 3.9 0 7.4 2.1 9.8 5.4 2.4-3.3 5.9-5.4 9.8-5.4 6.1 0 11.2 5 11.2 11.6 0 9.2-7.7 16.6-21 25.6z';
+      const SPARK64 = 'M0 -9.5 L2.5 -2.5 L9.5 0 L2.5 2.5 L0 9.5 L-2.5 2.5 L-9.5 0 L-2.5 -2.5 Z';
+      const RAYS64 = [0, 45, 90, 135, 180, 225, 270, 315]
+        .map(a => `<line x1="32" y1="4.5" x2="32" y2="11.5" transform="rotate(${a} 32 32)"/>`)
+        .join('');
+
+      const MOODS = [
+        { key: 'love', label: 'in love' },
+        { key: 'happy', label: 'happy' },
+        { key: 'calm', label: 'calm' },
+        { key: 'missing', label: 'missing you' },
+        { key: 'excited', label: 'excited' },
+        { key: 'sleepy', label: 'sleepy' },
+        { key: 'tired', label: 'tired' },
+        { key: 'busy', label: 'busy' },
+        { key: 'stressed', label: 'stressed' },
+        { key: 'sad', label: 'sad' },
+        { key: 'upset', label: 'upset' },
+        { key: 'sick', label: 'sick' }
+      ];
+
+      const SKY = {
+        none: '<circle class="s-idle center" cx="32" cy="32" r="18"/>',
+
+        love: `<circle class="s-glow center" cx="32" cy="32" r="15"/>
+          <circle class="s-ring center" cx="32" cy="32" r="21"/>
+          <path class="s-heart center" d="${H64}"/>
+          <g transform="translate(43 5) scale(.3)"><path class="s-heart s-heart--small center" d="${H64}"/></g>`,
+
+        happy: `<circle class="s-glow center" cx="32" cy="32" r="16"/>
+          <g class="s-rays center">${RAYS64}</g>
+          <circle class="s-disc center" cx="32" cy="32" r="8.5"/>`,
+
+        calm: `<circle class="s-glow center" cx="32" cy="32" r="16"/>
+          <g class="s-waves">
+            <path d="M6 26q6-4 12 0t12 0t12 0"/>
+            <path d="M6 34q6-4 12 0t12 0t12 0" style="animation-delay:.8s"/>
+            <path d="M6 42q6-4 12 0t12 0t12 0" style="animation-delay:1.6s"/>
+          </g>`,
+
+        missing: `<circle class="s-glow center" cx="34" cy="30" r="14"/>
+          <path class="s-moon center" d="M40 11a21 21 0 1 0 0 42 17 17 0 1 1 0-42z"/>
+          <g class="s-stars">
+            <circle cx="15" cy="19" r="1.7"/>
+            <circle cx="23" cy="36" r="1.1" style="animation-delay:.7s"/>
+            <circle cx="11" cy="31" r=".9" style="animation-delay:1.4s"/>
+            <circle cx="27" cy="11" r="1" style="animation-delay:2.1s"/>
+          </g>`,
+
+        excited: `<circle class="s-glow center" cx="32" cy="32" r="13"/>
+          <g transform="translate(32 32)"><path class="s-spark center" d="${SPARK64}"/></g>
+          <g transform="translate(17 19) scale(.62)"><path class="s-spark center" d="${SPARK64}" style="animation-delay:.5s"/></g>
+          <g transform="translate(47 21) scale(.5)"><path class="s-spark center" d="${SPARK64}" style="animation-delay:1s"/></g>
+          <g transform="translate(19 47) scale(.46)"><path class="s-spark center" d="${SPARK64}" style="animation-delay:1.5s"/></g>
+          <g transform="translate(46 46) scale(.58)"><path class="s-spark center" d="${SPARK64}" style="animation-delay:2s"/></g>`,
+
+        sleepy: `<circle class="s-glow center" cx="36" cy="26" r="13"/>
+          <path class="s-moon center" d="M42 8a17 17 0 1 0 0 34 13.5 13.5 0 1 1 0-34z"/>
+          <g class="s-cloud"><ellipse cx="26" cy="47" rx="15" ry="4.6"/><ellipse cx="40" cy="44" rx="9" ry="3.4"/></g>`,
+
+        tired: `<circle class="s-glow center" cx="32" cy="40" r="15"/>
+          <path class="s-horizon" d="M7 45h50"/>
+          <circle class="s-disc center" cx="32" cy="41" r="7.5"/>`,
+
+        busy: `<circle class="s-orbit" cx="32" cy="32" r="17"/>
+          <g class="s-spin center">
+            <circle cx="49" cy="32" r="4"/>
+            <circle cx="15" cy="32" r="2.4"/>
+            <circle cx="32" cy="15" r="3"/>
+            <circle cx="32" cy="49" r="2"/>
+          </g>
+          <circle class="s-core center" cx="32" cy="32" r="3.2"/>`,
+
+        stressed: `<circle class="s-glow center" cx="32" cy="32" r="13"/>
+          <circle class="s-ring center" cx="32" cy="32" r="20"/>
+          <path class="s-zig center" d="M13 44 L23 27 L29 36 L37 21 L43 30 L50 19"/>`,
+
+        sad: `<circle class="s-glow center" cx="32" cy="27" r="13"/>
+          <g class="s-drops">
+            <line x1="20" y1="30" x2="20" y2="37"/>
+            <line x1="27" y1="34" x2="27" y2="41" style="animation-delay:.35s"/>
+            <line x1="34" y1="29" x2="34" y2="36" style="animation-delay:.7s"/>
+            <line x1="41" y1="33" x2="41" y2="40" style="animation-delay:1.05s"/>
+            <line x1="47" y1="27" x2="47" y2="34" style="animation-delay:1.4s"/>
+            <line x1="14" y1="24" x2="14" y2="31" style="animation-delay:1.75s"/>
+          </g>`,
+
+        upset: `<circle class="s-glow center" cx="32" cy="30" r="14"/>
+          <g class="s-cloudbar"><ellipse cx="24" cy="25" rx="11" ry="6.5"/><ellipse cx="38" cy="26" rx="8" ry="5.5"/><rect x="12" y="25" width="33" height="6.5" rx="3.2"/></g>
+          <path class="s-bolt center" d="M34 32 L26 44 h6 l-3 12 11-16 h-6 l5-8z"/>`,
+
+        sick: `<circle class="s-glow center" cx="32" cy="30" r="13"/>
+          <g class="s-fog">
+            <rect x="10" y="27" width="44" height="6" rx="3"/>
+            <rect x="6" y="37" width="52" height="6" rx="3" style="animation-delay:-4s"/>
+            <rect x="14" y="47" width="36" height="6" rx="3" style="animation-delay:-8s"/>
+          </g>`
+      };
+
+      function skySVG(key, mini) {
+        const known = Object.prototype.hasOwnProperty.call(SKY, key) ? key : 'none';
+        return `<svg class="sky sky--${known}${mini ? ' sky--mini' : ''}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${SKY[known]}</svg>`;
+      }
+
+
+      let me = null;
+      let rows = [];
+      let selected = null;
+      let pickerWho = null;
+      let painted = false;
+      let failures = 0;
+      const lastStamps = { him: null, her: null };
+
+      /* ── tiny helpers ── */
+      const rel = (() => {
+        try { return new Intl.RelativeTimeFormat('en', { numeric: 'auto' }); } catch (e) { return null; }
+      })();
+      function ago(iso) {
+        const t = Date.parse(iso);
+        if (isNaN(t)) return '';
+        const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+        if (s < 45) return 'just now';
+        const m = Math.round(s / 60);
+        if (m < 60) return rel ? rel.format(-m, 'minute') : m + ' min ago';
+        const h = Math.round(m / 60);
+        if (h < 24) return rel ? rel.format(-h, 'hour') : h + ' h ago';
+        const d = Math.round(h / 24);
+        return rel ? rel.format(-d, 'day') : d + ' days ago';
+      }
+      function status(msg, live) {
+        const box = el('moodStatus');
+        if (!box) return;
+        box.classList.toggle('live', !!live);
+        const t = box.querySelector('[data-status-text]');
+        if (t) t.textContent = msg;
+      }
+
+      /* ── names in the UI, all from CONFIG ── */
+      document.querySelectorAll('.who-btn').forEach(b => { b.textContent = WHO[b.dataset.who]; });
+      document.querySelectorAll('.mood-card').forEach(card => {
+        const who = card.dataset.card;
+        card.querySelector('[data-name]').textContent = WHO[who];
+        card.querySelector('[data-initial]').textContent = (WHO[who] || '?').trim().charAt(0).toUpperCase();
+      });
+
+      /* ── painting ── */
+      function syncEditButtons() {
+        document.querySelectorAll('.mood-card').forEach(card => {
+          const who = card.dataset.card;
+          const btn = card.querySelector('[data-edit]');
+          card.classList.toggle('mine', who === me);
+          if (!btn) return;
+          btn.hidden = who !== me;
+          const has = rows.some(r => r.who === who);
+          btn.textContent = has ? 'change my mood' : 'set my mood';
+        });
+      }
+
+      function render(list, animate) {
+        rows = Array.isArray(list) ? list : [];
+        document.querySelectorAll('.mood-card').forEach(card => {
+          const who = card.dataset.card;
+          const row = rows.find(r => r.who === who);
+          const face = card.querySelector('[data-sky]');
+          const label = card.querySelector('[data-label]');
+          const note = card.querySelector('[data-note]');
+          const meta = card.querySelector('[data-meta]');
+
+          if (row) {
+            /* only rebuild the scene when it actually changes, so the sky
+               animation is never restarted by the 5 s refresh */
+            const sceneKey = row.emoji || 'calm';
+            if (face.dataset.sky !== sceneKey) {
+              face.innerHTML = skySVG(sceneKey);
+              face.dataset.sky = sceneKey;
+            }
+            label.textContent = row.label || 'okay';
+            note.textContent = row.note || '';
+            meta.textContent = 'updated ' + ago(row.updated_at);
+            if (animate && painted && lastStamps[who] && lastStamps[who] !== row.updated_at) {
+              card.classList.add('bump');
+              setTimeout(() => card.classList.remove('bump'), 550);
+            }
+            lastStamps[who] = row.updated_at;
+          } else {
+            if (face.dataset.sky !== 'none') {
+              face.innerHTML = skySVG('none');
+              face.dataset.sky = 'none';
+            }
+            label.textContent = 'not set yet';
+            note.textContent = '';
+            meta.innerHTML = '&nbsp;';
+            lastStamps[who] = null;
+          }
+        });
+        painted = true;
+        syncEditButtons();
+      }
+
+      /* ── talking to the database ── */
+      async function rpc(name, body) {
+        let lastErr = null;
+        for (let attempt = 0; attempt < KEYS.length; attempt++) {
+          const key = KEYS[keyIdx];
+          const res = await fetch(SB_URL + '/rest/v1/rpc/' + name, {
+            method: 'POST',
+            headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            cache: 'no-store'
+          });
+          if (res.ok) {
+            const text = await res.text();
+            return text ? JSON.parse(text) : null;
+          }
+          lastErr = new Error('HTTP ' + res.status);
+          if (res.status !== 401 && res.status !== 403) throw lastErr;
+          keyIdx = (keyIdx + 1) % KEYS.length;   /* try the other public key */
+        }
+        throw lastErr || new Error('unauthorised');
+      }
+
+      async function sync() {
+        try {
+          const data = await rpc('lc_get_moods', { p_room: ROOM });
+          failures = 0;
+          render(data);
+          try { localStorage.setItem('lc.mood.cache', JSON.stringify(rows)); } catch (e) { /* private mode */ }
+          if (!me) status('tap your name above, then set your mood', true);
+          else status('live · it updates by itself every few seconds', true);
+        } catch (err) {
+          failures += 1;
+          status(failures > 1
+            ? "can't reach the server right now — showing the last update"
+            : 'reconnecting…', false);
+        }
+      }
+
+      /* ── who's holding the phone ── */
+      function setWho(who, announce) {
+        if (who !== 'him' && who !== 'her') return;
+        me = who;
+        try { localStorage.setItem('lc.mood.who', who); } catch (e) { /* ignore */ }
+        document.querySelectorAll('.who-btn').forEach(b => {
+          const on = b.dataset.who === who;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        syncEditButtons();
+        if (pickerWho && pickerWho !== who) closePicker();
+        if (announce) status(`hello ${WHO[who]} — this phone is yours now`, true);
+        if (!rows.length) sync();
+      }
+
+      /* ── the picker ── */
+      function buildChips() {
+        const wrap = el('moodChips');
+        if (!wrap) return;
+        wrap.textContent = '';
+        MOODS.forEach(mood => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mood-chip' + (selected && selected[0] === mood.key ? ' on' : '');
+          const mark = document.createElement('span');
+          mark.className = 'chip-sky';
+          mark.setAttribute('aria-hidden', 'true');
+          mark.innerHTML = skySVG(mood.key, true);
+          b.appendChild(mark);
+          b.appendChild(document.createTextNode(mood.label));
+          b.addEventListener('click', () => { selected = [mood.key, mood.label]; buildChips(); });
+          wrap.appendChild(b);
+        });
+      }
+
+      function openPicker(who) {
+        if (!who) { status('tap your name above first', false); return; }
+        pickerWho = who;
+        const row = rows.find(r => r.who === who);
+        selected = row ? [row.emoji || 'calm', row.label || 'calm'] : null;
+        if (el('moodNote')) el('moodNote').value = row ? (row.note || '') : '';
+        if (el('moodPickerTitle')) el('moodPickerTitle').textContent = `how are you feeling, ${WHO[who]}?`;
+        buildChips();
+        if (el('moodPicker')) el('moodPicker').hidden = false;
+        document.querySelectorAll('.mood-card').forEach(c => c.classList.toggle('editing', c.dataset.card === who));
+        if (!reduceMotion && el('moodPicker') && el('moodPicker').scrollIntoView) {
+          el('moodPicker').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+
+      function closePicker() {
+        pickerWho = null;
+        selected = null;
+        if (el('moodPicker')) el('moodPicker').hidden = true;
+        document.querySelectorAll('.mood-card').forEach(c => c.classList.remove('editing'));
+      }
+
+      async function save() {
+        if (!pickerWho) return;
+        if (!selected) { status('pick one of the moods first', false); return; }
+        const btn = el('moodSave');
+        if (btn) btn.disabled = true;
+        try {
+          const result = await rpc('lc_set_mood', {
+            p_room: ROOM,
+            p_who: pickerWho,
+            p_emoji: selected[0],
+            p_label: selected[1],
+            p_note: (el('moodNote') ? el('moodNote').value : '').trim()
+          });
+          const row = Array.isArray(result) ? result[0] : result;
+          const next = rows.filter(r => r.who !== pickerWho);
+          if (row) next.push(row);
+          render(next, true);
+          try { localStorage.setItem('lc.mood.cache', JSON.stringify(rows)); } catch (e) { /* ignore */ }
+          closePicker();
+          status('saved — it should be on the other screen now', true);
+          /* let the row settle before re-reading, so the just-saved card can't flicker back */
+          setTimeout(sync, 1200);
+        } catch (err) {
+          status("couldn't save — check the connection and try again", false);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      /* ── wiring ── */
+      document.querySelectorAll('.who-btn').forEach(b => {
+        b.addEventListener('click', () => setWho(b.dataset.who, true));
+      });
+      document.querySelectorAll('.mood-card').forEach(card => {
+        const btn = card.querySelector('[data-edit]');
+        if (btn) btn.addEventListener('click', () => openPicker(card.dataset.card));
+        card.addEventListener('click', ev => {
+          if (ev.target.closest('[data-edit]')) return;
+          if (card.dataset.card === me && el('moodPicker') && el('moodPicker').hidden) openPicker(me);
+        });
+      });
+      if (el('moodSave')) el('moodSave').addEventListener('click', save);
+      if (el('moodCancel')) el('moodCancel').addEventListener('click', closePicker);
+      if (el('moodNote')) {
+        el('moodNote').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); save(); } });
+      }
+
+      /* ── first paint: cache, then identity from ?who= or last visit ── */
+      try {
+        const cached = JSON.parse(localStorage.getItem('lc.mood.cache') || '[]');
+        if (Array.isArray(cached) && cached.length) render(cached);
+      } catch (e) { /* ignore */ }
+
+      const param = new URLSearchParams(location.search).get('who');
+      const stored = (() => { try { return localStorage.getItem('lc.mood.who'); } catch (e) { return null; } })();
+      if (param === 'him' || param === 'her') setWho(param, false);
+      else if (stored === 'him' || stored === 'her') setWho(stored, false);
+      else syncEditButtons();
+
+      sync();
+      /* every page keeps its own screen now, so ask the pager which one is up */
+      const moodsPage = section.closest('.page');
+      const onMoodsPage = () => !moodsPage || moodsPage.classList.contains('active');
+      document.addEventListener('lc:page', () => { if (onMoodsPage()) sync(); });
+      /* nothing to poll while she is reading the top of the page */
+      setInterval(() => { if (!document.hidden && onMoodsPage()) sync(); }, 5000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+
+      /* the veil and the pings share this room and this identity */
+      window.__lc = {
+        rpc, room: ROOM, who: WHO,
+        me: () => me,
+        refresh: () => {
+          let w = null;
+          try { w = localStorage.getItem('lc.mood.who'); } catch (e) { /* private mode */ }
+          if ((w === 'him' || w === 'her') && w !== me) setWho(w, false);
+          else syncEditButtons();
+        }
+      };
+    })();
+  /* ── First-open veil ────────────────────────────────────────────
+     The first thing she sees on a new phone is her name and a heart,
+     not a number. One screen, tap anywhere to go in. */
+  (function welcome() {
+    const veil = document.getElementById('veil');
+    if (!veil) return;
+    const KEY = 'lc.welcomed';
+    const root = document.documentElement;
+    const askEl = veil.querySelector('[data-veil-ask]');
+    const whoBtns = veil.querySelectorAll('[data-veil-btn="him"], [data-veil-btn="her"]');
+    const openBtn = veil.querySelector('[data-veil-btn="open"]');
+    let closed = false;
+
+    let seen = false, who = null;
+    try {
+      seen = localStorage.getItem(KEY) === '1';
+      who = localStorage.getItem('lc.mood.who');
+    } catch (e) { /* private mode */ }
+    const known = who === 'him' || who === 'her';
+
+    function close() {
+      if (closed) return;
+      closed = true;
+      veil.classList.add('opening');
+      root.classList.remove('locked');
+      try { localStorage.setItem(KEY, '1'); } catch (e) { /* private mode */ }
+      setTimeout(() => { veil.hidden = true; }, 950);
+      if (window.__lc && window.__lc.refresh) window.__lc.refresh();
+    }
+
+    if (seen && known) { veil.hidden = true; return; }
+
+    root.classList.add('locked');
+    if (known) {
+      if (askEl) askEl.hidden = true;
+      whoBtns.forEach(b => { b.hidden = true; });
+      if (openBtn) openBtn.textContent = 'come in';
+    }
+
+    veil.querySelectorAll('[data-veil-btn]').forEach(b => {
+      b.addEventListener('click', () => {
+        const v = b.dataset.veilBtn;
+        if (v === 'him' || v === 'her') {
+          try { localStorage.setItem('lc.mood.who', v); } catch (e) { /* private mode */ }
+        }
+        close();
+      });
+    });
+    veil.addEventListener('click', e => { if (e.target === veil) close(); });
+    document.addEventListener('keydown', e => {
+      if (closed) return;
+      if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') { e.preventDefault(); close(); }
+    });
+  })();
+  /* ══════════ Thinking of you: one tap, a heart on the other phone ══════════
+     No text to write, nothing to open. The pings live in the same little room
+     as the moods, so the two of us always see the same last 24 hours. */
+  (function pings() {
+    const dock = document.getElementById('pingDock');
+    const btn = document.getElementById('pingBtn');
+    const sub = document.getElementById('pingSub');
+    const badge = document.getElementById('pingCount');
+    if (!dock || !btn || !sub || !badge) return;
+    const api = window.__lc;
+    if (!api || typeof api.rpc !== 'function') return;   /* no backend, no pings */
+
+    const SEEN = 'lc.pings.seen';
+    const CACHE = 'lc.pings.cache';
+    let rows = [];
+    let seenAt = '';
+    let knownIds = [];
+    let busy = false;
+    let visible = true;
+
+    try { seenAt = localStorage.getItem(SEEN) || ''; } catch (e) { /* private mode */ }
+
+    const mine = () => {
+      try {
+        const w = localStorage.getItem('lc.mood.who');
+        return (w === 'him' || w === 'her') ? w : null;
+      } catch (e) { return null; }
+    };
+    const nameOf = w => (api.who && api.who[w]) || (w === 'her' ? 'Sheamir' : 'Geahid');
+    const stamp = iso => { const t = Date.parse(iso); return Number.isFinite(t) ? t : 0; };
+
+    function ago(iso) {
+      const t = stamp(iso);
+      if (!t) return '';
+      const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+      if (m < 1) return 'just now';
+      if (m < 60) return m + ' min ago';
+      const h = Math.round(m / 60);
+      if (h < 24) return (h === 1 ? 'an hour' : h + ' hours') + ' ago';
+      return Math.round(h / 24) + ' days ago';
+    }
+
+    function unreadList() {
+      const me = mine();
+      if (!me) return [];
+      const others = rows.filter(r => r && r.from_who !== me);
+      if (!seenAt) return others;
+      const cut = stamp(seenAt);
+      return others.filter(r => stamp(r.created_at) > cut);
+    }
+
+    function render() {
+      const me = mine();
+      const unread = unreadList();
+      const fromThem = unread.length ? unread[0].from_who : null;
+
+      badge.textContent = String(unread.length);
+      badge.hidden = unread.length === 0;
+
+      if (!me) {
+        sub.textContent = 'pick your name above, then tap the heart';
+      } else if (unread.length === 1) {
+        sub.textContent = nameOf(fromThem) + ' is thinking of you · ' + ago(unread[0].created_at);
+      } else if (unread.length > 1) {
+        sub.textContent = unread.length + ' hearts from ' + nameOf(fromThem) + ' · tap to read';
+      } else {
+        const last = rows.filter(r => r.from_who === me)[0];
+        if (last) sub.textContent = 'you sent one ' + ago(last.created_at) + ' — they know';
+        else sub.textContent = 'one tap, a heart on ' + nameOf(me === 'her' ? 'him' : 'her') + "'s phone";
+      }
+
+      dock.classList.toggle('has-unread', unread.length > 0);
+      btn.setAttribute('aria-label', me
+        ? 'Send a heart to ' + nameOf(me === 'her' ? 'him' : 'her')
+        : 'Send a heart');
+      document.querySelectorAll('.mood-card').forEach(card => {
+        card.classList.toggle('pinged', unread.some(r => r.from_who === card.dataset.card));
+      });
+      const navMoods = document.querySelector('.nav-btn[data-go="moods"]');
+      if (navMoods) navMoods.classList.toggle('has-heart', unread.length > 0);
+      if (typeof window.__lcTitle === 'function') {
+        window.__lcTitle(unread.length ? unread.length + (unread.length === 1 ? ' new heart' : ' new hearts') : '');
+      }
+    }
+
+    function markSeen() {
+      if (!unreadList().length) return;
+      const newest = rows.reduce((best, r) => (stamp(r.created_at) > stamp(best) ? r.created_at : best), '');
+      if (!newest) return;
+      seenAt = newest;
+      try { localStorage.setItem(SEEN, seenAt); } catch (e) { /* private mode */ }
+      render();
+    }
+
+    function puff() {
+      if (reduceMotion) return;
+      const dot = document.createElement('span');
+      dot.className = 'ping-heart fly';
+      dot.style.setProperty('--dx', (Math.random() * 44 - 22).toFixed(0) + 'px');
+      btn.appendChild(dot);
+      setTimeout(() => { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 1200);
+    }
+
+    function nudge() {
+      dock.classList.remove('incoming');
+      void dock.offsetWidth;          /* restart the animation */
+      dock.classList.add('incoming');
+      setTimeout(() => dock.classList.remove('incoming'), 2600);
+      try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* not allowed */ }
+    }
+
+    async function load(first) {
+      let list;
+      try {
+        const data = await api.rpc('lc_latest_pings', { p_room: api.room });
+        list = Array.isArray(data) ? data : [];
+      } catch (e) {
+        return;                       /* offline: keep the last known hearts */
+      }
+      rows = list;
+      try { localStorage.setItem(CACHE, JSON.stringify(list.slice(0, 12))); } catch (e) { /* private mode */ }
+
+      const me = mine();
+      const fresh = first ? [] : list.filter(r => r && r.from_who !== me && knownIds.indexOf(r.id) === -1);
+      knownIds = list.map(r => r.id);
+      render();
+      if (fresh.length && !document.hidden) nudge();
+    }
+
+    async function send() {
+      const me = mine();
+      if (!me) {
+        dock.classList.add('attn');
+        setTimeout(() => dock.classList.remove('attn'), 1200);
+        sub.textContent = 'pick your name up there first';
+        const picker = document.getElementById('whoSwitch');
+        if (picker && picker.scrollIntoView) picker.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        return;
+      }
+      if (busy) return;
+      busy = true;
+      btn.classList.add('busy');
+      puff();
+      try {
+        await api.rpc('lc_send_ping', { p_room: api.room, p_from: me });
+        btn.classList.add('sent');
+        setTimeout(() => btn.classList.remove('sent'), 700);
+        await load(false);
+      } catch (e) {
+        sub.textContent = 'it did not send — tap again';
+      } finally {
+        busy = false;
+        btn.classList.remove('busy');
+      }
+    }
+
+    btn.addEventListener('click', () => { markSeen(); send(); });
+    dock.addEventListener('click', ev => { if (!ev.target.closest('#pingBtn')) markSeen(); });
+    document.querySelectorAll('.who-btn').forEach(b => b.addEventListener('click', () => setTimeout(render, 0)));
+
+    /* paint from the last visit first, then ask the room */
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE) || '[]');
+      if (Array.isArray(cached) && cached.length) {
+        rows = cached;
+        knownIds = cached.map(r => r.id);
+        render();
+      }
+    } catch (e) { /* ignore */ }
+
+    load(true);
+    const dockPage = dock.closest('.page');
+    const onDockPage = () => !dockPage || dockPage.classList.contains('active');
+    visible = onDockPage();
+    document.addEventListener('lc:page', () => {
+      const now = onDockPage();
+      if (now && !visible) load(false);
+      visible = now;
+    });
+    /* a heart is worth a lighter poll than a mood */
+    setInterval(() => { if (!document.hidden && visible) load(false); }, 20000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(false); });
+  })();
+  /* ══════════ Pages: one screen at a time, with a button for each ══════════
+     No scrolling to find things. Buttons, arrow keys and a sideways swipe all
+     do the same thing, and the hash keeps a page you can send her. */
+  (function pager() {
+    const root = document.getElementById('pager');
+    if (!root) return;
+    const pages = [...root.querySelectorAll('.page')];
+    if (!pages.length) return;
+    const navBtns = [...document.querySelectorAll('.nav-btn[data-go]')];
+    const fill = document.getElementById('progressFill');
+    const idOf = p => p.id;
+    let index = -1;
+
+    function show(next, opts) {
+      const clamped = Math.max(0, Math.min(pages.length - 1, next));
+      if (clamped === index && !(opts && opts.force)) return;
+      const page = pages[clamped];
+      index = clamped;
+
+      pages.forEach((p, i) => {
+        p.classList.toggle('active', i === index);
+        p.classList.toggle('before', i < index);
+        p.setAttribute('aria-hidden', i === index ? 'false' : 'true');
+        if (i === index) p.removeAttribute('inert');
+        else p.setAttribute('inert', '');
+      });
+      page.scrollTop = 0;
+
+      const sheet = page.querySelector('.reveal');
+      if (sheet && !reduceMotion) {
+        sheet.classList.remove('in');
+        requestAnimationFrame(() => sheet.classList.add('in'));
+      } else if (sheet) {
+        sheet.classList.add('in');
+      }
+
+      navBtns.forEach(b => {
+        const on = b.dataset.go === idOf(page);
+        b.classList.toggle('on', on);
+        if (on) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      if (fill) fill.style.transform = 'scaleX(' + ((index + 1) / pages.length).toFixed(4) + ')';
+
+      try {
+        const hash = index === 0 ? '' : '#' + idOf(page);
+        if (hash !== location.hash) history.replaceState(null, '', location.pathname + location.search + hash);
+      } catch (e) { /* file:// */ }
+
+      document.dispatchEvent(new CustomEvent('lc:page', { detail: { index, id: idOf(page) } }));
+    }
+
+    window.__lcShow = show;
+    window.__lcPage = () => (pages[index] ? idOf(pages[index]) : null);
+    window.__lcPages = () => pages.map(idOf);
+
+    function go(id) {
+      const i = pages.findIndex(p => p.id === id);
+      if (i >= 0) show(i);
+    }
+
+    document.querySelectorAll('[data-go], [data-step]').forEach(el => {
+      el.addEventListener('click', ev => {
+        if (el.dataset.go) {
+          ev.preventDefault();
+          go(el.dataset.go);
+        } else {
+          show(index + (Number(el.dataset.step) || 0));
+        }
+      });
+    });
+
+    document.addEventListener('keydown', ev => {
+      const tag = (ev.target && ev.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); show(index + 1); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); show(index - 1); }
+      else if (ev.key === 'Home') { ev.preventDefault(); show(0); }
+      else if (ev.key === 'End') { ev.preventDefault(); show(pages.length - 1); }
+    });
+
+    /* a sideways swipe, the way a phone expects */
+    let sx = null, sy = null, st = 0;
+    root.addEventListener('touchstart', ev => {
+      if (ev.touches.length !== 1) { sx = null; return; }
+      sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; st = Date.now();
+    }, { passive: true });
+    root.addEventListener('touchend', ev => {
+      if (sx === null) return;
+      const t = ev.changedTouches[0];
+      const dx = t.clientX - sx, dy = t.clientY - sy;
+      sx = null;
+      if (Date.now() - st > 900) return;
+      if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.5) show(index + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    window.addEventListener('hashchange', () => {
+      const id = location.hash.replace('#', '');
+      if (id) go(id);
+      else show(0);
+    });
+
+    const start = location.hash.replace('#', '');
+    const startIndex = pages.findIndex(p => p.id === start);
+    show(startIndex > 0 ? startIndex : 0, { force: true });
+  })();
+
+    /* ══════════ Motion: cheap, GPU-only, and it sleeps when unseen ══════════ */
+    (function motion() {
+      const root = document.documentElement;
+      const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+      /* a background tab costs nothing */
+      const setHidden = () => root.classList.toggle('is-hidden', document.hidden);
+      document.addEventListener('visibilitychange', setHidden);
+      setHidden();
+
+      /* chapters that are far off screen stop animating */
+      if ('IntersectionObserver' in window) {
+        const sleep = new IntersectionObserver(entries => {
+          entries.forEach(entry => entry.target.classList.toggle('offscreen', !entry.isIntersecting));
+        }, { rootMargin: '30% 0px' });
+        document.querySelectorAll('.section, .footer').forEach(node => sleep.observe(node));
+      }
+
+      /* page progress and the heart's parallax belong to the pager now */
+      if (!fine || reduceMotion) return;
+
+      /* a warm spotlight that follows the cursor */
+      const spot = document.getElementById('spotlight');
+      if (spot) {
+        let sx = window.innerWidth * 0.5, sy = window.innerHeight * 0.3, pending = false;
+        window.addEventListener('pointermove', ev => {
+          sx = ev.clientX; sy = ev.clientY;
+          if (pending) return;
+          pending = true;
+          requestAnimationFrame(() => {
+            spot.style.transform = 'translate3d(' + sx + 'px,' + sy + 'px,0)';
+            spot.style.opacity = '1';
+            pending = false;
+          });
+        }, { passive: true });
+        document.addEventListener('pointerleave', () => { spot.style.opacity = '0'; });
+      }
+
+      /* cards lean towards the pointer */
+      document.querySelectorAll('.mood-card, .stat').forEach(card => {
+        card.addEventListener('pointermove', ev => {
+          const r = card.getBoundingClientRect();
+          const x = (ev.clientX - r.left) / r.width - 0.5;
+          const y = (ev.clientY - r.top) / r.height - 0.5;
+          card.style.transform =
+            'perspective(640px) rotateY(' + (x * 7).toFixed(2) + 'deg) rotateX(' +
+            (-y * 7).toFixed(2) + 'deg) translateY(-2px)';
+        }, { passive: true });
+        card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+      });
+    })();
+  </script>
+</body>
+</html>

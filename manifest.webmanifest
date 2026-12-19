@@ -1,15 +1,25 @@
 {
-  "name": "For Sheamir",
-  "short_name": "Sheamir",
-  "description": "Every day, hour, minute and second since May 10, 2025.",
+  "name": "LoveHub",
+  "short_name": "LoveHub",
+  "description": "Our little place: the days together, the moments, the notes.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#060003",
-  "theme_color": "#060003",
+  "background_color": "#0d0510",
+  "theme_color": "#100710",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
