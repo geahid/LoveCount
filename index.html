@@ -134,6 +134,55 @@
     .icon-btn.has-unread .badge { background: #fff; color: var(--pink); border-color: var(--pink); }
 
     /* ── scroll area ── */
+    .live-ask {
+      flex: 0 0 auto; margin: 8px 18px 2px;
+      padding: 11px 13px; border-radius: 16px;
+      background: linear-gradient(135deg, #ffe1ec, #fff0f6);
+      border: 1px solid #ffc2d8;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      box-shadow: 0 10px 22px -18px rgba(216, 27, 96, .5);
+    }
+    .live-ask[hidden] { display: none; }
+    .live-ask-copy { flex: 1 1 130px; font-size: 12px; line-height: 1.45; color: var(--ink); }
+    .live-ask-copy b { color: var(--pink-deep); }
+    .live-ask-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+    .live-ask-actions .btn { padding: 6px 12px; font-size: 11.5px; }
+
+    .live-stage {
+      position: relative; border-radius: 16px; overflow: hidden;
+      background: #1b0d14; aspect-ratio: 3 / 4; margin-bottom: 10px;
+    }
+    .live-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+    .live-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .live-dot {
+      position: absolute; top: 10px; left: 10px; z-index: 2;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 999px;
+      background: #e0164b; color: #fff; font-size: 9.5px; font-weight: 700;
+      letter-spacing: 1.4px; text-transform: uppercase;
+      box-shadow: 0 6px 16px -8px rgba(224, 22, 75, .9);
+    }
+    .live-dot::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%;
+      background: #fff; animation: livePulse 1.4s ease-in-out infinite;
+    }
+    @keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+    .live-timer {
+      position: absolute; bottom: 10px; left: 10px; z-index: 2;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(0, 0, 0, .45); color: #fff;
+      font-size: 11px; font-variant-numeric: tabular-nums;
+    }
+    .live-who { margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; }
+    .live-view { position: relative; border-radius: 14px; overflow: hidden; background: #1b0d14; margin-top: 4px; }
+    .live-view[hidden] { display: none; }
+    .live-view img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+    .live-when {
+      position: absolute; bottom: 8px; left: 8px;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(0, 0, 0, .45); color: #fff; font-size: 10.5px;
+    }
+
     .views {
       flex: 1 1 auto; min-height: 0;
       overflow-y: auto; overscroll-behavior: contain;
@@ -1009,6 +1058,14 @@
       </div>
     </header>
 
+    <div class="live-ask" id="liveAsk" hidden role="alertdialog" aria-label="A request to go live">
+      <span class="live-ask-copy"><b id="liveAskFrom">Geahid</b> wants to see you right now.</span>
+      <span class="live-ask-actions">
+        <button class="btn small" type="button" id="liveAccept">Open camera</button>
+        <button class="btn ghost small" type="button" id="liveDecline">Not now</button>
+      </span>
+    </div>
+
     <div class="views" id="views">
 
       <!-- ═══ home ═══ -->
@@ -1371,6 +1428,17 @@
         </div>
 
         <div class="set-card">
+          <button class="set-row" type="button" id="goLiveBtn">
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.6h3l1.6-2.2h6.8L17 7.6h3v11H4z"/><circle cx="12" cy="12.8" r="3.4"/></svg></span>
+            <span class="grow">
+              <span class="set-label" id="goLiveLabel">Go live for her</span>
+              <span class="set-hint">she sees you only while that screen is open — one tap to stop.</span>
+            </span>
+            <span class="set-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
+          </button>
+        </div>
+
+        <div class="set-card">
           <button class="set-row" type="button" data-partner>
             <span class="set-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg></span>
             <span class="grow">
@@ -1457,6 +1525,19 @@
             <span class="card-title" id="partnerWhereTitle">Where she is</span>
           </div>
           <p class="empty-line" id="partnerWhere">she has not shared her spot yet.</p>
+        </article>
+
+        <article class="card" style="margin-top:14px">
+          <div class="card-head">
+            <span class="card-title">Live with her</span>
+            <button class="card-link" type="button" id="liveAskBtn">Ask to see her</button>
+          </div>
+          <div class="live-view" id="liveView" hidden>
+            <img id="liveFrame" alt="her live camera"/>
+            <span class="live-dot">live</span>
+            <span class="live-when" id="liveWhen"></span>
+          </div>
+          <p class="empty-line" id="liveHint">nothing opens by itself — when she opens her camera for you, you see her here.</p>
         </article>
       </section>
 
@@ -1662,6 +1743,22 @@
         <div class="sheet-foot">
           <button class="btn ghost" type="button" data-close-sheet>Cancel</button>
           <button class="btn" type="submit" id="noteSave">Leave it</button>
+        </div>
+      </form>
+
+      <form id="liveForm" hidden>
+        <div class="sheet-body">
+          <div class="live-stage">
+            <video id="liveVideo" playsinline muted autoplay hidden></video>
+            <canvas id="liveCanvas" width="480" height="640" aria-hidden="true"></canvas>
+            <span class="live-dot">live</span>
+            <span class="live-timer" id="liveTimer">0:00</span>
+          </div>
+          <p class="live-who" id="liveWho">Gehaid can see you while this screen is open.</p>
+          <p class="sheet-status" id="liveStatus" role="status"></p>
+        </div>
+        <div class="sheet-foot">
+          <button class="btn ghost" type="button" id="liveStop">Stop sharing</button>
         </div>
       </form>
 
@@ -2265,7 +2362,7 @@
     const noteForm = $('noteForm');
     const snapForm = $('snapForm');
     const moodForm = $('moodForm');
-    const SHEET_TITLES = { memory: 'A new moment', note: 'A note for you', snap: 'A quick snap', mood: 'How are you feeling?', plan: 'What are we planning?', hearts: 'The hearts we sent' };
+    const SHEET_TITLES = { memory: 'A new moment', note: 'A note for you', snap: 'A quick snap', mood: 'How are you feeling?', plan: 'What are we planning?', hearts: 'The hearts we sent', live: 'You are live' };
 
     function openSheet(mode) {
       const wantsPhoto = mode === 'photo';
@@ -2276,6 +2373,7 @@
       moodForm.hidden = mode !== 'mood';
       if ($('planForm')) $('planForm').hidden = mode !== 'plan';
       if ($('heartsForm')) $('heartsForm').hidden = mode !== 'hearts';
+      if ($('liveForm')) $('liveForm').hidden = mode !== 'live';
       if ($('planStatus')) { $('planStatus').textContent = ''; $('planStatus').className = 'sheet-status'; }
       if ($('sheetTitle')) $('sheetTitle').textContent = SHEET_TITLES[mode] || 'A new moment';
       if ($('snapStatus')) { $('snapStatus').textContent = ''; $('snapStatus').className = 'sheet-status'; }
@@ -2292,6 +2390,7 @@
       if (mode === 'note') setTimeout(() => { try { $('nBody').focus(); } catch (e) {} }, 60);
       if (mode === 'snap') { resetSnap(); startCamera(); }
       if (mode === 'hearts') { renderHearts(); markPingsSeen(); }
+      if (mode === 'live') { beginLive(); }
       if (mode === 'mood') {
         const mine = (state.moods || []).find(m => m && m.who === state.who);
         moodPick = mine ? mine.label : null;
@@ -2304,6 +2403,7 @@
     }
     function closeSheet() {
       stopCamera();
+      if (state.liveOn) endLive(true);
       sheetWrap.classList.remove('open');
       sheetWrap.setAttribute('aria-hidden', 'true');
       memoryForm.reset && memoryForm.reset();
@@ -2580,7 +2680,7 @@
       if (name === 'moments' || name === 'notes' || name === 'home' || name === 'gallery') loadAll(true);
       if (name === 'activities') { renderPlans(); renderNextPlan(); loadPlans(); }
       if (name === 'profile' || name === 'settings') renderProfile();
-      if (name === 'partner') renderPartner();
+      if (name === 'partner') { renderPartner(); loadLive(); }
     }
 
     document.querySelectorAll('[data-view]').forEach(el => {
@@ -3103,6 +3203,195 @@
         if ($('snapSend')) $('snapSend').disabled = false;
         stopCamera();
       }, 'image/jpeg', 0.88);
+    }
+
+    /* ══════════════════ live, the honest way ══════════════════
+       Nothing here opens a camera on its own. Someone asks, the other sees the
+       ask in plain sight, and the camera only runs while the live screen is
+       open in front of them — with a live badge, a timer, and Stop. */
+    let liveStream = null;
+    let liveRaf = 0;
+    let liveTick = null;
+    let livePush = null;
+    let liveStartedAt = 0;
+
+    function clockWords(ms) {
+      const total = Math.max(0, Math.floor(ms / 1000));
+      const m = Math.floor(total / 60), s = total % 60;
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function liveIsOn(row) {
+      return !!(row && row.started_at && row.frame_at &&
+        (Date.now() - (Date.parse(row.frame_at) || 0)) < 90 * 1000);
+    }
+
+    async function uploadLiveFrame(blob, who) {
+      const path = ROOM + '/live-' + who + '.jpg';
+      const key = KEYS[keyIdx];
+      const res = await fetch(SB_URL + '/storage/v1/object/' + PHOTO_BUCKET + '/' + path, {
+        method: 'POST',
+        headers: {
+          apikey: key, Authorization: 'Bearer ' + key,
+          'Content-Type': 'image/jpeg', 'x-upsert': 'true'
+        },
+        body: blob
+      });
+      if (!res.ok) throw new Error('live ' + res.status);
+      return SB_URL + '/storage/v1/object/public/' + PHOTO_BUCKET + '/' + path;
+    }
+
+    function paintLiveFrame() {
+      const video = $('liveVideo');
+      const canvas = $('liveCanvas');
+      const stage = canvas && canvas.parentElement;
+      if (!video || !canvas) return;
+      const vw = video.videoWidth, vh = video.videoHeight;
+      if (!vw || !vh) { liveRaf = requestAnimationFrame(paintLiveFrame); return; }
+      const boxW = (stage && stage.clientWidth) || 3;
+      const boxH = (stage && stage.clientHeight) || 4;
+      const aspect = (boxW / boxH) || 3 / 4;
+      let sw = vw, sh = Math.round(vw / aspect);
+      if (sh > vh) { sh = vh; sw = Math.round(vh * aspect); }
+      const sx = Math.round((vw - sw) / 2), sy = Math.round((vh - sh) / 2);
+      const outW = 480, outH = Math.max(1, Math.round(outW / aspect));
+      if (canvas.width !== outW || canvas.height !== outH) { canvas.width = outW; canvas.height = outH; }
+      const ctx = canvas.getContext('2d');
+      if (ctx) { try { ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outW, outH); } catch (e) { /* not ready */ } }
+      liveRaf = requestAnimationFrame(paintLiveFrame);
+    }
+
+    function stopLiveLoop() {
+      if (liveRaf) { try { cancelAnimationFrame(liveRaf); } catch (e) {} liveRaf = 0; }
+      if (liveTick) { clearInterval(liveTick); liveTick = null; }
+      if (livePush) { clearInterval(livePush); livePush = null; }
+    }
+
+    async function pushLiveFrame() {
+      const canvas = $('liveCanvas');
+      if (!state.liveOn || !canvas || !canvas.toBlob) return;
+      canvas.toBlob(async blob => {
+        if (!blob || !state.liveOn) return;
+        try {
+          const url = await uploadLiveFrame(blob, state.who);
+          await rpc('lc_push_live_frame', { p_room: ROOM, p_who: state.who, p_frame: url });
+        } catch (e) { /* the next frame tries again */ }
+      }, 'image/jpeg', 0.6);
+    }
+
+    async function beginLive() {
+      if (!state.who) { openGate(); return; }
+      const me = state.who;
+      const other = me === 'her' ? 'him' : 'her';
+      if ($('liveTimer')) $('liveTimer').textContent = '0:00';
+      if ($('liveStatus')) { $('liveStatus').textContent = ''; $('liveStatus').className = 'sheet-status'; }
+      if ($('liveWho')) $('liveWho').textContent = NAME(other) + ' can see you while this screen is open — closing it stops the camera.';
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if ($('liveStatus')) $('liveStatus').textContent = 'this phone cannot open a camera from here.';
+        return;
+      }
+      try {
+        liveStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        const video = $('liveVideo');
+        if (video) { video.srcObject = liveStream; video.hidden = false; }
+        try { await video.play(); } catch (e) { /* the first tap can start it */ }
+        state.liveOn = true;
+        liveStartedAt = Date.now();
+        stopLiveLoop();
+        liveRaf = requestAnimationFrame(paintLiveFrame);
+        liveTick = setInterval(() => {
+          if ($('liveTimer')) $('liveTimer').textContent = clockWords(Date.now() - liveStartedAt);
+        }, 1000);
+        await rpc('lc_start_live', { p_room: ROOM, p_who: me, p_frame: null });
+        try { await rpc('lc_clear_live_ask', { p_room: ROOM, p_who: me }); } catch (e) { /* already clear */ }
+        loadLive();
+        livePush = setInterval(pushLiveFrame, 3000);
+        pushLiveFrame();
+      } catch (e) {
+        state.liveOn = false;
+        stopLiveLoop();
+        if ($('liveStatus')) $('liveStatus').textContent = 'the camera stayed shut — allow it for this site, then try again.';
+      }
+    }
+
+    async function endLive(silent) {
+      const wasOn = state.liveOn || !!liveStream;
+      state.liveOn = false;
+      stopLiveLoop();
+      try { if (liveStream) liveStream.getTracks().forEach(t => t.stop()); } catch (e) { /* already gone */ }
+      liveStream = null;
+      const video = $('liveVideo');
+      if (video) { try { video.srcObject = null; } catch (e) {} video.hidden = true; }
+      if (state.who) {
+        try { await rpc('lc_stop_live', { p_room: ROOM, p_who: state.who }); } catch (e) { /* the row can stay stale */ }
+      }
+      if (!silent && wasOn) toast('camera off');
+      loadLive();
+    }
+
+    async function loadLive() {
+      try {
+        const rows = await rpc('lc_get_live', { p_room: ROOM });
+        state.live = asList(rows);
+        renderLive();
+      } catch (e) { /* keep what we had */ }
+    }
+
+    function renderLive() {
+      const rows = Array.isArray(state.live) ? state.live : [];
+      const me = state.who === 'her' ? 'her' : 'him';
+      const other = me === 'her' ? 'him' : 'her';
+      const myRow = rows.find(r => r && r.who === me);
+      const theirRow = rows.find(r => r && r.who === other);
+      const askAt = myRow && myRow.ask_from === other ? (Date.parse(myRow.asked_at || '') || 0) : 0;
+      const asking = askAt && (Date.now() - askAt) < 5 * 60 * 1000 && !state.liveOn;
+
+      if ($('liveAsk')) {
+        $('liveAsk').hidden = !asking;
+        if (asking && $('liveAskFrom')) $('liveAskFrom').textContent = NAME(other);
+      }
+
+      const theirAskAt = theirRow && theirRow.ask_from === me ? (Date.parse(theirRow.asked_at || '') || 0) : 0;
+      const waiting = theirAskAt && (Date.now() - theirAskAt) < 5 * 60 * 1000;
+      const she = other === 'her' ? 'she' : 'he';
+      const her = other === 'her' ? 'her' : 'him';
+
+      if ($('liveView')) {
+        const on = liveIsOn(theirRow);
+        $('liveView').hidden = !on;
+        if (on) {
+          const src = theirRow.frame + '?v=' + (Date.parse(theirRow.frame_at) || Date.now());
+          if ($('liveFrame') && $('liveFrame').getAttribute('src') !== src) $('liveFrame').setAttribute('src', src);
+          if ($('liveWhen')) $('liveWhen').textContent = 'updated ' + agoWords(Date.parse(theirRow.frame_at) || Date.now());
+        }
+        if ($('liveHint')) {
+          $('liveHint').hidden = !!on;
+          $('liveHint').textContent = waiting
+            ? NAME(other) + ' has your ask — the camera opens when ' + she + ' taps Open camera.'
+            : 'nothing opens by itself — when ' + she + ' opens the camera for you, you see ' + her + ' here.';
+        }
+        if ($('liveAskBtn')) {
+          $('liveAskBtn').disabled = !!on;
+          $('liveAskBtn').textContent = on ? 'She is live' : (waiting ? 'Asked — waiting' : 'Ask to see ' + her);
+        }
+      }
+    }
+
+    async function askLive() {
+      if (!state.who) { openGate(); return; }
+      const other = state.who === 'her' ? 'him' : 'her';
+      try {
+        await rpc('lc_ask_live', { p_room: ROOM, p_who: state.who });
+        pushToPartner('live', '', { url: './' });
+        toast('asked — it opens when ' + NAME(other) + ' taps Open camera');
+        loadLive();
+      } catch (e) { toast('could not ask just now'); }
+    }
+
+    function clearLiveAsk() {
+      if (!state.who) return;
+      if ($('liveAsk')) $('liveAsk').hidden = true;
+      rpc('lc_clear_live_ask', { p_room: ROOM, p_who: state.who }).catch(() => {});
     }
 
     $('snapShoot') && $('snapShoot').addEventListener('click', shootSnap);
@@ -3986,6 +4275,17 @@
     $('theirMoodChip') && $('theirMoodChip').addEventListener('click', () => showView('partner'));
     document.querySelectorAll('[data-partner]').forEach(el => el.addEventListener('click', () => showView('partner')));
     $('partnerPing') && $('partnerPing').addEventListener('click', () => sendHeart());
+    $('liveAskBtn') && $('liveAskBtn').addEventListener('click', askLive);
+    $('goLiveBtn') && $('goLiveBtn').addEventListener('click', () => openSheet('live'));
+    $('liveAccept') && $('liveAccept').addEventListener('click', () => openSheet('live'));
+    $('liveDecline') && $('liveDecline').addEventListener('click', clearLiveAsk);
+    $('liveStop') && $('liveStop').addEventListener('click', async () => {
+      await endLive(false);
+      closeSheet();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.liveOn) endLive(true);
+    });
     $('profilePing') && $('profilePing').addEventListener('click', () => sendHeart());
     $('facePick') && $('facePick').addEventListener('click', () => {
       if (!state.who) { openGate(); return; }
@@ -4154,6 +4454,7 @@
       safe('plans', loadPlans);
       safe('snaps', renderSnaps);
       safe('faces', paintFaces);
+      safe('live', loadLive);
       safe('views', () => {
         const startView = (location.hash || '').replace('#', '');
         showView(VIEWS.indexOf(startView) >= 0 ? startView : 'home', false);
@@ -4177,6 +4478,7 @@
       setInterval(() => { if (!document.hidden) safe('hearts', loadPings); }, 25000);
       setInterval(() => { if (!document.hidden) safe('moods', loadMoods); }, 30000);
       setInterval(() => { if (!document.hidden) safe('plans', loadPlans); }, 20000);
+      setInterval(() => { if (!document.hidden) safe('live', loadLive); }, 6000);
       /* if a spot was shared, keep it honest without anyone thinking about it */
       setInterval(() => { if (!document.hidden) safe('where', quietWhere); }, 10 * 60 * 1000);
 
@@ -4229,6 +4531,7 @@
       if ($('statNotes')) $('statNotes').textContent = num.format(state.notes.length);
       if ($('profileStart')) $('profileStart').textContent = 'since ' + startWords();
       if ($('profilePartnerLabel')) $('profilePartnerLabel').textContent = NAME(state.who === 'her' ? 'him' : 'her') + '’s profile';
+      if ($('goLiveLabel')) $('goLiveLabel').textContent = 'Go live for ' + NAME(state.who === 'her' ? 'him' : 'her');
       renderPartner();
     }
 
