@@ -4,7 +4,7 @@
    phone can land on the lock screen. Anything that is not ours (the room, the
    fonts) goes straight to the network and is never cached here. */
 
-const CACHE = 'lovehub-v4';
+const CACHE = 'lovehub-v6';
 const SHELL = [
   './',
   'index.html',
@@ -20,7 +20,7 @@ const SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(SHELL))
+      .then(cache => cache.addAll(SHELL).catch(() => {}))
       .then(() => self.skipWaiting())
   );
 });
@@ -40,10 +40,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;   /* Supabase, Google Fonts */
 
-  /* pages: fresh when there is a connection, the saved copy when there is not */
+  /* pages: always ask the network first — and never take an old copy out of
+     the browser's own cache, so a deploy shows up on the very next open */
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request.url, { cache: 'no-store' })
         .then(response => {
           const copy = response.clone();
           caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => {});

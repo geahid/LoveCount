@@ -594,13 +594,13 @@
     .gate.gone { opacity: 0; transform: scale(1.02); pointer-events: none; }
     .gate[hidden] { display: none; }
     .gate-inner { width: min(370px, 100%); text-align: center; }
-    .gate-logo { width: 92px; height: 92px; margin: 0 auto 6px; }
+    .gate-logo { width: 64px; height: 64px; margin: 0 auto 4px; }
     .gate-logo svg { width: 100%; height: 100%; }
-    .gate-title { font-family: 'Great Vibes', cursive; font-size: 44px; line-height: 1; color: var(--pink-deep); }
+    .gate-title { font-family: 'Great Vibes', cursive; font-size: 36px; line-height: 1; color: var(--pink-deep); }
     .gate-tag { margin-top: 3px; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
     .gate-card {
-      margin-top: 22px; background: #fff; border-radius: 26px;
-      padding: 20px 18px 18px; box-shadow: var(--shadow-2);
+      margin-top: 16px; background: #fff; border-radius: 22px;
+      padding: 16px 16px 14px; box-shadow: var(--shadow-2);
       text-align: left;
     }
     .gate-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
@@ -619,8 +619,8 @@
       color: #fff; font-size: 12px; font-weight: 600;
     }
     .gate-who button.on { border-color: var(--pink); background: #fff3f8; color: var(--pink-deep); }
-    .gate-go { width: 100%; margin-top: 16px; }
-    .gate-status { margin-top: 10px; min-height: 16px; font-size: 11.5px; color: var(--muted); text-align: center; }
+    .gate-go { width: 100%; margin-top: 4px; }
+    .gate-status { margin-top: 12px; min-height: 15px; font-size: 11.5px; color: var(--muted); text-align: center; }
     .gate-status.bad { color: #d02b5e; }
     .gate-note { margin-top: 14px; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.5; }
 
@@ -741,6 +741,19 @@
       color: var(--pink); padding: 0 2px;
     }
     .field-label .gate-show { text-transform: uppercase; }
+
+    .gate-build {
+      margin-top: 12px; text-align: center;
+      font-size: 9.5px; letter-spacing: 1.4px; text-transform: uppercase;
+      color: var(--muted-2);
+    }
+
+    .gate-reset {
+      display: block; width: 100%; margin-top: 8px;
+      font-size: 10px; color: var(--muted); text-align: center;
+      text-decoration: underline; text-underline-offset: 2px;
+    }
+    .gate-note { margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -1343,6 +1356,7 @@
       <p class="gate-tag">Together, Always</p>
 
       <div class="gate-card">
+        <form id="gateForm" autocomplete="off">
         <div class="gate-who" role="group" aria-label="Who is logging in">
           <button type="button" data-gate-who="him" aria-pressed="false"><b>G</b>Geahid</button>
           <button type="button" data-gate-who="her" aria-pressed="false"><b>S</b>Sheamir</button>
@@ -1359,10 +1373,13 @@
         <input class="input" id="gatePass" type="password" name="lovehub-code" autocomplete="off"
                inputmode="numeric" maxlength="12" placeholder="four digits"/>
 
-        <button class="btn gate-go" type="button" id="gateGo">Log In</button>
         <p class="gate-status" id="gateStatus" role="status"></p>
+        <button class="btn gate-go" type="submit" id="gateGo">Log In</button>
+        </form>
+        <p class="gate-build" id="gateBuild">LoveHub v5 · four digits</p>
+        <button class="gate-reset" type="button" id="gateReset">not opening? tap to clear the saved copy and reload</button>
       </div>
-      <p class="gate-note">Two accounts, one password. Tap your name, type it, and the four digits.</p>
+      <p class="gate-note">Tap your name, then the four digits. Both accounts use the same code.</p>
     </div>
   </div>
 
@@ -2098,12 +2115,10 @@
 
     /* ── the door: two of us, one password (our anniversary) ── */
     const SESSION_KEY = 'lc.session';
-    const PASSWORD_HASHES = {
-      '46fe79ec492c66f1ab948b92bc1cb27fac810b1776215a9ddd1f7b5b11912a6d': 1   /* 1005 */
-    };
-    /* the plain check is a fallback for browsers without crypto.subtle, and it
-       runs first anyway so a hashing quirk can never lock us out again */
-    const PASSWORD_PLAIN = ['1005'];
+    /* the door code: four digits, the same for both of us.
+       it is a lock on the door of a page, not a vault — the room key is in the
+       page anyway, so there is nothing to gain from dressing this up. */
+    const ACCESS = ['1005'];
 
     /* a name, typed any way: "Sheamir", "sheamir ", "GEahid", "Geahid S." */
     const cleanName = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -2122,19 +2137,10 @@
     };
     const saveSession = who => store.set(SESSION_KEY, JSON.stringify({ who, at: Date.now() }));
 
-    async function passwordOk(value) {
-      const digits = String(value || '').replace(/\D/g, '');
+    function passwordOk(value) {
+      const digits = String(value == null ? '' : value).replace(/[^0-9]/g, '');
       if (!digits) return false;
-      if (PASSWORD_PLAIN.indexOf(digits) >= 0) return true;
-
-      if (window.crypto && crypto.subtle && crypto.subtle.digest) {
-        try {
-          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('lovehub:' + digits));
-          const hash = Array.prototype.map.call(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-          if (PASSWORD_HASHES[hash]) return true;
-        } catch (e) { /* the plain check already said no */ }
-      }
-      return false;
+      return ACCESS.indexOf(digits) >= 0;
     }
 
     function gateStatus(text, bad) {
@@ -2173,61 +2179,87 @@
       if ($('gateUser')) $('gateUser').value = '';
     }
 
-    async function tryLogin() {
+    function tryLogin() {
       const now = Date.now();
       if (GATE.until > now) {
         gateStatus('too many tries — wait ' + Math.ceil((GATE.until - now) / 1000) + 's', true);
         return;
       }
-      const typed = $('gateUser') ? $('gateUser').value : '';
-      if (typed.trim()) {
-        const found = whoFromName(typed);
-        if (!found) { gateStatus('that name is not one of us — Geahid or Sheamir', true); return; }
-        GATE.who = found;
-        paintGateWho();
+
+      /* a typed name only helps; it can never overrule a card that was tapped */
+      const typed = $('gateUser') ? String($('gateUser').value || '').trim() : '';
+      const fromTyped = typed ? whoFromName(typed) : null;
+      if (fromTyped) GATE.who = fromTyped;
+      paintGateWho();
+
+      if (!GATE.who) {
+        gateStatus(typed ? 'we did not catch that name — tap Geahid or Sheamir' : 'tap your name first', true);
+        return;
       }
-      if (!GATE.who) { gateStatus('tap your name above, or type it', true); return; }
+
       const pass = $('gatePass') ? $('gatePass').value : '';
-      if (!pass) { gateStatus('the password is four digits', true); return; }
+      if (!String(pass == null ? '' : pass).replace(/[^0-9]/g, '')) {
+        gateStatus('the password is four digits', true);
+        return;
+      }
 
-      const btn = $('gateGo');
-      if (btn) btn.disabled = true;
-      const ok = await passwordOk(pass);
-      if (btn) btn.disabled = false;
-
-      if (!ok) {
+      if (!passwordOk(pass)) {
         GATE.tries += 1;
         if (GATE.tries >= 5) {
           GATE.until = Date.now() + 15000;
           GATE.tries = 0;
           gateStatus('five tries — wait 15 seconds', true);
         } else {
-          gateStatus('not that one — try again', true);
+          gateStatus('not that one — it is the four digits', true);
         }
         return;
       }
 
       GATE.tries = 0;
       saveSession(GATE.who);
-      setWho(GATE.who, false);
+      gateStatus('');
       closeGate();
-      toast('welcome back, ' + NAME(GATE.who));
-      loadAll(false);
-      loadPings();
-      loadPair();
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') subscribePush();
+      try {
+        setWho(GATE.who, false);
+        toast('welcome back, ' + NAME(GATE.who));
+        loadAll(false);
+        loadPings();
+        loadPair();
+        loadMoods();
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') subscribePush();
+      } catch (e) { /* the door is open either way */ }
     }
 
     document.querySelectorAll('[data-gate-who]').forEach(b => {
       b.addEventListener('click', () => {
         GATE.who = b.dataset.gateWho;
         paintGateWho();
-        gateStatus('');
+        gateStatus(NAME(GATE.who) + ' — now the four digits');
         if ($('gateUser')) $('gateUser').value = NAME(GATE.who);
-        if ($('gatePass')) $('gatePass').focus();
+        if ($('gatePass')) { try { $('gatePass').focus(); } catch (e) {} }
       });
     });
     if ($('gateGo')) $('gateGo').addEventListener('click', tryLogin);
+    if ($('gateForm')) $('gateForm').addEventListener('submit', ev => { ev.preventDefault(); tryLogin(); });
+
+    /* if the phone is holding an old copy of the page, this gets the new one */
+    if ($('gateReset')) $('gateReset').addEventListener('click', async () => {
+      gateStatus('clearing the saved copy…');
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => { try { return r.unregister(); } catch (e) { return null; } }));
+        }
+      } catch (e) { /* no service worker at all */ }
+      try {
+        if (window.caches && caches.keys) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => { try { return caches.delete(k); } catch (e) { return null; } }));
+        }
+      } catch (e) { /* nothing cached */ }
+      const url = location.origin + location.pathname + '?fresh=' + Date.now();
+      try { location.replace(url); } catch (e) { location.reload(); }
+    });
     if ($('gatePass')) $('gatePass').addEventListener('keydown', ev => {
       if (ev.key === 'Enter') { ev.preventDefault(); tryLogin(); }
     });
