@@ -543,31 +543,101 @@
     .sheet-close:hover { color: #fff; background: rgba(255, 255, 255, .12); }
     .sheet { position: relative; }
 
-    /* ── onboarding ── */
-    .welcome {
-      position: fixed; inset: 0; z-index: 100;
+    /* ── the gate ── */
+    .gate {
+      position: fixed; inset: 0; z-index: 120;
       display: flex; align-items: center; justify-content: center;
-      padding: 26px 20px;
+      padding: 24px 18px;
       background:
-        radial-gradient(80% 60% at 50% 24%, rgba(150, 20, 80, .5), transparent 70%),
+        radial-gradient(80% 60% at 50% 16%, rgba(150, 20, 80, .45), transparent 70%),
         linear-gradient(180deg, #17091a, #0b040d);
-      text-align: center;
-      transition: opacity .55s ease, transform .55s ease;
+      transition: opacity .5s ease, transform .5s ease;
+      overflow-y: auto;
     }
-    .welcome.gone { opacity: 0; transform: scale(1.03); pointer-events: none; }
-    .welcome[hidden] { display: none; }
-    .welcome-inner { max-width: 380px; width: 100%; }
-    .welcome-script { font-family: 'Great Vibes', cursive; font-size: 26px; color: rgba(255, 175, 205, .92); }
-    .welcome-name { font-size: clamp(38px, 11vw, 56px); font-weight: 700; letter-spacing: .5px; line-height: 1.05; margin-top: 2px; }
-    .welcome-heart {
-      display: block; width: 56px; height: 56px; margin: 22px auto 0;
+    .gate.gone { opacity: 0; transform: scale(1.02); pointer-events: none; }
+    .gate[hidden] { display: none; }
+    .gate-card {
+      width: min(382px, 100%); text-align: center;
+      padding: 26px 22px 22px; border-radius: 24px;
+      background: linear-gradient(165deg, rgba(50, 21, 48, .94), rgba(20, 9, 20, .97));
+      border: 1px solid var(--line-2);
+      box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .95);
+    }
+    .gate-mark {
+      display: block; width: 46px; height: 46px; margin: 0 auto 10px;
       background: linear-gradient(150deg, #ffb3c9, var(--pink-2));
       -webkit-mask: var(--heart) center / contain no-repeat;
       mask: var(--heart) center / contain no-repeat;
     }
-    .welcome-ask { margin-top: 22px; font-size: 12px; letter-spacing: 2.4px; text-transform: uppercase; color: var(--muted); }
-    .welcome-btns { display: flex; gap: 9px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
-    .welcome-btns .btn { min-width: 118px; justify-content: center; }
+    .gate-script { font-family: 'Great Vibes', cursive; font-size: 21px; color: rgba(255, 175, 205, .9); }
+    .gate-title { font-size: 30px; font-weight: 700; letter-spacing: .3px; }
+    .gate-sub { margin-top: 3px; font-size: 12px; color: var(--muted-2); }
+    .gate-who { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 18px 0 6px; }
+    .gate-who button {
+      display: grid; justify-items: center; gap: 6px;
+      padding: 12px 8px 10px; border-radius: 16px;
+      background: rgba(46, 21, 46, .7); border: 1px solid var(--line);
+      color: var(--muted); font-size: 12px;
+      transition: border-color .25s, background .25s, color .25s, transform .18s;
+    }
+    .gate-who button b {
+      display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(150deg, #ff9dc0, #d81b60); color: #fff;
+      font-size: 14px; font-weight: 600;
+    }
+    .gate-who button.on { border-color: rgba(255, 95, 162, .6); background: rgba(255, 95, 162, .14); color: #fff; }
+    .gate-who button:active { transform: scale(.97); }
+    .gate-form { text-align: left; margin-top: 12px; }
+    .gate-pass { text-align: center; letter-spacing: 3px; font-size: 16px; padding: 12px 14px; }
+    .gate-hint { margin-top: 6px; font-size: 11px; color: var(--muted-2); text-align: center; }
+    .gate-go { width: 100%; justify-content: center; margin-top: 14px; }
+    .gate-status { margin-top: 10px; min-height: 16px; font-size: 12px; color: var(--muted); text-align: center; }
+    .gate-status.bad { color: #ffa0b8; }
+
+    /* ── the distance ── */
+    .who-clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .clock {
+      padding: 12px 8px 10px; border-radius: 14px; text-align: center;
+      background: rgba(46, 21, 46, .6); border: 1px solid var(--line);
+    }
+    .clock.me { border-color: rgba(255, 120, 170, .32); background: rgba(255, 95, 162, .1); }
+    .clock-name { display: block; font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted-2); }
+    .clock-time { display: block; margin-top: 3px; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .clock-tz { display: block; margin-top: 2px; font-size: 10px; color: var(--muted-2); }
+    .distance-line {
+      margin-top: 10px; font-size: 12.5px; color: var(--muted);
+      display: flex; align-items: center; gap: 7px;
+    }
+    .distance-line b { color: #ffd6e6; font-weight: 500; }
+    .distance-line svg { width: 13px; height: 13px; color: var(--pink); flex: 0 0 auto; }
+    .distance-line[hidden] { display: none; }
+
+    /* ── pull down to refresh ── */
+    .refresh {
+      position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px);
+      transform: translate(-50%, -16px); z-index: 50;
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 14px; border-radius: 999px;
+      background: rgba(48, 20, 46, .97); border: 1px solid var(--line-2);
+      font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted);
+      opacity: 0; pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .refresh.on { opacity: 1; transform: translate(-50%, 0); }
+    .refresh-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      border: 1.5px solid rgba(255, 150, 195, .45); border-top-color: var(--pink);
+    }
+    .refresh.busy .refresh-dot { animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .select {
+      width: 100%; padding: 10px 12px; border-radius: 12px;
+      background: rgba(14, 5, 14, .7); color: #fff; border: 1px solid var(--line);
+      font-family: inherit; font-size: 13.5px; outline: none;
+    }
+    .select:focus { border-color: rgba(255, 95, 162, .6); }
+    .set-field { margin-top: 12px; }
 
     /* ── toast ── */
     .toast {
@@ -704,6 +774,11 @@
         <button class="avatar" id="whoBtn" type="button" aria-label="Who is holding this phone?">S</button>
       </header>
 
+      <div class="refresh" id="refresh" aria-hidden="true">
+        <span class="refresh-dot" aria-hidden="true"></span>
+        <span id="refreshText">pull down to refresh</span>
+      </div>
+
       <div class="views" id="views">
 
         <!-- ═══ home ═══ -->
@@ -758,6 +833,31 @@
                 <div class="timer-num" id="timerDays">0</div>
                 <div class="timer-word">days together</div>
                 <div class="timer-sub" id="timerSub">and counting</div>
+              </article>
+
+              <article class="card">
+                <div class="card-head">
+                  <span class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg>
+                    The distance
+                  </span>
+                  <a class="card-link" href="#settings" data-view="settings">Where we are</a>
+                </div>
+                <div class="who-clocks">
+                  <div class="clock" id="clockHim">
+                    <span class="clock-name" data-him>Geahid</span>
+                    <span class="clock-time" id="timeHim">—</span>
+                    <span class="clock-tz" id="tzHim">Manila</span>
+                  </div>
+                  <div class="clock" id="clockHer">
+                    <span class="clock-name" data-her>Sheamir</span>
+                    <span class="clock-time" id="timeHer">—</span>
+                    <span class="clock-tz" id="tzHer">Manila</span>
+                  </div>
+                </div>
+                <p class="distance-line" id="apartLine"></p>
+                <p class="distance-line" id="awakeLine"></p>
+                <p class="distance-line" id="meetLine"></p>
               </article>
 
               <article class="card">
@@ -858,6 +958,13 @@
             </div>
             <div class="set-row">
               <div class="grow">
+                <div class="set-label">Notifications</div>
+                <div class="set-hint" id="notifHint">turn it on and her notes and moments will pop up on this phone</div>
+              </div>
+              <button class="btn small" type="button" id="notifBtn">Turn on</button>
+            </div>
+            <div class="set-row">
+              <div class="grow">
                 <div class="set-label">Install LoveHub</div>
                 <div class="set-hint" id="installHint">Put it on the home screen and it opens like an app — no address bar, no tabs.</div>
               </div>
@@ -869,6 +976,46 @@
                 <div class="set-hint">The long version, with the counters and our moods.</div>
               </div>
               <a class="btn ghost small" href="story.html">Open</a>
+            </div>
+            <div class="set-row">
+              <div class="grow">
+                <div class="set-label">Lock LoveHub</div>
+                <div class="set-hint">Asks for our anniversary again on this phone.</div>
+              </div>
+              <button class="btn ghost small" type="button" id="logOut">Lock</button>
+            </div>
+          </article>
+
+          <article class="card" style="margin-top:16px">
+            <div class="card-head">
+              <span class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg>
+                The two of us, apart
+              </span>
+            </div>
+
+            <div class="set-field">
+              <label class="field-label" for="tzSelect">Where are you?</label>
+              <select class="select" id="tzSelect"></select>
+            </div>
+
+            <div class="set-field">
+              <label class="field-label" for="kmInput">How far apart (km)</label>
+              <input class="input" id="kmInput" type="number" inputmode="numeric" min="0" max="30000" placeholder="for example 6900"/>
+            </div>
+
+            <div class="set-field">
+              <label class="field-label" for="meetDate">Next time we are together</label>
+              <input class="input" id="meetDate" type="date"/>
+            </div>
+
+            <div class="set-field">
+              <label class="field-label" for="meetLabel">Calling it</label>
+              <input class="input" id="meetLabel" type="text" maxlength="60" placeholder="back home, finally"/>
+            </div>
+
+            <div class="sheet-actions">
+              <button class="btn" type="button" id="pairSave">Save</button>
             </div>
           </article>
         </section>
@@ -948,16 +1095,26 @@
     </div>
   </div>
 
-  <!-- ── first open ── -->
-  <div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-label="Welcome">
-    <div class="welcome-inner">
-      <p class="welcome-script">a little place for</p>
-      <p class="welcome-name" data-her-name>Sheamir</p>
-      <span class="welcome-heart" aria-hidden="true"></span>
-      <p class="welcome-ask">which one is you?</p>
-      <div class="welcome-btns">
-        <button class="btn ghost" type="button" data-welcome-who="him">Geahid</button>
-        <button class="btn" type="button" data-welcome-who="her">Sheamir</button>
+  <!-- ── the door ── -->
+  <div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="Sign in to LoveHub">
+    <div class="gate-card">
+      <span class="gate-mark" aria-hidden="true"></span>
+      <p class="gate-script">a little place for the two of us</p>
+      <h1 class="gate-title">LoveHub</h1>
+      <p class="gate-sub">Geahid &amp; Sheamir, wherever we are</p>
+
+      <div class="gate-who" role="group" aria-label="Who is this">
+        <button type="button" data-gate-who="him" aria-pressed="false"><b>G</b>Geahid</button>
+        <button type="button" data-gate-who="her" aria-pressed="false"><b>S</b>Sheamir</button>
+      </div>
+
+      <div class="gate-form">
+        <label class="field-label" for="gatePass">our password</label>
+        <input class="input gate-pass" id="gatePass" type="password" inputmode="numeric"
+               autocomplete="current-password" placeholder="— — / — — / — — — —"/>
+        <p class="gate-hint">the day it all started</p>
+        <button class="btn gate-go" type="button" id="gateGo">Open LoveHub</button>
+        <p class="gate-status" id="gateStatus" role="status"></p>
       </div>
     </div>
   </div>
@@ -1038,6 +1195,8 @@
       memories: readJSON('lc.memories.cache', []),
       notes: readJSON('lc.notes.cache', []),
       pings: readJSON('lc.pings.cache', []),
+      pair: readJSON('lc.pair.cache', null),
+      seenMem: [], seenNote: [], loadedOnce: false,
       pingSeen: store.get('lc.pings.seen') || '',
       online: true,
       view: 'home',
@@ -1120,6 +1279,8 @@
         (leftDays === 0 ? 'our monthsary is today' :
           '<b>' + leftDays + '</b> ' + (leftDays === 1 ? 'day' : 'days') + ' to the ' + ordinal(ms.n)) +
         ' · <b>' + annDays + '</b> to our ' + ordinal(ann.n) + ' anniversary';
+
+      paintClocks();
     }
 
     /* ══════════════════ memories ══════════════════ */
@@ -1240,6 +1401,15 @@
         store.set('lc.memories.cache', JSON.stringify(state.memories.slice(0, 40)));
         store.set('lc.notes.cache', JSON.stringify(state.notes.slice(0, 40)));
         state.online = true;
+        if (state.loadedOnce) {
+          const freshMem = state.memories.filter(m => state.seenMem.indexOf(m.id) < 0 && m.from_who && m.from_who !== state.who);
+          const freshNote = state.notes.filter(n => state.seenNote.indexOf(n.id) < 0 && n.from_who && n.from_who !== state.who);
+          if (freshMem.length) announce(NAME(freshMem[0].from_who) + ' added a moment', freshMem[0].title || 'a new one to keep');
+          if (freshNote.length) announce(NAME(freshNote[0].from_who) + ' left you a note', (freshNote[0].body || '').slice(0, 120));
+        }
+        state.seenMem = state.memories.map(m => m.id);
+        state.seenNote = state.notes.map(n => n.id);
+        state.loadedOnce = true;
         renderMemories();
         renderNotes();
         setSync(true);
@@ -1395,6 +1565,7 @@
         }
         closeSheet();
         toast(photoFailed ? 'saved — the photo was too heavy to send' : 'saved · it is on both phones now');
+        pushToPartner('memory', title);
         loadAll(true);
       } catch (e) {
         status.className = 'sheet-status bad';
@@ -1427,6 +1598,7 @@
         }
         closeSheet();
         toast('left it there for her');
+        pushToPartner('note', body);
         loadAll(true);
       } catch (e) {
         status.className = 'sheet-status bad';
@@ -1509,6 +1681,7 @@
       try {
         await rpc('lc_send_ping', { p_room: ROOM, p_from: state.who });
         if (!quiet) toast('sent a heart to ' + NAME(state.who === 'her' ? 'him' : 'her'));
+        if (!quiet) pushToPartner('ping', '');
         loadPings();
       } catch (e) {
         if (!quiet) toast('the heart did not send — try again');
@@ -1581,27 +1754,577 @@
       b.addEventListener('click', () => setWho(b.dataset.who, true));
     });
 
-    const welcomed = store.get('lc.welcomed') === '1';
-    const savedWho = store.get('lc.mood.who');
-    if (savedWho === 'him' || savedWho === 'her') setWho(savedWho, false);
+    /* ── the door: two of us, one password (our anniversary) ── */
+    const SESSION_KEY = 'lc.session';
+    const PASSWORD_HASHES = {
+      '80a6165e60d05f0698d83783b6e8800febe759513dab9ea828cb78775d388dd0': 1,   /* 05-10-2025 */
+      '8c9bfa46df2a004c55f86ffe05a1cca72ec44017053e177008c6644fd224805b': 1,   /* 5-10-2025  */
+      'd0f064994be1a1e49b2c5519ce90727e3ec633a50b0843596cd899c9ef6f4c46': 1,   /* 05-10-25   */
+      '187bead3eb031f5d03bb344067b46ac0348b2f8b0e8eaca7acb1bed6976a59b4': 1    /* 5-10-25    */
+    };
+    /* only for browsers without crypto.subtle (an insecure preview, for instance) */
+    const PASSWORD_PLAIN = ['05102025', '5102025', '051025', '51025'];
+    const GATE = { who: null, tries: 0, until: 0 };
 
-    if (!state.who) {
-      $('welcome').hidden = false;
-      document.querySelectorAll('[data-welcome-who]').forEach(b => {
-        b.addEventListener('click', () => {
-          setWho(b.dataset.welcomeWho, false);
-          store.set('lc.welcomed', '1');
-          const w = $('welcome');
-          w.classList.add('gone');
-          setTimeout(() => { w.hidden = true; }, 600);
-        });
-      });
-    } else {
-      $('welcome').hidden = true;
-      if (!welcomed) store.set('lc.welcomed', '1');
+    const readSession = () => {
+      const s = readJSON(SESSION_KEY, null);
+      return s && (s.who === 'him' || s.who === 'her') ? s : null;
+    };
+    const saveSession = who => store.set(SESSION_KEY, JSON.stringify({ who, at: Date.now() }));
+
+    async function passwordOk(value) {
+      const digits = String(value || '').replace(/\D/g, '');
+      if (!digits) return false;
+      if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+        try {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('lovehub:' + digits));
+          const hex = Array.prototype.map.call(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+          return !!PASSWORD_HASHES[hex];
+        } catch (e) { /* fall through to the plain check */ }
+      }
+      return PASSWORD_PLAIN.indexOf(digits) >= 0;
     }
 
+    function gateStatus(text, bad) {
+      const el = $('gateStatus');
+      if (!el) return;
+      el.textContent = text || '';
+      el.className = 'gate-status' + (bad ? ' bad' : '');
+    }
+
+    function paintGateWho() {
+      document.querySelectorAll('[data-gate-who]').forEach(b => {
+        const on = b.dataset.gateWho === GATE.who;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    function closeGate() {
+      const gate = $('gate');
+      if (!gate) return;
+      gate.classList.add('gone');
+      setTimeout(() => { gate.hidden = true; }, 520);
+    }
+
+    function openGate() {
+      const gate = $('gate');
+      if (!gate) return;
+      gate.hidden = false;
+      gate.classList.remove('gone');
+      GATE.who = null;
+      GATE.tries = 0;
+      GATE.until = 0;
+      paintGateWho();
+      gateStatus('');
+      if ($('gatePass')) $('gatePass').value = '';
+    }
+
+    async function tryLogin() {
+      const now = Date.now();
+      if (GATE.until > now) {
+        gateStatus('too many tries — wait ' + Math.ceil((GATE.until - now) / 1000) + 's', true);
+        return;
+      }
+      if (!GATE.who) { gateStatus('pick your name first', true); return; }
+      const pass = $('gatePass') ? $('gatePass').value : '';
+      if (!pass) { gateStatus('the password is the day we started', true); return; }
+
+      const btn = $('gateGo');
+      if (btn) btn.disabled = true;
+      const ok = await passwordOk(pass);
+      if (btn) btn.disabled = false;
+
+      if (!ok) {
+        GATE.tries += 1;
+        if (GATE.tries >= 5) {
+          GATE.until = Date.now() + 30000;
+          GATE.tries = 0;
+          gateStatus('too many tries — wait 30 seconds', true);
+        } else {
+          gateStatus('not quite — it is the day it all started', true);
+        }
+        return;
+      }
+
+      GATE.tries = 0;
+      saveSession(GATE.who);
+      setWho(GATE.who, false);
+      closeGate();
+      toast('welcome back, ' + NAME(GATE.who));
+      loadAll(false);
+      loadPings();
+      loadPair();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') subscribePush();
+    }
+
+    document.querySelectorAll('[data-gate-who]').forEach(b => {
+      b.addEventListener('click', () => {
+        GATE.who = b.dataset.gateWho;
+        paintGateWho();
+        gateStatus('');
+        if ($('gatePass')) $('gatePass').focus();
+      });
+    });
+    if ($('gateGo')) $('gateGo').addEventListener('click', tryLogin);
+    if ($('gatePass')) $('gatePass').addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); tryLogin(); }
+    });
+
+    (function door() {
+      const session = readSession();
+      if (session) {
+        setWho(session.who, false);
+        const gate = $('gate');
+        if (gate) { gate.classList.add('gone'); gate.hidden = true; }
+        return;
+      }
+      const lastWho = store.get('lc.mood.who');
+      if (lastWho === 'him' || lastWho === 'her') { GATE.who = lastWho; paintGateWho(); }
+    })();
+
+    /* ══════════════════ the distance ══════════════════ */
+    const TZ_OPTIONS = [
+      ['Asia/Manila', 'Manila · Philippines'],
+      ['Asia/Dubai', 'Dubai · UAE'],
+      ['Asia/Riyadh', 'Riyadh · Saudi Arabia'],
+      ['Asia/Qatar', 'Doha · Qatar'],
+      ['Asia/Kuwait', 'Kuwait City'],
+      ['Asia/Hong_Kong', 'Hong Kong'],
+      ['Asia/Singapore', 'Singapore'],
+      ['Asia/Tokyo', 'Tokyo · Japan'],
+      ['Asia/Seoul', 'Seoul · Korea'],
+      ['Asia/Kolkata', 'India'],
+      ['Australia/Sydney', 'Sydney · Australia'],
+      ['Europe/London', 'London · UK'],
+      ['Europe/Paris', 'Paris · France'],
+      ['Europe/Berlin', 'Berlin · Germany'],
+      ['Europe/Rome', 'Rome · Italy'],
+      ['America/New_York', 'New York · USA'],
+      ['America/Chicago', 'Chicago · USA'],
+      ['America/Denver', 'Denver · USA'],
+      ['America/Los_Angeles', 'Los Angeles · USA'],
+      ['America/Toronto', 'Toronto · Canada'],
+      ['Pacific/Honolulu', 'Honolulu · Hawaii'],
+      ['UTC', 'UTC']
+    ];
+    const fmtCache = {};
+    function timeFmt(tz) {
+      if (!fmtCache[tz]) {
+        try { fmtCache[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }); }
+        catch (e) { fmtCache[tz] = null; }
+      }
+      return fmtCache[tz];
+    }
+    function timeIn(tz, when) {
+      const f = timeFmt(tz);
+      if (!f) return '—';
+      try { return f.format(when || new Date()); } catch (e) { return '—'; }
+    }
+    function hourIn(tz, when) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).formatToParts(when || new Date());
+        const h = parts.find(p => p.type === 'hour');
+        return h ? Number(h.value) % 24 : 12;
+      } catch (e) { return 12; }
+    }
+    function tzName(tz) {
+      return String(tz || '').split('/').pop().replace(/_/g, ' ');
+    }
+    function hoursApart(a, b) {
+      return ((hourIn(a) - hourIn(b) + 24) % 24);
+    }
+
+    function paintClocks() {
+      const pair = state.pair;
+      if (!pair) return;
+      const him = pair.him_tz || 'Asia/Manila';
+      const her = pair.her_tz || 'Asia/Manila';
+      if ($('timeHim')) $('timeHim').textContent = timeIn(him);
+      if ($('timeHer')) $('timeHer').textContent = timeIn(her);
+      if ($('tzHim')) $('tzHim').textContent = tzName(him);
+      if ($('tzHer')) $('tzHer').textContent = tzName(her);
+      if ($('clockHim')) $('clockHim').classList.toggle('me', state.who === 'him');
+      if ($('clockHer')) $('clockHer').classList.toggle('me', state.who === 'her');
+    }
+
+    function meetLine() {
+      const pair = state.pair;
+      if (!pair || !pair.meet_at) return '';
+      const at = Date.parse(pair.meet_at + (String(pair.meet_at).length <= 10 ? 'T00:00:00' : ''));
+      if (isNaN(at)) return '';
+      const days = Math.ceil((at - Date.now()) / 86400000);
+      if (days < 0) return '';
+      let when = '';
+      try { when = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(at)); }
+      catch (e) { when = pair.meet_at; }
+      const label = pair.meet_label ? ' · ' + pair.meet_label : '';
+      const head = days === 0 ? 'today' : (days === 1 ? 'tomorrow' : 'in ' + days + ' days');
+      return 'meet <b>' + head + '</b> — ' + esc(when) + esc(label);
+    }
+
+    function paintDistance() {
+      const pair = state.pair;
+      const kmEl = $('apartLine');
+      const awakeEl = $('awakeLine');
+      const meetEl = $('meetLine');
+      if (!pair) {
+        if (kmEl) kmEl.hidden = true;
+        if (awakeEl) awakeEl.hidden = true;
+        if (meetEl) meetEl.hidden = true;
+        return;
+      }
+      const him = pair.him_tz || 'Asia/Manila';
+      const her = pair.her_tz || 'Asia/Manila';
+      const diff = hoursApart(him, her);
+
+      if (kmEl) {
+        const km = Number(pair.km_apart);
+        const parts = [];
+        if (km > 0) parts.push('<b>' + num.format(km) + ' km</b> apart');
+        if (diff) parts.push('<b>' + diff + (diff === 1 ? ' hour' : ' hours') + '</b> apart');
+        else parts.push('the <b>same clock</b>');
+        kmEl.innerHTML = parts.join(' · ');
+        kmEl.hidden = false;
+      }
+
+      if (awakeEl) {
+        /* both awake between 7 and 23, in my own clock */
+        const myTz = state.who === 'her' ? her : him;
+        const theirs = state.who === 'her' ? him : her;
+        const start = 7, end = 23;
+        const myHour = hourIn(myTz), theirHour = hourIn(theirs);
+        let best = -1, bestLen = 0;
+        for (let i = 0; i < 24; i++) {
+          const mine = (myHour + i) % 24;
+          const theirsNow = (theirHour + i) % 24;
+          if (mine >= start && mine < end && theirsNow >= start && theirsNow < end) {
+            let len = 0;
+            for (let j = i; j < 24; j++) {
+              const m2 = (myHour + j) % 24, t2 = (theirHour + j) % 24;
+              if (m2 >= start && m2 < end && t2 >= start && t2 < end) len++;
+              else break;
+            }
+            if (len > bestLen) { bestLen = len; best = i; }
+          }
+        }
+        if (bestLen <= 0) {
+          awakeEl.innerHTML = 'we are <b>never both awake</b> at once — we make it work anyway';
+          awakeEl.hidden = false;
+        } else {
+          const from = (myHour + best) % 24;
+          const to = (from + bestLen) % 24;
+          const clock = h => String(h % 24).padStart(2, '0') + ':00';
+          const when = best === 0
+            ? 'right now, until <b>' + clock(to) + '</b>'
+            : 'in <b>' + best + (best === 1 ? ' hour' : ' hours') + '</b> — ' + clock(from) + ' to ' + clock(to);
+          awakeEl.innerHTML = 'both awake ' + when + ' my time';
+          awakeEl.hidden = false;
+        }
+      }
+
+      if (meetEl) {
+        const line = meetLine();
+        meetEl.innerHTML = line;
+        meetEl.hidden = !line;
+      }
+    }
+
+    function renderPair() {
+      const pair = state.pair;
+      if (!pair) return;
+      const sel = $('tzSelect');
+      if (sel) {
+        const mine = state.who === 'her' ? pair.her_tz : pair.him_tz;
+        if (mine && sel.value !== mine) {
+          const has = Array.prototype.some.call(sel.options, o => o.value === mine);
+          if (!has) sel.add(new Option(mine, mine));
+          sel.value = mine;
+        }
+      }
+      if ($('kmInput') && document.activeElement !== $('kmInput')) {
+        $('kmInput').value = Number(pair.km_apart) > 0 ? String(pair.km_apart) : '';
+      }
+      if ($('meetDate') && document.activeElement !== $('meetDate')) {
+        $('meetDate').value = pair.meet_at ? String(pair.meet_at).slice(0, 10) : '';
+      }
+      if ($('meetLabel') && document.activeElement !== $('meetLabel')) {
+        $('meetLabel').value = pair.meet_label || '';
+      }
+      paintClocks();
+      paintDistance();
+    }
+
+    async function loadPair() {
+      try {
+        const row = await rpc('lc_get_pair', { p_room: ROOM });
+        if (row && row.room) {
+          state.pair = row;
+          store.set('lc.pair.cache', JSON.stringify(row));
+        }
+        renderPair();
+      } catch (e) { renderPair(); }
+    }
+
+    async function savePair(quiet) {
+      if (!state.who) { toast('pick your name first'); return; }
+      const kmRaw = $('kmInput') ? Number($('kmInput').value) : 0;
+      try {
+        const row = await rpc('lc_set_pair', {
+          p_room: ROOM,
+          p_who: state.who,
+          p_tz: null,
+          p_km: kmRaw > 0 ? Math.round(kmRaw) : null,
+          p_meet_at: $('meetDate') && $('meetDate').value ? $('meetDate').value : null,
+          p_meet_label: $('meetLabel') && $('meetLabel').value.trim() ? $('meetLabel').value.trim() : null
+        });
+        if (row && row.room) {
+          state.pair = row;
+          store.set('lc.pair.cache', JSON.stringify(row));
+        }
+        renderPair();
+        if (!quiet) toast('saved');
+      } catch (e) { if (!quiet) toast('could not save that'); }
+    }
+
+    function fillTimezones() {
+      const sel = $('tzSelect');
+      if (!sel || sel.options.length) return;
+      TZ_OPTIONS.forEach(([v, label]) => sel.add(new Option(label, v)));
+      const fallback = state.who === 'her'
+        ? ((state.pair && state.pair.her_tz) || 'Asia/Manila')
+        : ((state.pair && state.pair.him_tz) || 'Asia/Manila');
+      sel.value = fallback;
+    }
+
+    /* ══════════════════ notifications ══════════════════ */
+    const VAPID_PUBLIC = 'BIn3ZgwPADerrtEDo3pX72cpIMonoz6YIRdDKOXs63kodwEO3WM1iWnIpdtjgBM2wahuEAsyJ5QfUxdLWiDENZI';
+    const NOTIFY = { reg: null, ready: false };
+
+    function urlB64ToU8(base64) {
+      const pad = '='.repeat((4 - (base64.length % 4)) % 4);
+      const raw = atob((base64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+      const out = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
+
+    function notifSupported() {
+      return typeof Notification !== 'undefined' && 'serviceWorker' in navigator;
+    }
+
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone = () => {
+      try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+      catch (e) { return false; }
+    };
+
+    async function paintNotifications() {
+      const hint = $('notifHint'), btn = $('notifBtn');
+      if (!hint || !btn) return;
+      if (!notifSupported()) {
+        hint.textContent = 'this phone does not allow them — the page still shows everything when opened';
+        btn.hidden = true;
+        return;
+      }
+      if (isIOS && !isStandalone()) {
+        hint.textContent = 'on iPhone: Share, Add to Home Screen, then open LoveHub from there and turn this on';
+        btn.hidden = true;
+        return;
+      }
+      btn.hidden = false;
+      const perm = Notification.permission;
+      if (perm === 'granted') {
+        hint.textContent = 'on — a moment, a note or a heart pops up on this phone';
+        btn.textContent = 'Test';
+      } else if (perm === 'denied') {
+        hint.textContent = 'blocked in this browser — allow notifications for this site to turn them back on';
+        btn.textContent = 'Blocked';
+        btn.hidden = true;
+      } else {
+        hint.textContent = 'off — turn it on and her notes and moments will pop up on this phone';
+        btn.textContent = 'Turn on';
+      }
+    }
+
+    async function registerWorker() {
+      if (!('serviceWorker' in navigator)) return null;
+      try {
+        NOTIFY.reg = await navigator.serviceWorker.ready;
+      } catch (e) {
+        try { NOTIFY.reg = await navigator.serviceWorker.getRegistration(); } catch (e2) { NOTIFY.reg = null; }
+      }
+      NOTIFY.ready = !!NOTIFY.reg;
+      return NOTIFY.reg;
+    }
+
+    async function subscribePush() {
+      if (!notifSupported() || Notification.permission !== 'granted') return;
+      if (!state.who) return;
+      const reg = NOTIFY.reg || await registerWorker();
+      if (!reg || !reg.pushManager) return;
+      try {
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToU8(VAPID_PUBLIC) });
+        }
+        const json = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint, keys: {} };
+        const keys = json.keys || {};
+        if (!keys.p256dh || !keys.auth) return;
+        await rpc('lc_save_push_sub', {
+          p_room: ROOM, p_who: state.who,
+          p_endpoint: sub.endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth
+        });
+      } catch (e) { /* push is a bonus — the app works without it */ }
+    }
+
+    async function enableNotifications() {
+      if (!notifSupported()) { toast('this browser does not allow notifications'); return; }
+      let perm = Notification.permission;
+      if (perm === 'default') {
+        try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; }
+      }
+      if (perm !== 'granted') {
+        toast('not turned on — allow notifications for this site');
+        paintNotifications();
+        return;
+      }
+      await registerWorker();
+      await subscribePush();
+      paintNotifications();
+      popLocal('LoveHub', 'it works — you will hear from me here');
+      toast('alright — it will pop up on this phone');
+    }
+
+    function popLocal(title, body) {
+      if (!notifSupported() || Notification.permission !== 'granted') return false;
+      const opts = {
+        body: String(body || '').slice(0, 140),
+        icon: 'icon-192.png',
+        badge: 'icon-192.png',
+        tag: 'lovehub',
+        data: { url: './' }
+      };
+      try {
+        if (NOTIFY.reg && NOTIFY.reg.showNotification) { NOTIFY.reg.showNotification(title, opts); return true; }
+        new Notification(title, opts);
+        return true;
+      } catch (e) { return false; }
+    }
+
+    /* something arrived while the app is open: a banner if it is in the
+       background, a quiet toast if we are looking at it */
+    function announce(title, body) {
+      if (document.hidden) {
+        if (popLocal(title, body)) return;
+      } else {
+        toast(title);
+      }
+    }
+
+    async function pushToPartner(kind, text) {
+      if (!state.who) return;
+      try {
+        const key = KEYS[keyIdx];
+        await fetch(SB_URL + '/functions/v1/lovecount-push', {
+          method: 'POST',
+          headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ room: ROOM, from: state.who, kind, text: String(text || '').slice(0, 120) })
+        });
+      } catch (e) { /* a notification must never break a save */ }
+    }
+
+    /* ══════════════════ pull down to refresh ══════════════════ */
+    async function refreshAll() {
+      const pill = $('refresh'), text = $('refreshText');
+      if (pill) { pill.classList.add('on', 'busy'); }
+      if (text) text.textContent = 'refreshing';
+      await Promise.all([loadAll(true), loadPings(), loadPair()]);
+      if (pill) pill.classList.remove('busy');
+      if (text) text.textContent = state.online ? 'up to date' : 'no connection';
+      setTimeout(() => { if (pill) pill.classList.remove('on'); }, 650);
+    }
+
+    (function pullToRefresh() {
+      const area = $('views');
+      const pill = $('refresh');
+      const text = $('refreshText');
+      if (!area) return;
+      let startY = 0, startX = 0, pulling = false, busy = false, dist = 0;
+
+      const reset = () => {
+        pulling = false; dist = 0;
+        if (pill && !busy) pill.classList.remove('on');
+        if (text && !busy) text.textContent = 'pull down to refresh';
+      };
+
+      area.addEventListener('touchstart', ev => {
+        if (busy || ev.touches.length !== 1) return;
+        if (area.scrollTop > 2) { pulling = false; return; }
+        startY = ev.touches[0].clientY;
+        startX = ev.touches[0].clientX;
+        pulling = true;
+        dist = 0;
+      }, { passive: true });
+
+      area.addEventListener('touchmove', ev => {
+        if (!pulling || busy) return;
+        const dy = ev.touches[0].clientY - startY;
+        const dx = ev.touches[0].clientX - startX;
+        if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || area.scrollTop > 2) { reset(); return; }
+        dist = dy;
+        if (dy > 12) {
+          if (pill) pill.classList.add('on');
+          if (text) text.textContent = dy > 78 ? 'let go to refresh' : 'pull down to refresh';
+        }
+      }, { passive: true });
+
+      area.addEventListener('touchend', async () => {
+        if (!pulling) return;
+        const fire = dist > 78;
+        pulling = false;
+        dist = 0;
+        if (!fire) { if (pill) pill.classList.remove('on'); return; }
+        busy = true;
+        await refreshAll();
+        busy = false;
+      }, { passive: true });
+
+      area.addEventListener('touchcancel', reset, { passive: true });
+    })();
+
     /* ══════════════════ settings ══════════════════ */
+    $('notifBtn') && $('notifBtn').addEventListener('click', () => {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        popLocal('LoveHub', 'here is what she will see when she adds something');
+        return;
+      }
+      enableNotifications();
+    });
+
+    $('logOut') && $('logOut').addEventListener('click', () => {
+      store.del(SESSION_KEY);
+      openGate();
+      toast('locked');
+    });
+
+    $('tzSelect') && $('tzSelect').addEventListener('change', async () => {
+      if (!state.who) { toast('pick your name first'); return; }
+      const tz = $('tzSelect').value;
+      try {
+        const row = await rpc('lc_set_pair', {
+          p_room: ROOM, p_who: state.who, p_tz: tz,
+          p_km: null, p_meet_at: null, p_meet_label: null
+        });
+        if (row && row.room) { state.pair = row; store.set('lc.pair.cache', JSON.stringify(row)); }
+        renderPair();
+        toast('saved — ' + tzName(tz));
+      } catch (e) { toast('could not save that'); }
+    });
+
+    $('pairSave') && $('pairSave').addEventListener('click', () => savePair(false));
+
     $('syncNow') && $('syncNow').addEventListener('click', async () => {
       toast('checking…');
       await loadAll(false);
@@ -1694,11 +2417,21 @@
 
       refreshNames();
       paintInstall(!!installPrompt);
+      fillTimezones();
+      renderPair();
+      paintNotifications();
+      loadPair();
       const startView = (location.hash || '').replace('#', '');
       showView(VIEWS.indexOf(startView) >= 0 ? startView : 'home', false);
 
       loadAll(false);
       loadPings();
+
+      /* ask for the push address quietly if it was already allowed */
+      registerWorker().then(() => {
+        paintNotifications();
+        if (state.who) subscribePush();
+      }).catch(() => {});
 
       /* one clock, and nothing runs in a background tab */
       let clock = setInterval(() => { if (!document.hidden) tickClock(); }, 1000);
