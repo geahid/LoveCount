@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-  <meta name="theme-color" content="#100710"/>
-  <title>LoveHub — always here for you</title>
+  <meta name="theme-color" content="#ffe3ee"/>
+  <title>LoveHub — together, always</title>
   <meta name="description" content="Our little place: the days together, the moments, the notes. Add something and it appears on both our phones."/>
   <meta property="og:type" content="website"/>
   <meta property="og:url" content="https://geahid.github.io/LoveCount/"/>
@@ -18,34 +18,38 @@
   <meta name="twitter:card" content="summary_large_image"/>
   <meta name="twitter:title" content="LoveHub"/>
   <meta name="twitter:image" content="https://geahid.github.io/LoveCount/og.jpg"/>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28C8.6 22.6 3 18 3 12.2 3 8.2 6.2 5.1 10.1 5.1c2.4 0 4.6 1.2 5.9 3.2 1.3-2 3.5-3.2 5.9-3.2C25.8 5.1 29 8.2 29 12.2 29 18 23.4 22.6 16 28z' fill='%23ff5fa2'/%3E%3C/svg%3E"/>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23ff9ec3'/%3E%3Cstop offset='1' stop-color='%23d0125a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 28C8.6 22.6 3 18 3 12.2 3 8.2 6.2 5.1 10.1 5.1c2.4 0 4.6 1.2 5.9 3.2 1.3-2 3.5-3.2 5.9-3.2C25.8 5.1 29 8.2 29 12.2 29 18 23.4 22.6 16 28z' fill='url(%23g)'/%3E%3C/svg%3E"/>
   <link rel="apple-touch-icon" href="icon-180.png"/>
   <link rel="manifest" href="manifest.webmanifest"/>
   <meta name="apple-mobile-web-app-title" content="LoveHub"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@1,400&family=Great+Vibes&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Great+Vibes&display=swap" rel="stylesheet"/>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg: #0d0510;
-      --bg-2: #150a16;
-      --panel: #1b0e1c;
-      --panel-2: #241226;
-      --panel-3: #2b1530;
-      --line: rgba(255, 120, 170, .14);
-      --line-2: rgba(255, 120, 170, .26);
-      --pink: #ff5fa2;
-      --pink-2: #ff2d7a;
-      --pink-deep: #c2185b;
-      --ink: #fff;
-      --muted: #c4a1b7;
-      --muted-2: #96738a;
-      --nav-h: 66px;
-      --radius: 20px;
+      --pink: #ef3d7b;
+      --pink-2: #ff6aa2;
+      --pink-deep: #d81b60;
+      --pink-soft: #ffe4ee;
+      --bg: #ffe9f2;
+      --bg-2: #fff6fa;
+      --card: #ffffff;
+      --card-2: #fff8fb;
+      --ink: #2b1522;
+      --ink-2: #4a2739;
+      --muted: #8b6b7c;
+      --muted-2: #b193a2;
+      --line: #f7e2eb;
+      --line-2: #f2cfdf;
+      --nav-h: 68px;
+      --radius: 22px;
+      --radius-sm: 16px;
+      --shadow: 0 12px 26px -18px rgba(216, 27, 96, .5);
+      --shadow-2: 0 18px 40px -24px rgba(216, 27, 96, .55);
       --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z'/%3E%3C/svg%3E");
     }
 
@@ -53,564 +57,585 @@
 
     body {
       min-height: 100vh;
-      background:
-        radial-gradient(120% 80% at 12% 0%, rgba(180, 20, 90, .22), transparent 60%),
-        radial-gradient(90% 70% at 100% 100%, rgba(120, 10, 70, .18), transparent 62%),
-        linear-gradient(180deg, var(--bg-2), var(--bg) 60%);
       color: var(--ink);
-      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      font-weight: 400;
-      line-height: 1.45;
-      overflow: hidden;                 /* the app scrolls inside its own panel */
-      -webkit-user-select: none;
-      user-select: none;
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(70% 40% at 50% 0%, #ffd9e8 0%, transparent 60%),
+        linear-gradient(180deg, #ffe4ef 0%, #fff2f8 42%, #ffe9f2 100%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      overflow: hidden;
     }
-    input, textarea { -webkit-user-select: text; user-select: text; }
-    ::selection { background: rgba(255, 95, 162, .3); color: #fff; }
-    button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 
-    /* ══════════ shell ══════════ */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none;
+      background-image: var(--heart);
+      background-size: 78px 78px;
+      opacity: .045;
+      background-position: 0 0;
+    }
+
+    ::selection { background: #ffb6d1; color: #4a0022; }
+
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { background: none; border: 0; cursor: pointer; user-select: none; }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    svg { display: block; }
+
+    /* ── shell ── */
     .app {
-      display: grid;
-      grid-template-columns: 244px minmax(0, 1fr);
-      height: 100vh;
-      min-height: 0;
+      position: relative;
+      width: 100%; max-width: 480px; margin: 0 auto;
+      height: 100vh; height: 100dvh;
+      display: flex; flex-direction: column;
+      overflow: hidden;
     }
-    @supports (height: 100dvh) { .app { height: 100dvh; } }
-
-    /* ── sidebar ── */
-    .side {
-      display: flex; flex-direction: column; gap: 6px;
-      min-height: 0;
-      padding: 22px 14px 18px;
-      background: linear-gradient(180deg, rgba(40, 16, 38, .92), rgba(22, 9, 22, .96));
-      border-right: 1px solid var(--line);
-    }
-    .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px 18px; }
-    .brand-mark {
-      flex: 0 0 auto; width: 34px; height: 34px;
-      background: linear-gradient(150deg, #ffa8c6, var(--pink-2));
-      -webkit-mask: var(--heart) center / contain no-repeat;
-      mask: var(--heart) center / contain no-repeat;
-      filter: drop-shadow(0 0 12px rgba(255, 61, 122, .45));
-    }
-    .brand-name { font-size: 20px; font-weight: 600; letter-spacing: .2px; }
-    .brand-sub { font-size: 10.5px; color: var(--muted-2); letter-spacing: .4px; margin-top: -1px; }
-
-    .nav { display: flex; flex-direction: column; gap: 4px; }
-    .nav-btn {
-      display: flex; align-items: center; gap: 12px;
-      padding: 11px 14px; border-radius: 13px;
-      color: var(--muted); font-size: 14px; font-weight: 400; text-align: left;
-      transition: background .22s, color .22s, transform .18s;
-    }
-    .nav-btn svg { width: 19px; height: 19px; flex: 0 0 auto; opacity: .85; }
-    .nav-btn:hover { background: rgba(255, 95, 162, .1); color: #fff; }
-    .nav-btn:active { transform: scale(.98); }
-    .nav-btn.on {
-      background: linear-gradient(100deg, rgba(255, 95, 162, .95), rgba(226, 47, 128, .92));
-      color: #fff; font-weight: 500;
-      box-shadow: 0 10px 24px -12px rgba(255, 61, 122, .9);
-    }
-    .nav-btn.on svg { opacity: 1; }
-    .nav-btn:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, .qa:focus-visible {
-      outline: 2px solid rgba(255, 140, 190, .85); outline-offset: 2px;
-    }
-
-    .side-foot { margin-top: auto; padding: 12px 10px 0; }
-    .side-script {
-      font-family: 'Great Vibes', cursive; font-size: 26px; line-height: 1.1;
-      color: rgba(255, 170, 200, .9);
-    }
-    .side-link {
-      display: inline-block; margin-top: 10px;
-      font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase;
-      color: var(--muted-2); text-decoration: none;
-      border-bottom: 1px solid rgba(255, 140, 190, .3);
-    }
-    .side-link:hover { color: #fff; }
-
-    /* ── main ── */
-    .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
     .topbar {
-      display: flex; align-items: center; gap: 10px;
-      padding: 16px 22px 10px;
-      padding-top: calc(16px + env(safe-area-inset-top, 0px));
+      flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px;
+      padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px 10px;
     }
-    .hello { min-width: 0; }
-    .hello-script {
-      font-family: 'Great Vibes', cursive; font-size: 19px; line-height: 1;
-      color: rgba(255, 170, 200, .85);
-    }
-    .hello-name {
-      font-size: clamp(20px, 4.4vw, 26px); font-weight: 600; letter-spacing: .2px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .search {
-      flex: 1 1 auto; min-width: 0; max-width: 420px; margin-left: auto;
-      display: flex; align-items: center; gap: 9px;
-      padding: 10px 15px; border-radius: 999px;
-      background: rgba(38, 17, 38, .85);
-      border: 1px solid var(--line);
-    }
-    .search svg { width: 16px; height: 16px; color: var(--muted-2); flex: 0 0 auto; }
-    .search input {
-      flex: 1 1 auto; min-width: 0; border: 0; background: none; color: #fff;
-      font-family: inherit; font-size: 13.5px; outline: none;
-    }
-    .search input::placeholder { color: var(--muted-2); }
-
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-mark { width: 34px; height: 34px; flex: 0 0 auto; }
+    .brand-mark svg { width: 100%; height: 100%; }
+    .brand-name { font-family: 'Great Vibes', cursive; font-size: 27px; line-height: 1; color: var(--pink-deep); }
+    .brand-sub { font-size: 9.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
     .icon-btn {
-      position: relative; flex: 0 0 auto;
-      display: grid; place-items: center;
-      width: 40px; height: 40px; border-radius: 50%;
-      background: rgba(38, 17, 38, .85); border: 1px solid var(--line);
-      color: #ffc2d8;
-      transition: transform .2s, background .25s, border-color .25s;
+      position: relative;
+      width: 38px; height: 38px; display: grid; place-items: center;
+      border-radius: 50%; background: #fff; color: var(--pink);
+      box-shadow: var(--shadow);
+      transition: transform .18s;
     }
+    .icon-btn:active { transform: scale(.94); }
     .icon-btn svg { width: 19px; height: 19px; }
-    .icon-btn:hover { background: rgba(255, 95, 162, .16); border-color: var(--line-2); }
-    .icon-btn:active { transform: scale(.92); }
-    .icon-btn.has-unread { color: #fff; border-color: rgba(255, 95, 162, .6); background: rgba(255, 61, 122, .22); }
+    .icon-btn.has-unread { background: var(--pink); color: #fff; }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: linear-gradient(145deg, var(--pink-2), var(--pink-deep));
+      color: #fff; font-weight: 600; font-size: 14px;
+      box-shadow: 0 8px 18px -10px rgba(216, 27, 96, .85);
+    }
     .badge {
       position: absolute; top: -3px; right: -3px;
-      min-width: 17px; height: 17px; padding: 0 5px;
-      border-radius: 999px; background: var(--pink-2); color: #fff;
-      font-size: 10px; font-weight: 600; line-height: 17px; text-align: center;
-      box-shadow: 0 0 0 2px var(--bg);
+      min-width: 17px; height: 17px; padding: 0 4px;
+      border-radius: 999px; background: var(--pink-deep); color: #fff;
+      font-size: 10px; font-weight: 600; display: grid; place-items: center;
+      border: 2px solid #fff;
     }
-    .badge[hidden] { display: none; }
+    .icon-btn.has-unread .badge { background: #fff; color: var(--pink); border-color: var(--pink); }
 
-    .avatar {
-      flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;
-      display: grid; place-items: center;
-      background: linear-gradient(150deg, #ff9dc0, #d81b60);
-      color: #fff; font-size: 15px; font-weight: 600;
-      border: 1px solid rgba(255, 160, 195, .4);
-    }
-
+    /* ── scroll area ── */
     .views {
-      flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+      flex: 1 1 auto; min-height: 0;
+      overflow-y: auto; overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
-      padding: 6px 22px 28px;
-      scrollbar-width: thin; scrollbar-color: rgba(255, 95, 162, .35) transparent;
+      padding: 4px 18px calc(var(--nav-h) + 26px + env(safe-area-inset-bottom, 0px));
+      scrollbar-width: none;
     }
-    .views::-webkit-scrollbar { width: 8px; }
-    .views::-webkit-scrollbar-thumb { background: rgba(255, 95, 162, .28); border-radius: 8px; }
+    .views::-webkit-scrollbar { display: none; }
     .view { display: none; }
-    .view.active { display: block; }
+    .view.active { display: block; animation: rise .32s ease backwards; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-    /* ══════════ cards ══════════ */
+    /* ── page headers ── */
+    .page-head {
+      display: flex; align-items: center; gap: 10px;
+      margin: 2px 0 14px;
+    }
+    .back {
+      width: 34px; height: 34px; border-radius: 50%; background: #fff;
+      display: grid; place-items: center; color: var(--ink-2);
+      box-shadow: var(--shadow); flex: 0 0 auto;
+    }
+    .back svg { width: 17px; height: 17px; }
+    .page-title { font-size: 21px; font-weight: 600; letter-spacing: -.2px; }
+    .page-title small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: .2px; margin-top: 1px; }
+    .page-icon { margin-left: auto; color: var(--pink); }
+    .page-icon svg { width: 22px; height: 22px; }
+
+    /* ── cards ── */
     .card {
-      position: relative;
+      background: var(--card);
       border-radius: var(--radius);
-      background: linear-gradient(160deg, var(--panel-2), var(--panel));
-      border: 1px solid var(--line);
-      padding: 18px 18px 20px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 14px;
     }
-    .card-head { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
-    .card-title { font-size: 15.5px; font-weight: 500; letter-spacing: .2px; }
-    .card-title svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 6px; color: var(--pink); }
-    .card-link {
-      margin-left: auto; font-size: 12px; color: var(--muted-2); text-decoration: none;
-      display: inline-flex; align-items: center; gap: 4px;
-    }
-    .card-link:hover { color: #fff; }
+    .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .card-title { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--ink); }
+    .card-title svg { width: 15px; height: 15px; color: var(--pink); }
+    .card-link { margin-left: auto; font-size: 12px; color: var(--pink); display: flex; align-items: center; gap: 2px; }
 
-    /* ── home grid ── */
-    .home-grid {
-      display: grid; gap: 16px;
-      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-      align-items: start;
-    }
-    .home-col { display: grid; gap: 16px; min-width: 0; }
-
-    /* hero */
-    .hero-card {
-      position: relative; overflow: hidden;
-      min-height: 214px;
-      display: flex; flex-direction: column; justify-content: flex-end;
-      padding: 22px;
-      background:
-        linear-gradient(180deg, rgba(120, 20, 80, .1), rgba(30, 8, 24, .78) 72%),
-        linear-gradient(160deg, #7d1b52, #43113a 46%, #24102b);
-    }
-    .hero-card {
-      background: linear-gradient(180deg, #73204f 0%, #531345 40%, #2c0d28 100%);
-    }
-    .hero-card::after {
-      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 66%;
-      background: linear-gradient(180deg, rgba(20, 7, 20, 0), rgba(20, 7, 20, .74));
-      z-index: 1; pointer-events: none;
-    }
-    .hero-sky { position: absolute; inset: 0; overflow: hidden; }
-    .hero-sun {
-      position: absolute; right: 15%; bottom: 84px;
-      width: 86px; height: 86px; border-radius: 50%;
-      background: radial-gradient(circle at 50% 42%, #fff3e2 0%, #ffd0ac 42%, #ff9bb6 78%, #f07fa2 100%);
-    }
-    .hero-sun::after {
-      content: ''; position: absolute; inset: -42px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 196, 160, .3), rgba(255, 120, 150, .1) 46%, transparent 70%);
-    }
-    .hero-haze {
-      position: absolute; left: 0; right: 0; bottom: 72px; height: 64px;
-      background: linear-gradient(180deg, rgba(255, 150, 180, .18), rgba(255, 150, 180, 0));
-    }
-    .hero-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 58%; display: block; }
-    .hero-copy { position: relative; z-index: 2; }
-    .hero-days {
-      display: none; align-items: center; gap: 7px;
-      width: max-content; max-width: 100%;
-      margin-bottom: 10px; padding: 6px 13px; border-radius: 999px;
-      background: rgba(12, 4, 12, .42); border: 1px solid rgba(255, 160, 200, .22);
-      font-size: 11.5px; letter-spacing: .6px; color: #ffd9e8;
-    }
-    .hero-days b { font-size: 15px; font-weight: 600; letter-spacing: 0; }
-    @media (max-width: 900px) { .hero-days { display: inline-flex; } }
-    .hero-hello {
-      font-size: clamp(19px, 3.6vw, 26px); font-weight: 600; line-height: 1.16;
-      letter-spacing: .2px; max-width: 22ch;
-    }
-    .hero-hello em {
-      font-family: 'Great Vibes', cursive; font-style: normal;
-      font-weight: 400; color: #ffc2da; font-size: 1.18em; letter-spacing: .5px;
-    }
-    .hero-line {
-      margin-top: 6px; font-size: 13px; color: rgba(255, 224, 235, .82); max-width: 34ch;
-    }
+    /* ── buttons ── */
     .btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 11px 20px; border-radius: 999px;
-      background: linear-gradient(100deg, var(--pink), var(--pink-2));
-      color: #fff; font-size: 13px; font-weight: 500; letter-spacing: .2px;
-      box-shadow: 0 12px 26px -14px rgba(255, 61, 122, .95);
-      transition: transform .2s, box-shadow .25s, filter .25s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 20px; border-radius: 999px;
+      background: linear-gradient(135deg, var(--pink-2), var(--pink-deep));
+      color: #fff; font-size: 13.5px; font-weight: 500;
+      box-shadow: 0 12px 24px -14px rgba(216, 27, 96, .95);
+      transition: transform .18s, filter .2s;
     }
     .btn svg { width: 15px; height: 15px; }
-    .btn:hover { filter: brightness(1.06); box-shadow: 0 14px 30px -12px rgba(255, 61, 122, 1); }
     .btn:active { transform: scale(.97); }
-    .btn.ghost {
-      background: rgba(255, 95, 162, .12); color: #ffd0e2;
-      border: 1px solid var(--line-2); box-shadow: none;
-    }
-    .btn.small { padding: 8px 15px; font-size: 12px; }
-    .hero-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; }
+    .btn.small { padding: 8px 14px; font-size: 12px; }
+    .btn.ghost { background: #fff; color: var(--pink-deep); box-shadow: inset 0 0 0 1px var(--line-2); }
+    .btn.ghost:active { background: var(--pink-soft); }
+    .btn.wide { width: 100%; }
+    .btn:disabled { opacity: .6; }
 
-    /* timer */
-    .timer-card { text-align: center; padding-top: 20px; }
+    /* ── home: hero ── */
+    .hero {
+      position: relative; overflow: hidden;
+      border-radius: var(--radius);
+      min-height: 186px;
+      display: flex; align-items: flex-end;
+      padding: 18px;
+      background: linear-gradient(150deg, #f7a6c6, #d9336d 52%, #8d0f44);
+      box-shadow: var(--shadow-2);
+      margin-bottom: 14px;
+      color: #fff;
+    }
+    .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .hero-veil {
+      position: absolute; inset: 0;
+      background: linear-gradient(100deg, rgba(60, 4, 28, .72) 0%, rgba(60, 4, 28, .34) 46%, rgba(60, 4, 28, .1) 100%);
+    }
+    .hero-copy { position: relative; z-index: 1; }
+    .hero-hello { font-size: 13px; opacity: .92; }
+    .hero-name { font-family: 'Great Vibes', cursive; font-size: 34px; line-height: 1.05; margin: 1px 0 4px; }
+    .hero-line { font-size: 12px; line-height: 1.5; opacity: .92; max-width: 250px; }
+    .hero-cta {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 12px; padding: 9px 15px; border-radius: 999px;
+      background: rgba(255, 255, 255, .22); color: #fff;
+      font-size: 12px; font-weight: 500;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .38);
+    }
+    .hero-cta svg { width: 13px; height: 13px; }
+    .hero-hearts { position: absolute; inset: 0; overflow: hidden; opacity: .5; }
+    .hero-hearts svg { position: absolute; color: #fff; }
+    .hero-hearts .h1 { width: 60px; top: -12px; right: 18px; transform: rotate(14deg); opacity: .22; }
+    .hero-hearts .h2 { width: 26px; top: 58px; right: 76px; transform: rotate(-12deg); opacity: .34; }
+    .hero-hearts .h3 { width: 16px; top: 24px; right: 116px; opacity: .5; }
+
+    /* ── home: timer ── */
+    .timer-card { text-align: center; padding: 16px 14px 14px; }
+    .timer-card .card-head { justify-content: center; margin-bottom: 4px; }
+    .timer-card .card-title { justify-content: center; }
     .timer-num {
-      font-size: clamp(48px, 9vw, 68px); font-weight: 700; line-height: 1;
-      letter-spacing: -2px; font-variant-numeric: tabular-nums;
-      color: #ff86b8;
+      font-size: 46px; font-weight: 700; line-height: 1;
+      letter-spacing: -1.5px;
+      color: var(--pink-deep);
     }
-    @supports (background-clip: text) {
-      .timer-num {
-        background: linear-gradient(120deg, #ffe3ee, var(--pink) 45%, var(--pink-2));
-        -webkit-background-clip: text; background-clip: text; color: transparent;
-      }
-    }
-    .timer-word {
-      margin-top: 4px; font-size: 13.5px; color: var(--muted);
-      letter-spacing: 1.4px; text-transform: uppercase; font-weight: 300;
-    }
+    .timer-word { font-size: 12px; color: var(--muted); margin-top: 3px; letter-spacing: .3px; }
     .timer-sub {
-      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);
-      font-size: 12.5px; color: var(--muted-2); font-variant-numeric: tabular-nums;
+      margin-top: 10px; padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 11px; color: var(--muted); line-height: 1.6;
     }
-    .timer-sub b { color: #ffd0e2; font-weight: 500; }
+    .timer-sub b { color: var(--pink-deep); font-weight: 600; }
 
-    /* memories */
-    .mem-grid {
-      display: grid; gap: 12px;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* ── quick actions ── */
+    .section-label { font-size: 13px; font-weight: 600; margin: 4px 2px 10px; }
+    .qa-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 16px; }
+    .qa {
+      display: grid; justify-items: center; gap: 7px;
+      padding: 12px 4px 10px; border-radius: var(--radius-sm);
+      background: #fff; box-shadow: var(--shadow);
+      font-size: 10px; color: var(--ink-2); text-align: center; line-height: 1.25;
+      transition: transform .18s;
     }
+    .qa:active { transform: scale(.96); }
+    .qa-ico {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--pink-soft); color: var(--pink-deep);
+    }
+    .qa-ico svg { width: 17px; height: 17px; }
+
+    /* ── the distance ── */
+    .who-clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .clock {
+      padding: 12px 8px 10px; border-radius: var(--radius-sm); text-align: center;
+      background: var(--card-2); border: 1px solid var(--line);
+    }
+    .clock.me { border-color: #ffc2d8; background: #fff3f8; }
+    .clock-name { display: block; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+    .clock-time { display: block; margin-top: 2px; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .clock-tz { display: block; margin-top: 1px; font-size: 10px; color: var(--muted-2); }
+    .distance-line { margin-top: 9px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; line-height: 1.45; }
+    .distance-line b { color: var(--pink-deep); font-weight: 600; }
+    .distance-line svg { width: 13px; height: 13px; color: var(--pink); flex: 0 0 auto; }
+    .distance-line[hidden] { display: none; }
+
+    /* ── memories ── */
+    .chips { display: flex; gap: 7px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      padding: 7px 14px; border-radius: 999px;
+      background: #fff; color: var(--muted); font-size: 12px;
+      box-shadow: var(--shadow);
+      transition: background .2s, color .2s;
+    }
+    .chip.on { background: linear-gradient(135deg, var(--pink-2), var(--pink-deep)); color: #fff; }
+
+    .mem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
     .mem {
       position: relative; overflow: hidden;
-      border-radius: 15px;
-      background: linear-gradient(160deg, var(--panel-3), var(--panel-2));
-      border: 1px solid var(--line);
-      content-visibility: auto;
-      contain-intrinsic-size: 190px;
-      transition: transform .25s, border-color .25s;
+      background: #fff; border-radius: var(--radius-sm);
+      box-shadow: var(--shadow);
+      display: flex; flex-direction: column;
+      animation: rise .3s ease backwards;
     }
-    .mem:hover { transform: translateY(-3px); border-color: var(--line-2); }
     .mem-photo {
-      display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
-      background: linear-gradient(150deg, #4a1338, #2a0f29);
+      width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+      background: #ffeaf3;
     }
     .mem-photo--none {
       display: grid; place-items: center;
-      background: linear-gradient(150deg, rgba(255, 95, 162, .16), rgba(90, 18, 70, .3));
+      background:
+        radial-gradient(70% 70% at 50% 30%, #ffd2e3, #ffe9f2 70%);
+      color: #ffb3cd;
     }
-    .mem-photo--none svg { width: 30px; height: 30px; color: rgba(255, 160, 200, .5); }
-    .mem-body { padding: 10px 12px 12px; }
-    .mem-date {
-      font-size: 10.5px; letter-spacing: 1.1px; text-transform: uppercase;
-      color: var(--muted-2); display: flex; align-items: center; gap: 5px;
-    }
+    .mem-photo--none svg { width: 30px; height: 30px; }
+    .mem-body { padding: 9px 10px 11px; }
+    .mem-date { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted-2); }
     .mem-date svg { width: 11px; height: 11px; }
-    .mem-title { margin-top: 3px; font-size: 13.5px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
-    .mem-caption {
-      margin-top: 3px; font-size: 11.5px; color: var(--muted);
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    }
+    .mem-title { margin-top: 3px; font-size: 12.5px; font-weight: 500; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+    .mem-caption { margin-top: 2px; font-size: 11px; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
     .mem-del {
       position: absolute; top: 7px; right: 7px;
-      width: 26px; height: 26px; border-radius: 50%;
+      width: 24px; height: 24px; border-radius: 50%;
       display: grid; place-items: center;
-      background: rgba(14, 4, 12, .74); color: #ffb9d2;
-      opacity: 0; transition: opacity .2s, background .2s;
+      background: rgba(255, 255, 255, .88); color: var(--pink-deep);
+      box-shadow: 0 4px 10px -6px rgba(0, 0, 0, .4);
     }
-    .mem:hover .mem-del, .mem:focus-within .mem-del { opacity: 1; }
-    .mem-del:hover { background: rgba(200, 20, 70, .9); color: #fff; }
-    .mem-del svg { width: 13px; height: 13px; }
-    @media (hover: none) { .mem-del { opacity: 1; } }
+    .mem-del svg { width: 12px; height: 12px; }
+    .mem-heart { position: absolute; top: 7px; right: 7px; color: #fff; }
+    .mem-heart svg { width: 15px; height: 15px; }
 
-    /* notes */
+    .add-pill { display: flex; justify-content: center; margin: 16px 0 4px; }
+    .add-pill .btn { padding: 12px 26px; }
+
+    /* ── gallery ── */
+    .gal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .gal { position: relative; border-radius: var(--radius-sm); overflow: hidden; background: #ffeaf3; box-shadow: var(--shadow); }
+    .gal img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+    .gal-cap {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      padding: 18px 9px 7px;
+      background: linear-gradient(transparent, rgba(50, 4, 24, .62));
+      color: #fff; font-size: 10.5px; line-height: 1.3;
+    }
+
+    /* ── notes ── */
+    .note-feature {
+      background: #fff; border-radius: var(--radius);
+      padding: 20px 18px 16px; box-shadow: var(--shadow-2);
+      margin-bottom: 14px; position: relative; overflow: hidden;
+    }
+    .note-feature::before {
+      content: ''; position: absolute; top: -30px; right: -30px;
+      width: 90px; height: 90px; border-radius: 50%;
+      background: radial-gradient(circle, #ffe1ec, transparent 70%);
+    }
+    .note-feature-text {
+      font-family: 'Great Vibes', cursive;
+      font-size: 22px; line-height: 1.5; color: var(--ink-2);
+      position: relative; overflow-wrap: anywhere;
+    }
+    .note-feature-meta { margin-top: 10px; font-size: 11px; color: var(--muted); }
+    .note-feature .btn { margin-top: 14px; }
+
     .note-card {
       position: relative;
-      border-radius: 18px; padding: 20px 22px;
-      background: linear-gradient(150deg, #eb6fa6, #d94b90 55%, #c33d80);
-      color: #3b0a22;
-      box-shadow: 0 14px 30px -18px rgba(200, 30, 100, .9);
+      background: #fff; border-radius: var(--radius-sm);
+      padding: 13px 14px; margin-bottom: 10px;
+      box-shadow: var(--shadow);
     }
-    .note-card::after {
-      content: ''; position: absolute; right: 16px; bottom: 12px;
-      width: 40px; height: 40px; opacity: .18;
-      background: currentColor;
-      -webkit-mask: var(--heart) center / contain no-repeat;
-      mask: var(--heart) center / contain no-repeat;
-    }
-    .note-body {
-      font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic;
-      font-size: 17px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere;
-    }
-    .note-meta {
-      margin-top: 12px; font-size: 11px; letter-spacing: .6px;
-      color: rgba(59, 10, 34, .72); font-family: 'Outfit', sans-serif; font-style: normal;
-      display: flex; align-items: center; gap: 8px;
-    }
-    .note-meta b { font-weight: 600; }
+    .note-body { font-size: 13px; line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
+    .note-meta { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 10.5px; color: var(--muted-2); }
+    .note-meta b { color: var(--pink-deep); font-weight: 500; }
+    .note-meta svg { width: 12px; height: 12px; color: var(--pink); }
     .note-del {
       margin-left: auto; width: 22px; height: 22px; border-radius: 50%;
-      display: grid; place-items: center; color: rgba(59, 10, 34, .6);
-      background: rgba(255, 255, 255, .18);
+      display: grid; place-items: center; color: var(--muted-2); background: var(--card-2);
     }
-    .note-del:hover { background: rgba(255, 255, 255, .34); }
-    .note-del svg { width: 12px; height: 12px; }
-    .note-list { display: grid; gap: 12px; }
+    .note-del svg { width: 10px; height: 10px; }
 
-    /* quick actions */
-    .qa-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
-    .qa {
-      display: grid; justify-items: center; gap: 7px;
-      padding: 13px 6px 11px; border-radius: 14px;
-      background: rgba(46, 21, 46, .7);
-      border: 1px solid var(--line);
-      color: var(--muted); font-size: 10.5px; line-height: 1.2; text-align: center;
-      transition: background .22s, color .22s, transform .18s, border-color .22s;
+    /* ── activities ── */
+    .act-list { display: grid; gap: 10px; }
+    .act {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-radius: var(--radius-sm);
+      background: #fff; box-shadow: var(--shadow);
+      transition: transform .18s, background .2s;
+      text-align: left; width: 100%;
     }
-    .qa svg { width: 17px; height: 17px; color: var(--pink); }
-    .qa:hover { background: rgba(255, 95, 162, .16); color: #fff; border-color: var(--line-2); }
-    .qa:active { transform: scale(.96); }
-
-    /* empty states */
-    .empty {
-      display: grid; justify-items: center; gap: 8px;
-      padding: 26px 16px; text-align: center;
-      border-radius: 16px; border: 1px dashed rgba(255, 120, 170, .2);
-      background: rgba(38, 17, 38, .35);
-    }
-    .empty-icon {
-      width: 34px; height: 34px; color: rgba(255, 150, 195, .55);
+    .act:active { transform: scale(.985); }
+    .act-ico {
+      width: 40px; height: 40px; border-radius: 13px; flex: 0 0 auto;
       display: grid; place-items: center;
+      background: var(--pink-soft); color: var(--pink-deep);
     }
-    .empty-icon svg { width: 28px; height: 28px; }
-    .empty-line { font-size: 13px; color: var(--muted); max-width: 30ch; }
-    .empty .btn { margin-top: 2px; }
+    .act-ico svg { width: 19px; height: 19px; }
+    .act-copy { min-width: 0; flex: 1 1 auto; }
+    .act-title { display: block; font-size: 13px; font-weight: 500; }
+    .act-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .act-go { color: var(--muted-2); flex: 0 0 auto; }
+    .act-go svg { width: 16px; height: 16px; }
+    .act.done { background: #fff4f9; }
+    .act.done .act-ico { background: var(--pink); color: #fff; }
+    .act.done .act-go { color: var(--pink); }
 
-    /* view headers */
-    .view-head {
-      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-      margin: 4px 0 16px;
+    /* ── the love timer page ── */
+    .ring-card { text-align: center; padding: 22px 16px 18px; }
+    .ring-wrap { position: relative; width: 190px; height: 190px; margin: 0 auto; }
+    .ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-track { fill: none; stroke: #ffe3ee; stroke-width: 12; }
+    .ring-fill {
+      fill: none; stroke: url(#ringGrad); stroke-width: 12; stroke-linecap: round;
+      stroke-dasharray: 540; stroke-dashoffset: 540;
+      transition: stroke-dashoffset .8s ease;
     }
-    .view-title { font-size: clamp(19px, 3.4vw, 24px); font-weight: 600; }
-    .view-title span {
-      display: block; font-family: 'Great Vibes', cursive; font-weight: 400;
-      font-size: .78em; color: rgba(255, 170, 200, .8); letter-spacing: .4px;
+    .ring-mid {
+      position: absolute; inset: 0;
+      display: grid; place-content: center; gap: 0;
     }
-    .view-head .btn { margin-left: auto; }
-    .moments-grid {
-      display: grid; gap: 14px;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    .ring-days { font-size: 46px; font-weight: 700; line-height: 1; color: var(--pink-deep); letter-spacing: -1.5px; }
+    .ring-word { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .ring-since { margin-top: 16px; font-size: 12px; color: var(--muted); }
+    .ring-since b { color: var(--ink-2); font-weight: 500; }
+    .ring-quote {
+      margin: 16px 0 0; padding: 14px 16px; border-radius: var(--radius-sm);
+      background: var(--card-2); border: 1px solid var(--line);
+      font-family: 'Great Vibes', cursive; font-size: 19px; line-height: 1.45; color: var(--ink-2);
     }
 
-    /* settings */
+    /* ── settings ── */
+    .profile-card {
+      display: flex; align-items: center; gap: 13px;
+      padding: 15px; border-radius: var(--radius);
+      background: #fff; box-shadow: var(--shadow); margin-bottom: 14px;
+      text-align: left; width: 100%;
+    }
+    .profile-ring {
+      width: 60px; height: 60px; flex: 0 0 auto; padding: 3px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--pink-2), var(--pink-deep));
+    }
+    .profile-ring span {
+      display: grid; place-items: center; width: 100%; height: 100%;
+      border-radius: 50%; background: #fff; color: var(--pink-deep);
+      font-size: 19px; font-weight: 600;
+    }
+    .profile-copy { display: block; min-width: 0; flex: 1 1 auto; }
+    .profile-name { display: block; font-size: 15px; font-weight: 600; }
+    .profile-sub { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .profile-edit {
+      margin-top: 7px; display: inline-flex; padding: 5px 12px; border-radius: 999px;
+      background: var(--pink-soft); color: var(--pink-deep); font-size: 11px;
+    }
+
+    .set-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 14px; }
     .set-row {
       display: flex; align-items: center; gap: 12px;
-      padding: 14px 2px; border-bottom: 1px solid var(--line);
+      padding: 13px 15px; border-bottom: 1px solid var(--line);
+      width: 100%; text-align: left;
     }
     .set-row:last-child { border-bottom: 0; }
-    .set-label { font-size: 13.5px; font-weight: 500; }
-    .set-hint { font-size: 11.5px; color: var(--muted-2); margin-top: 2px; }
-    .set-row .grow { flex: 1 1 auto; min-width: 0; }
-    .seg { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(46, 21, 46, .8); border: 1px solid var(--line); }
-    .seg button {
-      padding: 7px 14px; border-radius: 999px; font-size: 12px; color: var(--muted);
-      transition: background .22s, color .22s;
+    .set-ico {
+      width: 32px; height: 32px; border-radius: 10px; flex: 0 0 auto;
+      display: grid; place-items: center;
+      background: var(--pink-soft); color: var(--pink-deep);
     }
-    .seg button.on { background: linear-gradient(100deg, var(--pink), var(--pink-2)); color: #fff; font-weight: 500; }
-    .dot-live {
-      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
-      background: #42e0a0; box-shadow: 0 0 8px rgba(66, 224, 160, .8); margin-right: 6px;
-    }
-    .dot-live.off { background: #ff6b8a; box-shadow: 0 0 8px rgba(255, 107, 138, .8); }
+    .set-ico svg { width: 16px; height: 16px; }
+    .set-row .grow { display: block; flex: 1 1 auto; min-width: 0; }
+    .set-label { display: block; font-size: 13px; font-weight: 500; color: var(--ink); }
+    .set-hint { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+    .set-go { color: var(--muted-2); flex: 0 0 auto; }
+    .set-go svg { width: 15px; height: 15px; }
 
-    /* ══════════ sheets ══════════ */
+    .switch {
+      flex: 0 0 auto; width: 44px; height: 26px; border-radius: 999px;
+      background: #f1dbe5; position: relative; transition: background .22s;
+    }
+    .switch::after {
+      content: ''; position: absolute; top: 3px; left: 3px;
+      width: 20px; height: 20px; border-radius: 50%; background: #fff;
+      box-shadow: 0 2px 6px -2px rgba(0, 0, 0, .35);
+      transition: transform .22s;
+    }
+    .switch.on { background: linear-gradient(135deg, var(--pink-2), var(--pink-deep)); }
+    .switch.on::after { transform: translateX(18px); }
+
+    .set-field { padding: 0 15px 14px; }
+    .set-field:first-of-type { padding-top: 14px; }
+    .field-label { display: block; font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .input, .textarea, .select {
+      width: 100%; padding: 11px 13px; border-radius: 13px;
+      background: var(--card-2); color: var(--ink);
+      border: 1px solid var(--line-2); font-size: 14px;
+      outline: none; transition: border-color .2s, background .2s;
+    }
+    .input::placeholder, .textarea::placeholder { color: var(--muted-2); }
+    .input:focus, .textarea:focus, .select:focus { border-color: var(--pink); background: #fff; }
+    .textarea { min-height: 92px; resize: vertical; line-height: 1.55; }
+    input[type="date"].input, input[type="date"].select { color-scheme: light; }
+
+    /* ── stat tiles ── */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 14px; }
+    .stat {
+      background: #fff; border-radius: var(--radius-sm); box-shadow: var(--shadow);
+      padding: 13px 6px 11px; text-align: center;
+    }
+    .stat-ico { color: var(--pink); display: grid; place-items: center; margin-bottom: 5px; }
+    .stat-ico svg { width: 18px; height: 18px; }
+    .stat-num { font-size: 17px; font-weight: 700; color: var(--ink); }
+    .stat-word { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+    /* ── the distance settings ── */
+    .sheet-actions { display: flex; gap: 9px; padding: 0 15px 15px; }
+    .sheet-actions .btn { flex: 1 1 auto; }
+
+    /* ── empty states ── */
+    .empty { text-align: center; padding: 26px 18px; }
+    .mem-grid > .empty, .gal-grid > .empty { grid-column: 1 / -1; }
+    .empty-icon { width: 54px; height: 54px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; background: var(--pink-soft); color: var(--pink); }
+    .empty-icon svg { width: 24px; height: 24px; }
+    .empty-line { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-bottom: 12px; }
+    .empty .btn { margin: 0 auto; }
+
+    /* ── bottom nav ── */
+    .nav {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      padding: 0 8px env(safe-area-inset-bottom, 0px);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: rgba(255, 255, 255, .96);
+      box-shadow: 0 -10px 26px -18px rgba(216, 27, 96, .5);
+      border-top: 1px solid var(--line);
+    }
+    .nav-btn {
+      display: grid; justify-items: center; align-content: center; gap: 3px;
+      color: var(--muted-2); font-size: 9.5px; letter-spacing: .2px;
+      transition: color .2s;
+    }
+    .nav-btn svg { width: 21px; height: 21px; }
+    .nav-btn.on { color: var(--pink-deep); }
+    .nav-btn.on svg { transform: translateY(-1px); }
+
+    /* ── sheets ── */
     .sheet-wrap {
       position: fixed; inset: 0; z-index: 90;
-      display: flex; align-items: center; justify-content: center;
-      padding: 20px;
-      background: rgba(8, 2, 8, .72);
+      display: flex; align-items: flex-end; justify-content: center;
+      background: rgba(74, 12, 44, .34);
       opacity: 0; pointer-events: none;
-      transition: opacity .28s ease;
+      transition: opacity .26s ease;
     }
     .sheet-wrap.open { opacity: 1; pointer-events: auto; }
     .sheet {
-      width: min(460px, 100%);
-      max-height: calc(100vh - 40px);
-      max-height: calc(100dvh - 40px);
-      overflow-y: auto;
-      padding: 22px;
-      border-radius: 22px;
-      background: linear-gradient(165deg, #2a1229, #180b18 70%);
-      border: 1px solid var(--line-2);
-      box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .95);
-      transform: translateY(14px) scale(.99);
-      transition: transform .3s cubic-bezier(.2, .85, .3, 1);
+      width: 100%; max-width: 480px;
+      max-height: 92vh; overflow-y: auto;
+      background: #fff;
+      border-radius: 26px 26px 0 0;
+      padding: 8px 0 calc(18px + env(safe-area-inset-bottom, 0px));
+      transform: translateY(22px);
+      transition: transform .28s cubic-bezier(.22, .9, .3, 1);
+      scrollbar-width: none;
     }
+    .sheet::-webkit-scrollbar { display: none; }
     .sheet-wrap.open .sheet { transform: none; }
-    .sheet-script {
-      font-family: 'Great Vibes', cursive; font-size: 22px; line-height: 1;
-      color: rgba(255, 170, 200, .9);
+    .sheet-grip { width: 40px; height: 4px; border-radius: 999px; background: var(--line-2); margin: 6px auto 10px; }
+    .sheet-head { display: flex; align-items: center; gap: 8px; padding: 0 18px 12px; }
+    .sheet-title { font-size: 16px; font-weight: 600; }
+    .sheet-close {
+      margin-left: auto; width: 30px; height: 30px; border-radius: 50%;
+      display: grid; place-items: center; background: var(--card-2); color: var(--muted);
     }
-    .sheet-title { font-size: 19px; font-weight: 600; margin-top: 2px; }
-    .field { margin-top: 14px; }
-    .field-label {
-      display: block; font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase;
-      color: var(--muted-2); margin-bottom: 6px;
-    }
-    .input, .textarea {
-      width: 100%; padding: 11px 13px; border-radius: 12px;
-      background: rgba(14, 5, 14, .7); color: #fff;
-      border: 1px solid var(--line); font-family: inherit; font-size: 14px;
-      outline: none; transition: border-color .2s;
-    }
-    .textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
-    .input:focus, .textarea:focus { border-color: rgba(255, 95, 162, .6); }
-    .input::placeholder, .textarea::placeholder { color: var(--muted-2); }
-    input[type="date"].input { color-scheme: dark; }
+    .sheet-close svg { width: 14px; height: 14px; }
+    .sheet-body { padding: 0 18px; }
+    .sheet-body .field-label { margin-top: 12px; }
+    .sheet-foot { padding: 16px 18px 4px; display: flex; gap: 9px; }
+    .sheet-foot .btn { flex: 1 1 auto; }
+    .sheet-status { padding: 10px 18px 0; font-size: 12px; color: var(--muted); min-height: 16px; }
+    .sheet-status.bad { color: #d02b5e; }
     .photo-btn {
       display: flex; align-items: center; gap: 10px;
-      padding: 10px 13px; border-radius: 12px;
-      border: 1px dashed rgba(255, 120, 170, .34);
-      background: rgba(46, 21, 46, .5); color: var(--muted); font-size: 13px;
-      width: 100%; text-align: left;
+      padding: 11px 13px; border-radius: 13px; width: 100%;
+      border: 1px dashed #f5b7d0; background: var(--card-2); color: var(--muted); font-size: 13px;
+      text-align: left;
     }
-    .photo-btn.has { border-style: solid; border-color: rgba(255, 95, 162, .5); color: #fff; }
     .photo-btn svg { width: 16px; height: 16px; color: var(--pink); flex: 0 0 auto; }
-    .photo-preview {
-      width: 100%; aspect-ratio: 16 / 9; margin-top: 10px; border-radius: 12px;
-      object-fit: cover; display: block; background: #241025;
-    }
-    .photo-preview[hidden] { display: none; }
-    .sheet-actions { display: flex; gap: 9px; margin-top: 18px; }
-    .sheet-actions .btn { flex: 1 1 auto; justify-content: center; }
-    .sheet-status {
-      margin-top: 10px; min-height: 16px; font-size: 12px; color: var(--muted);
-      text-align: center;
-    }
-    .sheet-status.bad { color: #ff9bb4; }
-    .sheet-close {
-      position: absolute; top: 14px; right: 14px;
-      width: 30px; height: 30px; border-radius: 50%;
-      display: grid; place-items: center; color: var(--muted);
-      background: rgba(255, 255, 255, .06);
-    }
-    .sheet-close:hover { color: #fff; background: rgba(255, 255, 255, .12); }
-    .sheet { position: relative; }
+    .photo-btn.has { border-style: solid; border-color: #f19ab9; color: var(--ink-2); background: #fff; }
+    .photo-preview { width: 100%; max-height: 180px; object-fit: cover; border-radius: 13px; margin-top: 9px; }
 
     /* ── the gate ── */
     .gate {
       position: fixed; inset: 0; z-index: 120;
       display: flex; align-items: center; justify-content: center;
-      padding: 24px 18px;
+      padding: 22px 18px;
       background:
-        radial-gradient(80% 60% at 50% 16%, rgba(150, 20, 80, .45), transparent 70%),
-        linear-gradient(180deg, #17091a, #0b040d);
-      transition: opacity .5s ease, transform .5s ease;
+        radial-gradient(80% 55% at 50% 10%, #ffd2e5 0%, transparent 62%),
+        linear-gradient(180deg, #ffe7f1 0%, #fff4f9 60%, #ffe3ee 100%);
       overflow-y: auto;
+      transition: opacity .45s ease, transform .45s ease;
     }
     .gate.gone { opacity: 0; transform: scale(1.02); pointer-events: none; }
     .gate[hidden] { display: none; }
+    .gate-inner { width: min(370px, 100%); text-align: center; }
+    .gate-logo { width: 92px; height: 92px; margin: 0 auto 6px; }
+    .gate-logo svg { width: 100%; height: 100%; }
+    .gate-title { font-family: 'Great Vibes', cursive; font-size: 44px; line-height: 1; color: var(--pink-deep); }
+    .gate-tag { margin-top: 3px; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
     .gate-card {
-      width: min(382px, 100%); text-align: center;
-      padding: 26px 22px 22px; border-radius: 24px;
-      background: linear-gradient(165deg, rgba(50, 21, 48, .94), rgba(20, 9, 20, .97));
-      border: 1px solid var(--line-2);
-      box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .95);
+      margin-top: 22px; background: #fff; border-radius: 26px;
+      padding: 20px 18px 18px; box-shadow: var(--shadow-2);
+      text-align: left;
     }
-    .gate-mark {
-      display: block; width: 46px; height: 46px; margin: 0 auto 10px;
-      background: linear-gradient(150deg, #ffb3c9, var(--pink-2));
-      -webkit-mask: var(--heart) center / contain no-repeat;
-      mask: var(--heart) center / contain no-repeat;
-    }
-    .gate-script { font-family: 'Great Vibes', cursive; font-size: 21px; color: rgba(255, 175, 205, .9); }
-    .gate-title { font-size: 30px; font-weight: 700; letter-spacing: .3px; }
-    .gate-sub { margin-top: 3px; font-size: 12px; color: var(--muted-2); }
-    .gate-who { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 18px 0 6px; }
+    .gate-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
     .gate-who button {
-      display: grid; justify-items: center; gap: 6px;
-      padding: 12px 8px 10px; border-radius: 16px;
-      background: rgba(46, 21, 46, .7); border: 1px solid var(--line);
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 10px; border-radius: 13px;
+      background: var(--card-2); border: 1px solid var(--line-2);
       color: var(--muted); font-size: 12px;
-      transition: border-color .25s, background .25s, color .25s, transform .18s;
+      transition: border-color .2s, background .2s, color .2s, transform .16s;
     }
+    .gate-who button:active { transform: scale(.98); }
     .gate-who button b {
-      display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
-      background: linear-gradient(150deg, #ff9dc0, #d81b60); color: #fff;
-      font-size: 14px; font-weight: 600;
+      width: 26px; height: 26px; border-radius: 50%; flex: 0 0 auto;
+      display: grid; place-items: center;
+      background: linear-gradient(145deg, var(--pink-2), var(--pink-deep));
+      color: #fff; font-size: 12px; font-weight: 600;
     }
-    .gate-who button.on { border-color: rgba(255, 95, 162, .6); background: rgba(255, 95, 162, .14); color: #fff; }
-    .gate-who button:active { transform: scale(.97); }
-    .gate-form { text-align: left; margin-top: 12px; }
-    .gate-pass { text-align: center; letter-spacing: 3px; font-size: 16px; padding: 12px 14px; }
-    .gate-hint { margin-top: 6px; font-size: 11px; color: var(--muted-2); text-align: center; }
-    .gate-go { width: 100%; justify-content: center; margin-top: 14px; }
-    .gate-status { margin-top: 10px; min-height: 16px; font-size: 12px; color: var(--muted); text-align: center; }
-    .gate-status.bad { color: #ffa0b8; }
+    .gate-who button.on { border-color: var(--pink); background: #fff3f8; color: var(--pink-deep); }
+    .gate-go { width: 100%; margin-top: 16px; }
+    .gate-status { margin-top: 10px; min-height: 16px; font-size: 11.5px; color: var(--muted); text-align: center; }
+    .gate-status.bad { color: #d02b5e; }
+    .gate-note { margin-top: 14px; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.5; }
 
-    /* ── the distance ── */
-    .who-clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-    .clock {
-      padding: 12px 8px 10px; border-radius: 14px; text-align: center;
-      background: rgba(46, 21, 46, .6); border: 1px solid var(--line);
+    /* ── toast ── */
+    .toast {
+      position: fixed; left: 50%; bottom: calc(var(--nav-h) + 22px + env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 14px);
+      max-width: min(340px, calc(100vw - 44px));
+      padding: 10px 16px; border-radius: 999px;
+      background: #3a0f24; color: #fff; font-size: 12px; text-align: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity .24s, transform .24s;
+      z-index: 100;
     }
-    .clock.me { border-color: rgba(255, 120, 170, .32); background: rgba(255, 95, 162, .1); }
-    .clock-name { display: block; font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted-2); }
-    .clock-time { display: block; margin-top: 3px; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .clock-tz { display: block; margin-top: 2px; font-size: 10px; color: var(--muted-2); }
-    .distance-line {
-      margin-top: 10px; font-size: 12.5px; color: var(--muted);
-      display: flex; align-items: center; gap: 7px;
-    }
-    .distance-line b { color: #ffd6e6; font-weight: 500; }
-    .distance-line svg { width: 13px; height: 13px; color: var(--pink); flex: 0 0 auto; }
-    .distance-line[hidden] { display: none; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
     /* ── pull down to refresh ── */
     .refresh {
@@ -618,508 +643,565 @@
       transform: translate(-50%, -16px); z-index: 50;
       display: flex; align-items: center; gap: 8px;
       padding: 7px 14px; border-radius: 999px;
-      background: rgba(48, 20, 46, .97); border: 1px solid var(--line-2);
-      font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted);
+      background: #fff; box-shadow: var(--shadow-2);
+      font-size: 10px; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted);
       opacity: 0; pointer-events: none;
       transition: opacity .2s ease, transform .2s ease;
     }
     .refresh.on { opacity: 1; transform: translate(-50%, 0); }
-    .refresh-dot {
-      width: 11px; height: 11px; border-radius: 50%;
-      border: 1.5px solid rgba(255, 150, 195, .45); border-top-color: var(--pink);
-    }
+    .refresh-dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #ffc6db; border-top-color: var(--pink); }
     .refresh.busy .refresh-dot { animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .select {
-      width: 100%; padding: 10px 12px; border-radius: 12px;
-      background: rgba(14, 5, 14, .7); color: #fff; border: 1px solid var(--line);
-      font-family: inherit; font-size: 13.5px; outline: none;
-    }
-    .select:focus { border-color: rgba(255, 95, 162, .6); }
-    .set-field { margin-top: 12px; }
+    .dot-live { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #34c77b; margin-right: 5px; vertical-align: 1px; }
+    .dot-live.off { background: #f0a4bd; }
 
-    /* ── toast ── */
-    .toast {
-      position: fixed; left: 50%; bottom: calc(var(--nav-h) + 18px + env(safe-area-inset-bottom, 0px));
-      transform: translate(-50%, 14px);
-      z-index: 95; padding: 11px 18px; border-radius: 999px;
-      background: rgba(48, 20, 46, .97);
-      border: 1px solid var(--line-2);
-      color: #ffe0ec; font-size: 12.5px; white-space: nowrap;
-      max-width: calc(100vw - 28px); overflow: hidden; text-overflow: ellipsis;
-      box-shadow: 0 16px 34px -18px rgba(0, 0, 0, .95);
-      opacity: 0; pointer-events: none;
-      transition: opacity .25s ease, transform .25s ease;
-    }
-    .toast.show { opacity: 1; transform: translate(-50%, 0); }
-
-    /* ══════════ phones ══════════ */
-    @media (max-width: 900px) {
-      .app { grid-template-columns: minmax(0, 1fr); }
-      .side {
-        position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
-        flex-direction: row; align-items: stretch; justify-content: space-between;
-        gap: 0;
-        padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
-        border-right: 0; border-top: 1px solid var(--line);
-        background: linear-gradient(180deg, rgba(28, 12, 28, .98), rgba(16, 7, 16, 1));
-      }
-      .brand, .side-foot { display: none; }
-      .nav { flex: 1 1 auto; flex-direction: row; justify-content: space-around; gap: 2px; }
-      .nav-btn {
-        flex: 1 1 0; flex-direction: column; gap: 3px;
-        padding: 6px 2px; border-radius: 12px; font-size: 9.5px; letter-spacing: .3px;
-        text-align: center; justify-content: center;
-      }
-      .nav-btn svg { width: 20px; height: 20px; }
-      .nav-btn.on { box-shadow: none; }
-
-      .topbar { padding: 10px 14px 8px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); flex-wrap: wrap; }
-      .search { order: 3; flex: 1 1 100%; max-width: none; margin-left: 0; padding: 9px 14px; }
-      .views { padding: 4px 14px calc(var(--nav-h) + 20px + env(safe-area-inset-bottom, 0px)); }
-
-      .home-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-      .hero-card { min-height: 190px; padding: 18px; }
-      .mem-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .qa-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-      .qa { padding: 11px 4px 9px; font-size: 9.5px; }
-      .moments-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .card { padding: 15px 14px 16px; }
-      .sheet-wrap { align-items: flex-end; padding: 0; }
-      .sheet {
-        width: 100%; max-height: 88dvh;
-        border-radius: 22px 22px 0 0;
-        padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
-      }
-      .toast { bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom, 0px)); }
-    }
-
-    @media (max-width: 380px) {
-      .mem-grid, .moments-grid { gap: 8px; }
-      .qa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 370px) {
+      .hero-name { font-size: 29px; }
+      .qa { font-size: 9px; }
+      .timer-num { font-size: 40px; }
+      .brand-name { font-size: 24px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: .001s !important;
-        animation-delay: 0s !important;
-        transition-duration: .001s !important;
-      }
+      *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
     }
   </style>
-  <noscript>
-    <style>
-      .view { display: block !important; }
-      .nav, .search, .icon-btn, .qa-grid { display: none !important; }
-    </style>
-  </noscript>
 </head>
 <body>
 
+  <!-- ═══ shell ═══ -->
   <div class="app" id="app">
-    <!-- ── sidebar / bottom bar ── -->
-    <aside class="side">
+
+    <div class="refresh" id="refresh" aria-hidden="true">
+      <span class="refresh-dot" aria-hidden="true"></span>
+      <span id="refreshText">pull down to refresh</span>
+    </div>
+
+    <header class="topbar">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" focusable="false">
+            <defs>
+              <linearGradient id="lgBrand" x1="8" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#ff9ec3"/><stop offset=".55" stop-color="#f4457f"/><stop offset="1" stop-color="#c81257"/>
+              </linearGradient>
+            </defs>
+            <path d="M24 42C15 35.3 6.5 28.9 6.5 19.8 6.5 13.9 11.2 9.2 17 9.2c2.9 0 5.5 1.3 7 3.4 1.5-2.1 4.1-3.4 7-3.4 5.8 0 10.5 4.7 10.5 10.6 0 9.1-8.5 15.5-17.5 22.2z" fill="url(#lgBrand)"/>
+            <path d="M28.6 19.4c0-2.2 1.8-4 4-4 1.1 0 2.1.4 2.8 1.2.7-.8 1.7-1.2 2.8-1.2 2.2 0 4 1.8 4 4 0 3.4-3.2 5.8-6.8 8.4-3.6-2.6-6.8-5-6.8-8.4z" fill="#fff" opacity=".95"/>
+          </svg>
+        </span>
         <div>
           <div class="brand-name">LoveHub</div>
-          <div class="brand-sub">for <span data-her>Sheamir</span></div>
+          <div class="brand-sub">Together, always</div>
         </div>
       </div>
-
-      <nav class="nav" id="nav" aria-label="sections">
-        <button class="nav-btn on" type="button" data-view="home">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.6 12 3.5l8.5 7.1"/><path d="M5.6 12.3V19a1.2 1.2 0 0 0 1.2 1.2h10.4A1.2 1.2 0 0 0 18.4 19v-6.7"/></svg>
-          Home
-        </button>
-        <button class="nav-btn" type="button" data-view="moments">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.6"/><circle cx="8.6" cy="9.6" r="1.5"/><path d="m4.4 17.2 4.4-4.2 3.4 3.2 2.6-2.4 4.8 4.4"/></svg>
-          Moments
-        </button>
-        <button class="nav-btn" type="button" data-view="notes">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.6h9.4L19 7.2V20a.9.9 0 0 1-.9.9H6A.9.9 0 0 1 5.1 20V4.5A.9.9 0 0 1 6 3.6Z"/><path d="M14.8 3.8v3.6H18M8.3 12.4h7M8.3 16h4.6"/></svg>
-          Notes
-        </button>
-        <button class="nav-btn" type="button" data-view="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 14.6a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.84 2.84l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.84-2.84l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.84-2.84l.06.06a1.7 1.7 0 0 0 1.88.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.84 2.84l-.06.06a1.7 1.7 0 0 0-.34 1.88V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.03Z"/></svg>
-          Settings
-        </button>
-      </nav>
-
-      <div class="side-foot">
-        <p class="side-script">together forever</p>
-        <a class="side-link" href="story.html">read our story</a>
-      </div>
-    </aside>
-
-    <!-- ── main ── -->
-    <div class="main">
-      <header class="topbar">
-        <div class="hello">
-          <div class="hello-script">welcome back,</div>
-          <div class="hello-name" data-her>Sheamir</div>
-        </div>
-
-        <label class="search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="m16 16 4 4"/></svg>
-          <input id="search" type="search" placeholder="Search our moments…" autocomplete="off" aria-label="Search our moments"/>
-        </label>
-
+      <div class="top-actions">
         <button class="icon-btn" id="pingBtn" type="button" aria-label="Send a heart">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 9.4a4.7 4.7 0 0 0-8.1-3.3A4.7 4.7 0 0 0 6 9.4c0 4.4 5 7.6 6 8.4.6-.5 2.9-2 4.5-4"/>
+            <path d="M4.6 5.6a6.6 6.6 0 0 1 9.4 0l.6.6.6-.6a6.6 6.6 0 0 1 9.4 9.4c-1 1-2.2 2-3.6 3"/>
+          </svg>
           <span class="badge" id="pingBadge" hidden>0</span>
         </button>
-
-        <button class="avatar" id="whoBtn" type="button" aria-label="Who is holding this phone?">S</button>
-      </header>
-
-      <div class="refresh" id="refresh" aria-hidden="true">
-        <span class="refresh-dot" aria-hidden="true"></span>
-        <span id="refreshText">pull down to refresh</span>
+        <button class="avatar" id="whoBtn" type="button" aria-label="My profile">G</button>
       </div>
+    </header>
 
-      <div class="views" id="views">
+    <div class="views" id="views">
 
-        <!-- ═══ home ═══ -->
-        <section class="view active" id="view-home" aria-label="Home">
-          <div class="home-grid">
-            <div class="home-col">
-              <article class="card hero-card">
-                <div class="hero-sky" aria-hidden="true">
-                  <div class="hero-haze"></div>
-                  <div class="hero-sun"></div>
-                  <svg class="hero-hills" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-                    <path d="M0 58c34-15 63-19 93-13 30 6 52 15 84 15 30 0 55-11 86-17 30-6 56-2 78 6 20 7 40 13 59 15v56H0Z" fill="rgba(122, 32, 84, .5)"/>
-                    <path d="M0 86c40-17 74-15 106-5 34 11 62 13 96 4 32-10 60-12 88-4 24 7 44 13 66 17v22H0Z" fill="rgba(22, 7, 20, .93)"/>
-                  </svg>
-                </div>
-                <div class="hero-copy">
-                  <p class="hero-days"><b id="heroDaysNum">0</b> days together</p>
-                  <h1 class="hero-hello">Welcome back, <em data-her>Sheamir</em></h1>
-                  <p class="hero-line">You make the ordinary days feel like something worth keeping.</p>
-                  <div class="hero-actions">
-                    <button class="btn" type="button" data-view="moments">
-                      Our moments
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
-                    </button>
-                    <button class="btn ghost" type="button" data-add="memory">Add a moment</button>
-                  </div>
-                </div>
-              </article>
+      <!-- ═══ home ═══ -->
+      <section class="view active" id="view-home" aria-label="Home">
 
-              <article class="card">
-                <div class="card-head">
-                  <span class="card-title">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
-                    Recent moments
-                  </span>
-                  <a class="card-link" href="#moments" data-view="moments">See all
-                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
-                  </a>
-                </div>
-                <div id="home-moments" class="mem-grid"></div>
-              </article>
-            </div>
-
-            <div class="home-col">
-              <article class="card timer-card">
-                <div class="card-head" style="justify-content:center;margin-bottom:6px">
-                  <span class="card-title">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12.4" r="7.6"/><path d="M12 8.4v4l2.6 1.8M9.4 2.6h5.2"/></svg>
-                    Our love timer
-                  </span>
-                </div>
-                <div class="timer-num" id="timerDays">0</div>
-                <div class="timer-word">days together</div>
-                <div class="timer-sub" id="timerSub">and counting</div>
-              </article>
-
-              <article class="card">
-                <div class="card-head">
-                  <span class="card-title">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg>
-                    The distance
-                  </span>
-                  <a class="card-link" href="#settings" data-view="settings">Where we are</a>
-                </div>
-                <div class="who-clocks">
-                  <div class="clock" id="clockHim">
-                    <span class="clock-name" data-him>Geahid</span>
-                    <span class="clock-time" id="timeHim">—</span>
-                    <span class="clock-tz" id="tzHim">Manila</span>
-                  </div>
-                  <div class="clock" id="clockHer">
-                    <span class="clock-name" data-her>Sheamir</span>
-                    <span class="clock-time" id="timeHer">—</span>
-                    <span class="clock-tz" id="tzHer">Manila</span>
-                  </div>
-                </div>
-                <p class="distance-line" id="apartLine"></p>
-                <p class="distance-line" id="awakeLine"></p>
-                <p class="distance-line" id="meetLine"></p>
-              </article>
-
-              <article class="card">
-                <div class="card-head">
-                  <span class="card-title">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.4h11.6L19 7V19.6H5z"/><path d="M8 9.4h8M8 13h5.4"/></svg>
-                    Love note
-                  </span>
-                  <a class="card-link" href="#notes" data-view="notes">All notes</a>
-                </div>
-                <div id="home-note"></div>
-              </article>
-
-              <article class="card">
-                <div class="card-head">
-                  <span class="card-title">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13.2 2.8-8.4 11h6l-1.4 7.4 8.4-11h-6z"/></svg>
-                    Quick actions
-                  </span>
-                </div>
-                <div class="qa-grid">
-                  <button class="qa" type="button" data-add="memory">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    Add moment
-                  </button>
-                  <button class="qa" type="button" data-add="note">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4.2L20 8.2a1.6 1.6 0 0 0 0-2.3l-1.9-1.9a1.6 1.6 0 0 0-2.3 0L4 15.8Z"/></svg>
-                    Write note
-                  </button>
-                  <button class="qa" type="button" data-add="photo">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="5.2" width="17.6" height="13.6" rx="2.4"/><circle cx="8.8" cy="10" r="1.4"/><path d="m4.6 17 4.6-4.4 3.4 3.2 2.6-2.4 4.4 4"/></svg>
-                    Add photo
-                  </button>
-                  <button class="qa" type="button" id="qaPing">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
-                    Send heart
-                  </button>
-                </div>
-              </article>
-            </div>
+        <div class="hero">
+          <img class="hero-img" id="heroImg" alt="" hidden/>
+          <div class="hero-veil" id="heroVeil" hidden></div>
+          <div class="hero-hearts" id="heroHearts" aria-hidden="true">
+            <svg class="h1" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
+            <svg class="h2" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
+            <svg class="h3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
           </div>
-        </section>
-
-        <!-- ═══ moments ═══ -->
-        <section class="view" id="view-moments" aria-label="Our moments">
-          <div class="view-head">
-            <h2 class="view-title">Our moments<span>everything we keep</span></h2>
-            <button class="btn small" type="button" data-add="memory">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Add moment
+          <div class="hero-copy">
+            <div class="hero-hello">Welcome back,</div>
+            <div class="hero-name" id="heroName" data-her-name>Sheamir</div>
+            <p class="hero-line">Every day with you is my favourite day.</p>
+            <button class="hero-cta" type="button" data-view="moments">
+              View our memories
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
             </button>
           </div>
-          <div id="all-moments" class="moments-grid"></div>
-        </section>
+        </div>
 
-        <!-- ═══ notes ═══ -->
-        <section class="view" id="view-notes" aria-label="Love notes">
-          <div class="view-head">
-            <h2 class="view-title">Love notes<span>little things said out loud</span></h2>
-            <button class="btn small" type="button" data-add="note">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Write one
-            </button>
+        <article class="card timer-card">
+          <div class="card-head">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
+              Our Love Timer
+            </span>
           </div>
-          <div id="all-notes" class="note-list"></div>
-        </section>
+          <div class="timer-num" id="timerDays">0</div>
+          <div class="timer-word">Days Together</div>
+          <div class="timer-sub" id="timerSub">and counting</div>
+        </article>
 
-        <!-- ═══ settings ═══ -->
-        <section class="view" id="view-settings" aria-label="Settings">
-          <div class="view-head">
-            <h2 class="view-title">Settings<span>just the two of us</span></h2>
+        <p class="section-label">Quick Actions</p>
+        <div class="qa-grid">
+          <button class="qa" type="button" data-add="memory">
+            <span class="qa-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="5" width="17.6" height="14" rx="2.6"/><path d="m4.8 16.4 4.4-4.2 3.4 3.2 2.6-2.4 4.4 4"/><circle cx="9" cy="9.4" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+            Add Memory
+          </button>
+          <button class="qa" type="button" data-add="note">
+            <span class="qa-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 3.6H7.2a1.4 1.4 0 0 0-1.4 1.4v14.6a1.4 1.4 0 0 0 1.4 1.4h11.4"/><path d="M9.6 8.4h7.4M9.6 12.4h5"/></svg></span>
+            Write Note
+          </button>
+          <button class="qa" type="button" data-add="photo">
+            <span class="qa-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.6h3l1.6-2.2h6.8L17 7.6h3v11H4z"/><circle cx="12" cy="12.8" r="3.4"/></svg></span>
+            Upload Photo
+          </button>
+          <button class="qa" type="button" id="qaPing">
+            <span class="qa-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg></span>
+            Send Heart
+          </button>
+        </div>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg>
+              The distance
+            </span>
+            <a class="card-link" href="#settings" data-view="settings">Set up
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </a>
           </div>
+          <div class="who-clocks">
+            <div class="clock" id="clockHim">
+              <span class="clock-name" data-him>Geahid</span>
+              <span class="clock-time" id="timeHim">—</span>
+              <span class="clock-tz" id="tzHim">Manila</span>
+            </div>
+            <div class="clock" id="clockHer">
+              <span class="clock-name" data-her>Sheamir</span>
+              <span class="clock-time" id="timeHer">—</span>
+              <span class="clock-tz" id="tzHer">Manila</span>
+            </div>
+          </div>
+          <p class="distance-line" id="apartLine" hidden></p>
+          <p class="distance-line" id="awakeLine" hidden></p>
+          <p class="distance-line" id="meetLine" hidden></p>
+        </article>
 
-          <article class="card">
-            <div class="set-row">
-              <div class="grow">
-                <div class="set-label">This phone is</div>
-                <div class="set-hint">So a note or a moment shows who it came from.</div>
-              </div>
-              <div class="seg" id="whoSeg">
-                <button type="button" data-who="him">Geahid</button>
-                <button type="button" data-who="her">Sheamir</button>
-              </div>
-            </div>
-            <div class="set-row">
-              <div class="grow">
-                <div class="set-label">Connection</div>
-                <div class="set-hint" id="syncHint"><span class="dot-live"></span>live — anything either of us adds appears on both phones</div>
-              </div>
-              <button class="btn ghost small" type="button" id="syncNow">Refresh</button>
-            </div>
-            <div class="set-row">
-              <div class="grow">
-                <div class="set-label">Stored on this phone</div>
-                <div class="set-hint">The last moments and notes are kept for when the signal drops.</div>
-              </div>
-              <button class="btn ghost small" type="button" id="clearCache">Clear</button>
-            </div>
-            <div class="set-row">
-              <div class="grow">
-                <div class="set-label">Notifications</div>
-                <div class="set-hint" id="notifHint">turn it on and her notes and moments will pop up on this phone</div>
-              </div>
-              <button class="btn small" type="button" id="notifBtn">Turn on</button>
-            </div>
-            <div class="set-row">
-              <div class="grow">
-                <div class="set-label">Install LoveHub</div>
-                <div class="set-hint" id="installHint">Put it on the home screen and it opens like an app — no address bar, no tabs.</div>
-              </div>
-              <button class="btn small" type="button" id="installBtn">Install</button>
-            </div>
-            <div class="set-row">
-              <div class="grow">
-                <div class="set-label">The story page</div>
-                <div class="set-hint">The long version, with the counters and our moods.</div>
-              </div>
-              <a class="btn ghost small" href="story.html">Open</a>
-            </div>
-            <div class="set-row">
-              <div class="grow">
-                <div class="set-label">Lock LoveHub</div>
-                <div class="set-hint">Asks for our anniversary again on this phone.</div>
-              </div>
-              <button class="btn ghost small" type="button" id="logOut">Lock</button>
-            </div>
-          </article>
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
+              Recent Moments
+            </span>
+            <a class="card-link" href="#moments" data-view="moments">See all
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+          <div id="home-moments" class="mem-grid"></div>
+        </article>
 
-          <article class="card" style="margin-top:16px">
-            <div class="card-head">
-              <span class="card-title">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg>
-                The two of us, apart
-              </span>
-            </div>
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.4h11.6L19 7V19.6H5z"/><path d="M8 9.4h8M8 13h5.4"/></svg>
+              Latest Note
+            </span>
+            <a class="card-link" href="#notes" data-view="notes">All notes
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+          <div id="home-note"></div>
+        </article>
 
-            <div class="set-field">
-              <label class="field-label" for="tzSelect">Where are you?</label>
-              <select class="select" id="tzSelect"></select>
-            </div>
+      </section>
 
-            <div class="set-field">
-              <label class="field-label" for="kmInput">How far apart (km)</label>
-              <input class="input" id="kmInput" type="number" inputmode="numeric" min="0" max="30000" placeholder="for example 6900"/>
-            </div>
+      <!-- ═══ memories ═══ -->
+      <section class="view" id="view-moments" aria-label="Memories">
+        <div class="page-head">
+          <button class="back" type="button" data-view="home" aria-label="Back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <h2 class="page-title">Memories<small>everything we kept</small></h2>
+          <span class="page-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
+          </span>
+        </div>
 
-            <div class="set-field">
-              <label class="field-label" for="meetDate">Next time we are together</label>
-              <input class="input" id="meetDate" type="date"/>
-            </div>
+        <div class="chips" id="memChips">
+          <button class="chip on" type="button" data-filter="all">All</button>
+          <button class="chip" type="button" data-filter="photos">Photos</button>
+          <button class="chip" type="button" data-filter="moments">Moments</button>
+          <button class="chip" type="button" data-filter="dates">Dates</button>
+        </div>
 
-            <div class="set-field">
-              <label class="field-label" for="meetLabel">Calling it</label>
-              <input class="input" id="meetLabel" type="text" maxlength="60" placeholder="back home, finally"/>
-            </div>
+        <div id="all-moments" class="mem-grid"></div>
 
-            <div class="sheet-actions">
-              <button class="btn" type="button" id="pairSave">Save</button>
-            </div>
-          </article>
-        </section>
+        <div class="add-pill">
+          <button class="btn" type="button" data-add="memory">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add Memory
+          </button>
+        </div>
+      </section>
 
-      </div>
+      <!-- ═══ activities ═══ -->
+      <section class="view" id="view-activities" aria-label="Activities">
+        <div class="page-head">
+          <button class="back" type="button" data-view="home" aria-label="Back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <h2 class="page-title">Activities<small>things to do, together</small></h2>
+          <span class="page-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.4 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.9-5.2 2.9 1-5.9-4.3-4.1 5.9-.8z"/></svg>
+          </span>
+        </div>
+        <p class="section-label">Fun things to do together</p>
+        <div class="act-list" id="actList"></div>
+      </section>
+
+      <!-- ═══ love notes ═══ -->
+      <section class="view" id="view-notes" aria-label="Love notes">
+        <div class="page-head">
+          <button class="back" type="button" data-view="home" aria-label="Back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <h2 class="page-title">Love Notes<small>little things, said out loud</small></h2>
+          <span class="page-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
+          </span>
+        </div>
+
+        <div class="note-feature">
+          <div id="noteFeatured"></div>
+          <button class="btn small" type="button" data-add="note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add Note
+          </button>
+        </div>
+
+        <p class="section-label">All our notes</p>
+        <div id="all-notes"></div>
+      </section>
+
+      <!-- ═══ gallery ═══ -->
+      <section class="view" id="view-gallery" aria-label="Gallery">
+        <div class="page-head">
+          <button class="back" type="button" data-view="moments" aria-label="Back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <h2 class="page-title">Gallery<small>our photos</small></h2>
+          <span class="page-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="5" width="17.6" height="14" rx="2.6"/><path d="m4.8 16.4 4.4-4.2 3.4 3.2 2.6-2.4 4.4 4"/></svg>
+          </span>
+        </div>
+        <div class="chips">
+          <button class="chip on" type="button">Photos</button>
+          <button class="chip" type="button" data-add="photo">Add photo</button>
+        </div>
+        <div class="gal-grid" id="galGrid"></div>
+      </section>
+
+      <!-- ═══ love timer ═══ -->
+      <section class="view" id="view-timer" aria-label="Love timer">
+        <div class="page-head">
+          <button class="back" type="button" data-view="home" aria-label="Back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <h2 class="page-title">Love Timer<small>since the day it started</small></h2>
+        </div>
+
+        <article class="card ring-card">
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <linearGradient id="ringGrad" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#ff9ec3"/><stop offset="1" stop-color="#e01f63"/>
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="100" cy="100" r="86"/>
+              <circle class="ring-fill" id="ringFill" cx="100" cy="100" r="86"/>
+            </svg>
+            <div class="ring-mid">
+              <span class="ring-days" id="ringDays">0</span>
+              <span class="ring-word">Days Together</span>
+            </div>
+          </div>
+          <p class="ring-since">Since <b id="ringSince">May 10, 2025</b></p>
+          <p class="ring-quote">“In your arms, I found my forever.”</p>
+          <button class="btn" type="button" id="ringHeart" style="margin-top:16px">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
+            Send a heart
+          </button>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.8"/></svg>
+              Little milestones
+            </span>
+          </div>
+          <div class="timer-sub" id="timerMilestones">and counting</div>
+        </article>
+      </section>
+
+      <!-- ═══ profile ═══ -->
+      <section class="view" id="view-profile" aria-label="My profile">
+        <div class="page-head">
+          <button class="back" type="button" data-view="settings" aria-label="Back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <h2 class="page-title">My Profile<small>this side of us</small></h2>
+        </div>
+
+        <article class="card" style="text-align:center;padding:22px 16px">
+          <div class="profile-ring" style="width:92px;height:92px;margin:0 auto 12px">
+            <span id="profileInitial" style="font-size:32px">G</span>
+          </div>
+          <div class="profile-name" id="profileName" style="font-size:19px">Geahid</div>
+          <div class="profile-sub" id="profileSince">Together for 0 days</div>
+          <button class="btn small" type="button" data-add="photo" style="margin-top:12px">Add a photo</button>
+        </article>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg></div>
+            <div class="stat-num" id="statDays">0</div>
+            <div class="stat-word">Days</div>
+          </div>
+          <div class="stat">
+            <div class="stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="5" width="17.6" height="14" rx="2.6"/><path d="m4.8 16.4 4.4-4.2 3.4 3.2 2.6-2.4 4.4 4"/></svg></div>
+            <div class="stat-num" id="statMem">0</div>
+            <div class="stat-word">Memories</div>
+          </div>
+          <div class="stat">
+            <div class="stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.4h11.6L19 7V19.6H5z"/><path d="M8 9.4h8M8 13h5.4"/></svg></div>
+            <div class="stat-num" id="statNotes">0</div>
+            <div class="stat-word">Notes</div>
+          </div>
+        </div>
+
+        <article class="card" style="margin-top:14px">
+          <div class="card-head">
+            <span class="card-title">Our Story</span>
+            <a class="card-link" href="story.html">Open</a>
+          </div>
+          <p class="empty-line" style="margin:0">A journey of love, laughter, and forever — the long version, with the counters and our moods.</p>
+        </article>
+      </section>
+
+      <!-- ═══ settings ═══ -->
+      <section class="view" id="view-settings" aria-label="Settings">
+        <div class="page-head">
+          <button class="back" type="button" data-view="home" aria-label="Back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <h2 class="page-title">Settings<small>just the two of us</small></h2>
+        </div>
+
+        <button class="profile-card" type="button" data-view="profile">
+          <span class="profile-ring"><span id="settingsInitial">G</span></span>
+          <span class="profile-copy">
+            <span class="profile-name" id="settingsName">Geahid</span>
+            <span class="profile-sub" id="settingsSince">Together for 0 days</span>
+            <span class="profile-edit">Edit profile</span>
+          </span>
+          <span class="set-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
+        </button>
+
+        <div class="set-card">
+          <div class="set-row">
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9.4a4.7 4.7 0 0 0-8.1-3.3A4.7 4.7 0 0 0 6 9.4c0 4.4 5 7.6 6 8.4.6-.5 2.9-2 4.5-4"/><path d="M4.6 5.6a6.6 6.6 0 0 1 9.4 0l.6.6.6-.6a6.6 6.6 0 0 1 9.4 9.4"/></svg></span>
+            <span class="grow">
+              <span class="set-label" id="notifLabel">Notifications</span>
+              <span class="set-hint" id="notifHint">turn it on and her notes and moments will pop up on this phone</span>
+            </span>
+            <button class="switch" type="button" id="notifBtn" role="switch" aria-checked="false" aria-label="Notifications"></button>
+          </div>
+          <div class="set-row">
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v2.2M12 18.2v2.2M20.4 12h-2.2M5.8 12H3.6M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/><circle cx="12" cy="12" r="3.4"/></svg></span>
+            <span class="grow">
+              <span class="set-label">Connection</span>
+              <span class="set-hint" id="syncHint"><span class="dot-live"></span>live — anything either of us adds appears on both phones</span>
+            </span>
+            <button class="btn ghost small" type="button" id="syncNow">Refresh</button>
+          </div>
+          <div class="set-row">
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 6.4h13.2v9.4H5.4z"/><path d="M3.4 19h17.2"/></svg></span>
+            <span class="grow">
+              <span class="set-label">Stored on this phone</span>
+              <span class="set-hint">The last moments and notes are kept for when the signal drops.</span>
+            </span>
+            <button class="btn ghost small" type="button" id="clearCache">Clear</button>
+          </div>
+          <div class="set-row">
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v11.2M7.8 10.6 12 14.8l4.2-4.2"/><path d="M4.6 16v3.2h14.8V16"/></svg></span>
+            <span class="grow">
+              <span class="set-label">Install LoveHub</span>
+              <span class="set-hint" id="installHint">Put it on the home screen and it opens like an app — no address bar, no tabs.</span>
+            </span>
+            <button class="btn small" type="button" id="installBtn">Install</button>
+          </div>
+          <div class="set-row">
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.4M12 7.8v.2"/></svg></span>
+            <span class="grow">
+              <span class="set-label">About LoveHub</span>
+              <span class="set-hint">The long version of our story, with the counters and our moods.</span>
+            </span>
+            <a class="btn ghost small" href="story.html">Open</a>
+          </div>
+          <button class="set-row" type="button" id="logOut">
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.6 8V5.4H5.4v13.2h9.2V16"/><path d="M11 12h8.4M16.6 8.8 19.8 12l-3.2 3.2"/></svg></span>
+            <span class="grow">
+              <span class="set-label" style="color:#d02b5e">Log Out</span>
+              <span class="set-hint">Asks for the password again on this phone.</span>
+            </span>
+            <span class="set-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
+          </button>
+        </div>
+
+        <div class="set-card">
+          <div class="set-row" style="border-bottom:0;padding-bottom:0">
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.1 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.1-3.6-8.4s1.2-6.1 3.6-8.4Z"/></svg></span>
+            <span class="grow">
+              <span class="set-label">The two of us, apart</span>
+              <span class="set-hint">Where we are, how far, and when we are together again.</span>
+            </span>
+          </div>
+          <div class="set-field">
+            <label class="field-label" for="tzSelect">Where are you?</label>
+            <select class="select" id="tzSelect"></select>
+          </div>
+          <div class="set-field">
+            <label class="field-label" for="kmInput">How far apart (km)</label>
+            <input class="input" id="kmInput" type="number" inputmode="numeric" min="0" max="30000" placeholder="for example 6900"/>
+          </div>
+          <div class="set-field">
+            <label class="field-label" for="meetDate">Next time we are together</label>
+            <input class="input" id="meetDate" type="date"/>
+          </div>
+          <div class="set-field">
+            <label class="field-label" for="meetLabel">Calling it</label>
+            <input class="input" id="meetLabel" type="text" maxlength="60" placeholder="back home, finally"/>
+          </div>
+          <div class="sheet-actions">
+            <button class="btn" type="button" id="pairSave">Save</button>
+          </div>
+        </div>
+      </section>
+
     </div>
+
+    <nav class="nav" id="nav" aria-label="Sections">
+      <button class="nav-btn on" type="button" data-view="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20H4z"/><path d="M9.6 20v-5.6h4.8V20"/></svg>
+        Home
+      </button>
+      <button class="nav-btn" type="button" data-view="moments">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9.4a4.7 4.7 0 0 0-8.1-3.3A4.7 4.7 0 0 0 6 9.4c0 4.4 5 7.6 6 8.4.6-.5 2.9-2 4.5-4"/><path d="M4.6 5.6a6.6 6.6 0 0 1 9.4 0l.6.6.6-.6a6.6 6.6 0 0 1 9.4 9.4"/></svg>
+        Memories
+      </button>
+      <button class="nav-btn" type="button" data-view="activities">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.4 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.9-5.2 2.9 1-5.9-4.3-4.1 5.9-.8z"/></svg>
+        Activities
+      </button>
+      <button class="nav-btn" type="button" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.2 13.4a7.6 7.6 0 0 0 0-2.8l2-1.5-2-3.4-2.3 1a7.7 7.7 0 0 0-2.4-1.4L14.1 2.8H9.9l-.4 2.5a7.7 7.7 0 0 0-2.4 1.4l-2.3-1-2 3.4 2 1.5a7.6 7.6 0 0 0 0 2.8l-2 1.5 2 3.4 2.3-1a7.7 7.7 0 0 0 2.4 1.4l.4 2.5h4.2l.4-2.5a7.7 7.7 0 0 0 2.4-1.4l2.3 1 2-3.4z"/></svg>
+        Settings
+      </button>
+    </nav>
   </div>
 
-  <!-- ── add something ── -->
+  <!-- ═══ add something ═══ -->
   <div class="sheet-wrap" id="sheetWrap" aria-hidden="true">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-      <button class="sheet-close" type="button" id="sheetClose" aria-label="Close">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <span class="sheet-title" id="sheetTitle">A new moment</span>
+        <button class="sheet-close" type="button" id="sheetClose" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
 
-      <form id="memoryForm" novalidate>
-        <p class="sheet-script">a moment to keep</p>
-        <h2 class="sheet-title" id="sheetTitle">Add a moment</h2>
-
-        <div class="field">
-          <label class="field-label" for="mTitle">What was it?</label>
-          <input class="input" id="mTitle" type="text" maxlength="90" placeholder="our first sunrise" autocomplete="off" required/>
-        </div>
-
-        <div class="field">
+      <form id="memoryForm">
+        <div class="sheet-body">
+          <label class="field-label" for="mTitle">What happened?</label>
+          <input class="input" id="mTitle" type="text" maxlength="80" placeholder="the first sunrise" autocomplete="off"/>
           <label class="field-label" for="mDate">When</label>
           <input class="input" id="mDate" type="date"/>
-        </div>
-
-        <div class="field">
-          <label class="field-label" for="mCaption">A few words (optional)</label>
-          <textarea class="textarea" id="mCaption" maxlength="240" placeholder="you were half asleep and still the prettiest thing there"></textarea>
-        </div>
-
-        <div class="field">
-          <span class="field-label">A photo (optional)</span>
+          <label class="field-label" for="mCaption">A line about it</label>
+          <textarea class="textarea" id="mCaption" maxlength="240" placeholder="half asleep, still pretty"></textarea>
+          <label class="field-label">A photo</label>
           <button class="photo-btn" type="button" id="photoBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4.6M7.6 9 12 4.6 16.4 9"/><path d="M4.6 15.4v2.8a1.4 1.4 0 0 0 1.4 1.4h12a1.4 1.4 0 0 0 1.4-1.4v-2.8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.6h3l1.6-2.2h6.8L17 7.6h3v11H4z"/><circle cx="12" cy="12.8" r="3.4"/></svg>
             <span id="photoLabel">Choose from this phone</span>
           </button>
           <input id="photoInput" type="file" accept="image/*" hidden/>
           <img class="photo-preview" id="photoPreview" alt="" hidden/>
         </div>
-
-        <div class="sheet-actions">
-          <button class="btn" type="submit" id="memorySave">Save it</button>
-          <button class="btn ghost" type="button" data-close-sheet>Not now</button>
-        </div>
         <p class="sheet-status" id="memoryStatus" role="status"></p>
+        <div class="sheet-foot">
+          <button class="btn ghost" type="button" data-close-sheet>Cancel</button>
+          <button class="btn" type="submit" id="memorySave">Keep it</button>
+        </div>
       </form>
 
-      <form id="noteForm" novalidate hidden>
-        <p class="sheet-script">say it, quietly</p>
-        <h2 class="sheet-title">Write a note</h2>
-
-        <div class="field">
-          <label class="field-label" for="nBody">For her</label>
-          <textarea class="textarea" id="nBody" maxlength="600" placeholder="I just want you to know…" required></textarea>
-        </div>
-
-        <div class="sheet-actions">
-          <button class="btn" type="submit" id="noteSave">Leave it here</button>
-          <button class="btn ghost" type="button" data-close-sheet>Not now</button>
+      <form id="noteForm" hidden>
+        <div class="sheet-body">
+          <label class="field-label" for="nBody">What do you want to say?</label>
+          <textarea class="textarea" id="nBody" maxlength="600" placeholder="I just want you to know…"></textarea>
         </div>
         <p class="sheet-status" id="noteStatus" role="status"></p>
-      </form>
-
-      <div id="whoSheet" hidden>
-        <p class="sheet-script">just so it knows</p>
-        <h2 class="sheet-title">Which one is you?</h2>
-        <div class="field" style="display:flex;gap:9px">
-          <button class="btn" type="button" data-set-who="him" style="flex:1;justify-content:center">Geahid</button>
-          <button class="btn" type="button" data-set-who="her" style="flex:1;justify-content:center">Sheamir</button>
+        <div class="sheet-foot">
+          <button class="btn ghost" type="button" data-close-sheet>Cancel</button>
+          <button class="btn" type="submit" id="noteSave">Leave it</button>
         </div>
-        <p class="sheet-status">Only used to sign what you add.</p>
-      </div>
+      </form>
     </div>
   </div>
 
-  <!-- ── the door ── -->
-  <div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="Sign in to LoveHub">
-    <div class="gate-card">
-      <span class="gate-mark" aria-hidden="true"></span>
-      <p class="gate-script">a little place for the two of us</p>
-      <h1 class="gate-title">LoveHub</h1>
-      <p class="gate-sub">Geahid &amp; Sheamir, wherever we are</p>
-
-      <div class="gate-who" role="group" aria-label="Who is this">
-        <button type="button" data-gate-who="him" aria-pressed="false"><b>G</b>Geahid</button>
-        <button type="button" data-gate-who="her" aria-pressed="false"><b>S</b>Sheamir</button>
+  <!-- ═══ the door ═══ -->
+  <div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="Log in to LoveHub">
+    <div class="gate-inner">
+      <div class="gate-logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <defs>
+            <linearGradient id="lgGate" x1="8" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#ff9ec3"/><stop offset=".55" stop-color="#f4457f"/><stop offset="1" stop-color="#c81257"/>
+            </linearGradient>
+          </defs>
+          <path d="M24 42C15 35.3 6.5 28.9 6.5 19.8 6.5 13.9 11.2 9.2 17 9.2c2.9 0 5.5 1.3 7 3.4 1.5-2.1 4.1-3.4 7-3.4 5.8 0 10.5 4.7 10.5 10.6 0 9.1-8.5 15.5-17.5 22.2z" fill="url(#lgGate)"/>
+          <path d="M28.6 19.4c0-2.2 1.8-4 4-4 1.1 0 2.1.4 2.8 1.2.7-.8 1.7-1.2 2.8-1.2 2.2 0 4 1.8 4 4 0 3.4-3.2 5.8-6.8 8.4-3.6-2.6-6.8-5-6.8-8.4z" fill="#fff" opacity=".95"/>
+        </svg>
       </div>
+      <h1 class="gate-title">LoveHub</h1>
+      <p class="gate-tag">Together, Always</p>
 
-      <div class="gate-form">
-        <label class="field-label" for="gatePass">our password</label>
-        <input class="input gate-pass" id="gatePass" type="password" inputmode="numeric"
-               autocomplete="current-password" placeholder="— — / — — / — — — —"/>
-        <p class="gate-hint">the day it all started</p>
-        <button class="btn gate-go" type="button" id="gateGo">Open LoveHub</button>
+      <div class="gate-card">
+        <div class="gate-who" role="group" aria-label="Who is logging in">
+          <button type="button" data-gate-who="him" aria-pressed="false"><b>G</b>Geahid</button>
+          <button type="button" data-gate-who="her" aria-pressed="false"><b>S</b>Sheamir</button>
+        </div>
+
+        <label class="field-label" for="gateUser">Username</label>
+        <input class="input" id="gateUser" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Geahid or Sheamir"/>
+
+        <label class="field-label" for="gatePass">Password</label>
+        <input class="input" id="gatePass" type="password" autocomplete="current-password" placeholder="our date"/>
+
+        <button class="btn gate-go" type="button" id="gateGo">Log In</button>
         <p class="gate-status" id="gateStatus" role="status"></p>
       </div>
+      <p class="gate-note">Two accounts, one password — the day it all started.</p>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 
   <script>
     /* ══════════════════ who we are ══════════════════ */
@@ -1200,7 +1282,8 @@
       pingSeen: store.get('lc.pings.seen') || '',
       online: true,
       view: 'home',
-      filter: ''
+      filter: '',
+      memFilter: 'all'
     };
 
     function setWho(who, tell) {
@@ -1210,9 +1293,10 @@
       document.querySelectorAll('[data-who]').forEach(b => b.classList.toggle('on', b.dataset.who === who));
       $('whoBtn').textContent = NAME(who).charAt(0).toUpperCase();
       $('whoBtn').setAttribute('aria-label', 'This phone is ' + NAME(who));
-      if (tell) toast('this phone is ' + NAME(who) + "'s");
+      if (tell) toast('welcome, ' + NAME(who));
       renderNotes();
       if (typeof refreshNames === 'function') refreshNames();
+      if (typeof renderProfile === 'function') renderProfile();
     }
 
     /* ══════════════════ the clock ══════════════════ */
@@ -1274,11 +1358,23 @@
       const ann = nextAnniversary(now);
       const annDays = Math.ceil(Math.max(0, ann.at - now) / 86400000);
 
-      $('timerSub').innerHTML =
+      const line =
         '<b>' + hh + ':' + mm + ':' + ss + '</b> today · ' +
         (leftDays === 0 ? 'our monthsary is today' :
           '<b>' + leftDays + '</b> ' + (leftDays === 1 ? 'day' : 'days') + ' to the ' + ordinal(ms.n)) +
         ' · <b>' + annDays + '</b> to our ' + ordinal(ann.n) + ' anniversary';
+
+      $('timerSub').innerHTML = line;
+      if ($('timerMilestones')) $('timerMilestones').innerHTML = line;
+
+      if ($('ringDays')) $('ringDays').textContent = num.format(days);
+      const fill = $('ringFill');
+      if (fill) {
+        const C = 2 * Math.PI * 86;
+        const progress = (days % 365) / 365;
+        fill.style.strokeDasharray = C.toFixed(1);
+        fill.style.strokeDashoffset = (C * (1 - progress)).toFixed(1);
+      }
 
       paintClocks();
     }
@@ -1327,8 +1423,15 @@
 
     function visibleMemories() {
       const f = state.filter.trim().toLowerCase();
-      if (!f) return state.memories;
-      return state.memories.filter(m =>
+      let list = state.memories;
+      if (state.memFilter === 'photos') list = list.filter(m => !!m.photo_url);
+      else if (state.memFilter === 'moments') list = list.filter(m => !m.photo_url);
+      else if (state.memFilter === 'dates') {
+        list = list.slice().sort((a, b) =>
+          String(a.happened_on || a.created_at || '').localeCompare(String(b.happened_on || b.created_at || '')));
+      }
+      if (!f) return list;
+      return list.filter(m =>
         (m.title || '').toLowerCase().includes(f) || (m.caption || '').toLowerCase().includes(f));
     }
 
@@ -1343,15 +1446,55 @@
       if (!state.memories.length) {
         homeMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'No moments yet. Add the first one and it lands on her phone.', 'Add a moment', 'memory');
         allMoments.innerHTML = emptyHTML(EMPTY_MOMENTS, 'Nothing kept yet. The first one is the hardest to write and the nicest to find later.', 'Add our first moment', 'memory');
+        renderGallery();
+        paintHeroPhoto();
         return;
       }
       if (!list.length) {
         homeMoments.innerHTML = '<p class="empty-line" style="padding:8px 2px">Nothing matches that.</p>';
-        allMoments.innerHTML = '<p class="empty-line">Nothing matches “' + esc(state.filter.trim()) + '”.</p>';
+        allMoments.innerHTML = state.memFilter === 'photos'
+          ? emptyHTML(EMPTY_MOMENTS, 'No photos yet — a moment with a picture lands here.', 'Add a photo', 'photo')
+          : emptyHTML(EMPTY_MOMENTS, 'Nothing here yet for that one.', 'Add a moment', 'memory');
+        renderGallery();
+        paintHeroPhoto();
         return;
       }
       homeMoments.innerHTML = list.slice(0, 3).map(m => memoryHTML(m, true)).join('');
       allMoments.innerHTML = list.map(m => memoryHTML(m, false)).join('');
+      renderGallery();
+    }
+
+    function renderGallery() {
+      const grid = $('galGrid');
+      if (!grid) return;
+      const photos = state.memories.filter(m => m.photo_url);
+      if (!photos.length) {
+        grid.innerHTML = emptyHTML(EMPTY_MOMENTS, 'No photos yet. Add a moment with a picture and it lands here.', 'Add a photo', 'photo');
+        grid.style.display = 'block';
+        return;
+      }
+      grid.style.display = '';
+      grid.innerHTML = photos.map(m =>
+        '<figure class="gal">' +
+          '<img src="' + esc(m.photo_url) + '" alt="" loading="lazy" decoding="async"/>' +
+          '<figcaption class="gal-cap">' + esc(m.title || 'a moment') + '</figcaption>' +
+        '</figure>').join('');
+      paintHeroPhoto();
+    }
+
+    function paintHeroPhoto() {
+      const img = $('heroImg'), veil = $('heroVeil');
+      if (!img) return;
+      const withPhoto = state.memories.find(m => m.photo_url);
+      if (withPhoto) {
+        img.src = withPhoto.photo_url;
+        img.hidden = false;
+        if (veil) veil.hidden = false;
+      } else {
+        img.hidden = true;
+        img.removeAttribute('src');
+        if (veil) veil.hidden = true;
+      }
     }
 
     /* ══════════════════ notes ══════════════════ */
@@ -1378,12 +1521,32 @@
       homeNote = homeNote || $('home-note');
       allNotes = allNotes || $('all-notes');
       if (!state.notes.length) {
-        homeNote.innerHTML = emptyHTML(EMPTY_NOTES, 'No notes yet. Leave her something to find.', 'Write a note', 'note');
-        allNotes.innerHTML = emptyHTML(EMPTY_NOTES, 'Nothing written yet. Short ones count — they are the ones read twice.', 'Write the first note', 'note');
+        homeNote.innerHTML = emptyHTML(EMPTY_NOTES, 'No notes yet. Leave something to find.', 'Write a note', 'note');
+        allNotes.innerHTML = '<p class="empty-line" style="padding:4px 2px">Nothing written yet. Short ones count — they are the ones read twice.</p>';
+        renderFeaturedNote();
         return;
       }
       homeNote.innerHTML = noteHTML(state.notes[0], false);
       allNotes.innerHTML = state.notes.map(n => noteHTML(n, true)).join('');
+      renderFeaturedNote();
+    }
+
+    function renderFeaturedNote() {
+      const box = $('noteFeatured');
+      if (!box) return;
+      const n = state.notes[0];
+      if (!n) {
+        box.innerHTML = '<p class="note-feature-text">“I just want you to know…”</p>' +
+          '<div class="note-feature-meta">Write the first one — it will be here waiting.</div>';
+        return;
+      }
+      let pretty = '';
+      try {
+        pretty = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+          .format(new Date((n.created_at || '').slice(0, 10) + 'T00:00:00Z'));
+      } catch (e) { pretty = (n.created_at || '').slice(0, 10); }
+      box.innerHTML = '<p class="note-feature-text">“' + esc(n.body) + '”</p>' +
+        '<div class="note-feature-meta">— ' + esc(n.from_who ? NAME(n.from_who) : 'us') + ' · ' + esc(pretty) + '</div>';
     }
 
     /* ══════════════════ loading ══════════════════ */
@@ -1472,14 +1635,13 @@
     const sheetWrap = $('sheetWrap');
     const memoryForm = $('memoryForm');
     const noteForm = $('noteForm');
-    const whoSheet = $('whoSheet');
 
     function openSheet(mode) {
       const wantsPhoto = mode === 'photo';
       if (wantsPhoto) mode = 'memory';
       memoryForm.hidden = mode !== 'memory';
       noteForm.hidden = mode !== 'note';
-      whoSheet.hidden = mode !== 'who';
+      if ($('sheetTitle')) $('sheetTitle').textContent = mode === 'note' ? 'A note for you' : 'A new moment';
       $('memoryStatus').textContent = '';
       $('noteStatus').textContent = '';
       if (mode === 'memory') {
@@ -1693,7 +1855,7 @@
     if (qaPing) qaPing.addEventListener('click', () => sendHeart());
 
     /* ══════════════════ views ══════════════════ */
-    const VIEWS = ['home', 'moments', 'notes', 'settings'];
+    const VIEWS = ['home', 'moments', 'activities', 'notes', 'gallery', 'timer', 'settings', 'profile'];
 
     function showView(name, push) {
       if (VIEWS.indexOf(name) < 0) name = 'home';
@@ -1714,7 +1876,8 @@
         try { history.replaceState(null, '', name === 'home' ? location.pathname + location.search : '#' + name); }
         catch (e) { /* file:// */ }
       }
-      if (name === 'moments' || name === 'notes' || name === 'home') loadAll(true);
+      if (name === 'moments' || name === 'notes' || name === 'home' || name === 'gallery') loadAll(true);
+      if (name === 'profile' || name === 'settings') renderProfile();
     }
 
     document.querySelectorAll('[data-view]').forEach(el => {
@@ -1731,7 +1894,7 @@
       const add = ev.target.closest('[data-add]');
       if (!add) return;
       const mode = add.dataset.add;
-      if (mode !== 'memory' && mode !== 'note') return;
+      if (mode !== 'memory' && mode !== 'note' && mode !== 'photo') return;
       openSheet(mode);
     });
 
@@ -1745,14 +1908,8 @@
       });
     }
 
-    /* ══════════════════ identity + onboarding ══════════════════ */
-    $('whoBtn').addEventListener('click', () => openSheet('who'));
-    document.querySelectorAll('[data-set-who]').forEach(b => {
-      b.addEventListener('click', () => { setWho(b.dataset.setWho, true); closeSheet(); });
-    });
-    $('whoSeg') && document.querySelectorAll('#whoSeg [data-who]').forEach(b => {
-      b.addEventListener('click', () => setWho(b.dataset.who, true));
-    });
+    /* ══════════════════ the account ══════════════════ */
+    $('whoBtn').addEventListener('click', () => showView('profile'));
 
     /* ── the door: two of us, one password (our anniversary) ── */
     const SESSION_KEY = 'lc.session';
@@ -1764,6 +1921,10 @@
     };
     /* only for browsers without crypto.subtle (an insecure preview, for instance) */
     const PASSWORD_PLAIN = ['05102025', '5102025', '051025', '51025'];
+    const USERS = {
+      geahid: 'him', gee: 'him', him: 'him',
+      sheamir: 'her', shamir: 'her', she: 'her', her: 'her'
+    };
     const GATE = { who: null, tries: 0, until: 0 };
 
     const readSession = () => {
@@ -1818,6 +1979,7 @@
       paintGateWho();
       gateStatus('');
       if ($('gatePass')) $('gatePass').value = '';
+      if ($('gateUser')) $('gateUser').value = '';
     }
 
     async function tryLogin() {
@@ -1826,7 +1988,14 @@
         gateStatus('too many tries — wait ' + Math.ceil((GATE.until - now) / 1000) + 's', true);
         return;
       }
-      if (!GATE.who) { gateStatus('pick your name first', true); return; }
+      const typed = ($('gateUser') && $('gateUser').value ? $('gateUser').value : '').trim().toLowerCase();
+      if (typed) {
+        const found = USERS[typed];
+        if (!found) { gateStatus('that is not one of us — Geahid or Sheamir', true); return; }
+        GATE.who = found;
+        paintGateWho();
+      }
+      if (!GATE.who) { gateStatus('type your name, or tap one above', true); return; }
       const pass = $('gatePass') ? $('gatePass').value : '';
       if (!pass) { gateStatus('the password is the day we started', true); return; }
 
@@ -1863,12 +2032,16 @@
         GATE.who = b.dataset.gateWho;
         paintGateWho();
         gateStatus('');
+        if ($('gateUser')) $('gateUser').value = NAME(GATE.who);
         if ($('gatePass')) $('gatePass').focus();
       });
     });
     if ($('gateGo')) $('gateGo').addEventListener('click', tryLogin);
     if ($('gatePass')) $('gatePass').addEventListener('keydown', ev => {
       if (ev.key === 'Enter') { ev.preventDefault(); tryLogin(); }
+    });
+    if ($('gateUser')) $('gateUser').addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); if ($('gatePass')) $('gatePass').focus(); }
     });
 
     (function door() {
@@ -2123,29 +2296,52 @@
     async function paintNotifications() {
       const hint = $('notifHint'), btn = $('notifBtn');
       if (!hint || !btn) return;
+      const on = !!NOTIFY.on && notifSupported() && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+
       if (!notifSupported()) {
         hint.textContent = 'this phone does not allow them — the page still shows everything when opened';
-        btn.hidden = true;
         return;
       }
       if (isIOS && !isStandalone()) {
         hint.textContent = 'on iPhone: Share, Add to Home Screen, then open LoveHub from there and turn this on';
-        btn.hidden = true;
         return;
       }
-      btn.hidden = false;
-      const perm = Notification.permission;
-      if (perm === 'granted') {
-        hint.textContent = 'on — a moment, a note or a heart pops up on this phone';
-        btn.textContent = 'Test';
-      } else if (perm === 'denied') {
-        hint.textContent = 'blocked in this browser — allow notifications for this site to turn them back on';
-        btn.textContent = 'Blocked';
-        btn.hidden = true;
-      } else {
-        hint.textContent = 'off — turn it on and her notes and moments will pop up on this phone';
-        btn.textContent = 'Turn on';
+      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+        hint.textContent = 'blocked in this browser — allow notifications for this site, then try again';
+        return;
       }
+      hint.textContent = on
+        ? 'on — a moment, a note or a heart pops up on this phone'
+        : 'off — turn it on and her notes and moments will land on this phone';
+    }
+
+    async function refreshNotifSwitch() {
+      let on = false;
+      try {
+        if (notifSupported() && Notification.permission === 'granted') {
+          const reg = NOTIFY.reg || await registerWorker();
+          const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+          on = !!sub;
+        }
+      } catch (e) { on = false; }
+      NOTIFY.on = on;
+      paintNotifications();
+    }
+
+    async function disableNotifications() {
+      try {
+        const reg = NOTIFY.reg || await registerWorker();
+        const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+        if (sub) {
+          try { await rpc('lc_drop_push_sub', { p_endpoint: sub.endpoint }); } catch (e) { /* still unsubscribe */ }
+          await sub.unsubscribe();
+        }
+      } catch (e) { /* nothing to switch off */ }
+      NOTIFY.on = false;
+      paintNotifications();
+      toast('notifications off on this phone');
     }
 
     async function registerWorker() {
@@ -2192,7 +2388,7 @@
       }
       await registerWorker();
       await subscribePush();
-      paintNotifications();
+      await refreshNotifSwitch();
       popLocal('LoveHub', 'it works — you will hear from me here');
       toast('alright — it will pop up on this phone');
     }
@@ -2294,19 +2490,74 @@
       area.addEventListener('touchcancel', reset, { passive: true });
     })();
 
+    /* ══════════════════ activities ══════════════════ */
+    const ACT_ICONS = {
+      date: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="5.4" width="17.2" height="15" rx="2.4"/><path d="M8 3.4v3.4M16 3.4v3.4M3.4 10.4h17.2"/><path d="M9.4 15.4c.8-1.6 2-2.4 3.6-2.4s2.8.8 3.6 2.4"/></svg>',
+      movie: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="5.4" width="17.2" height="13.2" rx="2.4"/><path d="M3.4 9.6h17.2M8 5.4v4.2M16 5.4v4.2"/></svg>',
+      game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 8.4h9.2a4.4 4.4 0 0 1 4.3 5.3l-.5 2.6a2.4 2.4 0 0 1-4.1 1.2l-1.5-1.5h-5.6l-1.5 1.5a2.4 2.4 0 0 1-4.1-1.2l-.5-2.6a4.4 4.4 0 0 1 4.3-5.3Z"/><path d="M8 12.4h2M9 11.4v2M14.6 12.2h.1M16.4 13.6h.1"/></svg>',
+      trip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 13.6 20.8 6.4l-2.6 8.2-5-1.4-3.6 4.4-.6-4.2z"/></svg>',
+      hobby: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 4.4h4.8v4.4h4.4v4.8h-4.4v4.4H9.6v-4.4H5.2V8.8h4.4z"/></svg>',
+      call: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 4.4h3l1.4 3.6-2 1.4a10.4 10.4 0 0 0 5 5l1.4-2 3.6 1.4v3a1.8 1.8 0 0 1-1.9 1.8A15.4 15.4 0 0 1 4.6 6.3 1.8 1.8 0 0 1 6.4 4.4Z"/></svg>'
+    };
+    const ACTIVITIES = [
+      { k: 'date', t: 'Plan a Date', s: 'A special day for us', i: ACT_ICONS.date },
+      { k: 'movie', t: 'Watch a Movie', s: 'The same film, two screens', i: ACT_ICONS.movie },
+      { k: 'call', t: 'A Long Call', s: 'No reason, just to hear you', i: ACT_ICONS.call },
+      { k: 'game', t: 'Play a Game', s: 'Bet something silly on it', i: ACT_ICONS.game },
+      { k: 'trip', t: 'Plan a Trip', s: 'The next time we are in one place', i: ACT_ICONS.trip },
+      { k: 'hobby', t: 'Try a New Hobby', s: 'Learn something together, badly', i: ACT_ICONS.hobby }
+    ];
+
+    function renderActivities() {
+      const list = $('actList');
+      if (!list) return;
+      const done = readJSON('lc.acts', []);
+      list.innerHTML = ACTIVITIES.map(a => {
+        const on = done.indexOf(a.k) >= 0;
+        return '<button class="act' + (on ? ' done' : '') + '" type="button" data-act="' + a.k + '">' +
+          '<span class="act-ico">' + a.i + '</span>' +
+          '<span class="act-copy"><span class="act-title">' + esc(a.t) + '</span>' +
+          '<span class="act-sub">' + esc(on ? 'we are doing this one' : a.s) + '</span></span>' +
+          '<span class="act-go">' + (on
+            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.6 4.4 4.4L19 7.4"/></svg>'
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>') +
+          '</span></button>';
+      }).join('');
+    }
+
+    document.addEventListener('click', ev => {
+      const act = ev.target.closest('[data-act]');
+      if (!act) return;
+      const key = act.dataset.act;
+      const done = readJSON('lc.acts', []);
+      const at = done.indexOf(key);
+      if (at >= 0) { done.splice(at, 1); toast('taken off the list'); }
+      else { done.push(key); toast('on the list — tell them'); }
+      store.set('lc.acts', JSON.stringify(done));
+      renderActivities();
+    });
+
+    /* ── the memory filters ── */
+    document.querySelectorAll('#memChips [data-filter]').forEach(b => {
+      b.addEventListener('click', () => {
+        state.memFilter = b.dataset.filter;
+        document.querySelectorAll('#memChips [data-filter]').forEach(x => x.classList.toggle('on', x === b));
+        renderMemories();
+      });
+    });
+
     /* ══════════════════ settings ══════════════════ */
     $('notifBtn') && $('notifBtn').addEventListener('click', () => {
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        popLocal('LoveHub', 'here is what she will see when she adds something');
-        return;
-      }
-      enableNotifications();
+      if (!notifSupported()) { toast('this browser does not allow notifications'); return; }
+      if (NOTIFY.on) disableNotifications();
+      else enableNotifications();
     });
 
     $('logOut') && $('logOut').addEventListener('click', () => {
       store.del(SESSION_KEY);
+      state.who = null;
       openGate();
-      toast('locked');
+      toast('logged out');
     });
 
     $('tzSelect') && $('tzSelect').addEventListener('change', async () => {
@@ -2416,6 +2667,16 @@
       setSync(true);
 
       refreshNames();
+      renderProfile();
+      renderActivities();
+      renderGallery();
+      paintHeroPhoto();
+      if ($('ringSince')) {
+        try {
+          $('ringSince').textContent = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+            .format(new Date(startLocal));
+        } catch (e) { /* keep the printed date */ }
+      }
       paintInstall(!!installPrompt);
       fillTimezones();
       renderPair();
@@ -2428,9 +2689,9 @@
       loadPings();
 
       /* ask for the push address quietly if it was already allowed */
-      registerWorker().then(() => {
-        paintNotifications();
-        if (state.who) subscribePush();
+      registerWorker().then(async () => {
+        await refreshNotifSwitch();
+        if (state.who) { await subscribePush(); await refreshNotifSwitch(); }
       }).catch(() => {});
 
       /* one clock, and nothing runs in a background tab */
@@ -2452,10 +2713,27 @@
     }
 
     function refreshNames() {
-      const other = state.who === 'him' ? 'her' : 'him';
-      document.querySelectorAll('[data-her]').forEach(el => { el.textContent = NAME(other); });
-      document.querySelectorAll('[data-her-name]').forEach(el => { el.textContent = CONFIG.people.her; });
-      document.querySelector('.brand-sub').innerHTML = 'for ' + esc(NAME(other));
+      const me = state.who ? NAME(state.who) : CONFIG.people.her;
+      document.querySelectorAll('[data-her-name]').forEach(el => { el.textContent = me; });
+      if ($('heroName')) $('heroName').textContent = me;
+    }
+
+    function renderProfile() {
+      const me = state.who ? NAME(state.who) : CONFIG.people.her;
+      const initial = me.charAt(0).toUpperCase();
+      const days = Math.floor(Math.max(0, nowLocal() - startLocal) / 86400000);
+      const line = 'Together for ' + num.format(days) + (days === 1 ? ' day' : ' days');
+
+      if ($('profileInitial')) $('profileInitial').textContent = initial;
+      if ($('settingsInitial')) $('settingsInitial').textContent = initial;
+      if ($('profileName')) $('profileName').textContent = me;
+      if ($('settingsName')) $('settingsName').textContent = me;
+      if ($('profileSince')) $('profileSince').textContent = line;
+      if ($('settingsSince')) $('settingsSince').textContent = line;
+      if ($('heroName')) $('heroName').textContent = me;
+      if ($('statDays')) $('statDays').textContent = num.format(days);
+      if ($('statMem')) $('statMem').textContent = num.format(state.memories.length);
+      if ($('statNotes')) $('statNotes').textContent = num.format(state.notes.length);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
