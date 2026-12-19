@@ -372,6 +372,12 @@
       display: grid; place-items: center; color: var(--muted-2); background: var(--card-2);
     }
     .note-del svg { width: 10px; height: 10px; }
+    .note-del.armed, .mem-del.armed {
+      background: var(--pink-deep); color: #fff;
+      box-shadow: 0 0 0 3px rgba(239, 61, 123, .22);
+      transform: scale(1.12);
+    }
+    .mem-del, .note-del { transition: transform .18s ease, background .18s ease, color .18s ease; }
 
     /* ── activities ── */
     .act-list { display: grid; gap: 10px; }
@@ -755,6 +761,36 @@
     }
     .gate-note { margin-top: 10px; }
 
+    .hero-days {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      letter-spacing: .2px;
+      color: #fff;
+      opacity: .92;
+    }
+    .hero-days b { font-weight: 700; }
+
+    .search-wrap {
+      position: relative;
+      margin: 2px 0 12px;
+      display: flex;
+      align-items: center;
+    }
+    .search-wrap .search-ico {
+      position: absolute;
+      left: 14px;
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .input.search {
+      width: 100%;
+      padding-left: 40px;
+      border-radius: 999px;
+    }
+    .input.search::-webkit-search-cancel-button { -webkit-appearance: none; }
+
     .timer-since { margin-top: 6px; font-size: 10.5px; letter-spacing: .4px; color: var(--muted-2); }
     .timer-since b { color: var(--pink-deep); font-weight: 500; }
 
@@ -827,6 +863,7 @@
             <div class="hero-hello">Welcome back,</div>
             <div class="hero-name" id="heroName" data-her-name>Sheamir</div>
             <p class="hero-line" id="heroLine">Every day with you is my favourite day.</p>
+            <p class="hero-days"><b id="heroDaysNum">0</b> days together · since <b id="heroSince">May 10, 2025</b></p>
             <button class="hero-cta" type="button" data-view="moments">
               View our memories
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
@@ -962,6 +999,11 @@
           <span class="page-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z"/></svg>
           </span>
+        </div>
+
+        <div class="search-wrap">
+          <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.6"/><path d="m16 16 4 4"/></svg>
+          <input class="input search" id="search" type="search" placeholder="look for a day or a line" autocomplete="off" aria-label="Search our memories"/>
         </div>
 
         <div class="chips" id="memChips">
@@ -1216,6 +1258,13 @@
               <span class="set-hint">Where we are, how far, and when we are together again.</span>
             </span>
           </div>
+          <div class="set-row">
+            <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="5.2" width="17.2" height="15.4" rx="2.2"/><path d="M8 3.4v3.4M16 3.4v3.4M3.4 10.2h17.2"/></svg></span>
+            <span class="grow">
+              <span class="set-label">Our anniversary</span>
+              <span class="set-hint"><b id="settingsStart">May 10, 2025</b> — the day our counter starts</span>
+            </span>
+          </div>
           <div class="set-field">
             <label class="field-label" for="tzSelect">Where are you?</label>
             <select class="select" id="tzSelect"></select>
@@ -1391,7 +1440,7 @@
         <p class="gate-status" id="gateStatus" role="status"></p>
         <button class="btn gate-go" type="submit" id="gateGo">Log In</button>
         </form>
-        <p class="gate-build" id="gateBuild">LoveHub v5 · four digits</p>
+        <p class="gate-build" id="gateBuild">LoveHub v6 · four digits</p>
         <button class="gate-reset" type="button" id="gateReset">not opening? tap to clear the saved copy and reload</button>
       </div>
       <p class="gate-note">Tap your name, then the four digits. Both accounts use the same code.</p>
@@ -1518,10 +1567,12 @@
       state.who = who;
       store.set('lc.mood.who', who);       /* the story page reads the same key */
       document.querySelectorAll('[data-who]').forEach(b => b.classList.toggle('on', b.dataset.who === who));
-      $('whoBtn').textContent = NAME(who).charAt(0).toUpperCase();
-      $('whoBtn').setAttribute('aria-label', 'This phone is ' + NAME(who));
+      if ($('whoBtn')) {
+        $('whoBtn').textContent = NAME(who).charAt(0).toUpperCase();
+        $('whoBtn').setAttribute('aria-label', 'This phone is ' + NAME(who));
+      }
       if (tell) toast('welcome, ' + NAME(who));
-      renderNotes();
+      safe('notes after choosing a name', renderNotes);
       if (typeof refreshNames === 'function') refreshNames();
       if (typeof renderProfile === 'function') renderProfile();
       if (typeof paintMoods === 'function') paintMoods();
@@ -1529,7 +1580,18 @@
 
     /* ══════════════════ the clock ══════════════════ */
     const TZ = CONFIG.tzOffsetMinutes * 60000;
-    const startLocal = new Date(CONFIG.startISO).getTime() + TZ;
+
+    /* the day the counter starts: May 10, 2025, midnight at home.
+       it is written down on this phone the first time the page opens, so an
+       empty or half-written store can never quietly move the date. */
+    const START_KEY = 'lc.start';
+    const START_DEFAULT = CONFIG.startISO;
+    function startISO() {
+      const saved = store.get(START_KEY);
+      return saved && !isNaN(Date.parse(saved)) ? saved : START_DEFAULT;
+    }
+    if (!store.get(START_KEY)) store.set(START_KEY, START_DEFAULT);
+    const startLocal = new Date(startISO()).getTime() + TZ;
     const nowLocal = () => Date.now() + TZ;
     const num = new Intl.NumberFormat('en-US');
 
@@ -1571,8 +1633,9 @@
 
     function paintStartDate() {
       const label = prettyDate(startLocal);
-      if ($('timerSince')) $('timerSince').textContent = label;
-      if ($('ringSince')) $('ringSince').textContent = label;
+      ['timerSince', 'ringSince', 'heroSince', 'settingsStart'].forEach(id => {
+        if ($(id)) $(id).textContent = label;
+      });
     }
 
     function tickClock() {
@@ -2022,32 +2085,51 @@
       }
     });
 
-    /* ══════════════════ delete ══════════════════ */
+    /* ══════════════════ delete, in two taps ══════════════════
+       letting go of a moment cannot be undone, so the first tap only asks. */
+    let pendingDelete = null;
+    const DELETE_GRACE = 4000;
+
     document.addEventListener('click', async ev => {
       const memBtn = ev.target.closest('[data-del-mem]');
-      if (memBtn) {
-        const id = memBtn.dataset.delMem;
-        memBtn.disabled = true;
-        try {
+      const noteBtn = ev.target.closest('[data-del-note]');
+      const btn = memBtn || noteBtn;
+      if (!btn) return;
+      const kind = memBtn ? 'mem' : 'note';
+      const id = memBtn ? memBtn.dataset.delMem : noteBtn.dataset.delNote;
+
+      const armed = pendingDelete && pendingDelete.kind === kind &&
+        pendingDelete.id === id && (Date.now() - pendingDelete.at) < DELETE_GRACE;
+      if (!armed) {
+        pendingDelete = { kind, id, at: Date.now() };
+        btn.classList.add('armed');
+        toast('tap it once more to let it go');
+        setTimeout(() => {
+          btn.classList.remove('armed');
+          if (pendingDelete && pendingDelete.id === id) pendingDelete = null;
+        }, DELETE_GRACE);
+        return;
+      }
+
+      pendingDelete = null;
+      btn.classList.remove('armed');
+      btn.disabled = true;
+      try {
+        if (kind === 'mem') {
           await rpc('lc_delete_memory', { p_room: ROOM, p_id: id });
           state.memories = state.memories.filter(m => m.id !== id);
           store.set('lc.memories.cache', JSON.stringify(state.memories.slice(0, 40)));
           renderMemories();
-          toast('removed');
-        } catch (e) { toast('could not remove that one'); memBtn.disabled = false; }
-        return;
-      }
-      const noteBtn = ev.target.closest('[data-del-note]');
-      if (noteBtn) {
-        const id = noteBtn.dataset.delNote;
-        noteBtn.disabled = true;
-        try {
+        } else {
           await rpc('lc_delete_note', { p_room: ROOM, p_id: id });
           state.notes = state.notes.filter(n => n.id !== id);
           store.set('lc.notes.cache', JSON.stringify(state.notes.slice(0, 40)));
           renderNotes();
-          toast('removed');
-        } catch (e) { toast('could not remove that one'); noteBtn.disabled = false; }
+        }
+        toast('removed');
+      } catch (e) {
+        toast('could not remove that one');
+        btn.disabled = false;
       }
     });
 
@@ -2090,7 +2172,7 @@
     }
 
     async function sendHeart(quiet) {
-      if (!state.who) { openSheet('who'); return; }
+      if (!state.who) { openGate(); return; }
       markPingsSeen();
       try {
         await rpc('lc_send_ping', { p_room: ROOM, p_from: state.who });
@@ -2105,6 +2187,8 @@
     $('pingBtn').addEventListener('click', () => { markPingsSeen(); sendHeart(); });
     const qaPing = $('qaPing');
     if (qaPing) qaPing.addEventListener('click', () => sendHeart());
+    const ringHeart = $('ringHeart');
+    if (ringHeart) ringHeart.addEventListener('click', () => sendHeart());
 
     /* ══════════════════ views ══════════════════ */
     const VIEWS = ['home', 'moments', 'activities', 'notes', 'gallery', 'timer', 'settings', 'profile'];
@@ -2181,11 +2265,75 @@
     };
     const GATE = { who: null, tries: 0, until: 0 };
 
-    const readSession = () => {
-      const s = readJSON(SESSION_KEY, null);
-      return s && (s.who === 'him' || s.who === 'her') ? s : null;
+    /* ── staying logged in ──
+       a phone can lose or refuse one kind of storage: full, private browsing,
+       an in-app browser that wipes itself, or a home-screen app with its own
+       corner. so the name is kept in three places and read from whichever of
+       them still answers. nothing here is cleared except by tapping log out. */
+    const SESSION_COOKIE = 'lc_session';
+
+    const sessStore = {
+      get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+      set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* no tab storage */ } },
+      del(k) { try { sessionStorage.removeItem(k); } catch (e) { /* no tab storage */ } }
     };
-    const saveSession = who => store.set(SESSION_KEY, JSON.stringify({ who, at: Date.now() }));
+    const readCookie = name => {
+      try {
+        const hit = document.cookie.split(';').map(p => p.trim()).find(p => p.indexOf(name + '=') === 0);
+        return hit ? hit.slice(name.length + 1) : null;
+      } catch (e) { return null; }
+    };
+    const writeCookie = (name, value) => {
+      try {
+        document.cookie = name + '=' + value + ';max-age=' + (60 * 60 * 24 * 365) + ';path=/;SameSite=Lax';
+      } catch (e) { /* cookies off; the storages are enough */ }
+    };
+    const clearCookie = name => {
+      try { document.cookie = name + '=;max-age=0;path=/;SameSite=Lax'; } catch (e) { /* nothing to clear */ }
+    };
+
+    /* an older copy of the page may have written "him", {"who":"him"} or him */
+    function whoIn(raw) {
+      if (!raw) return null;
+      let v = raw;
+      try { v = JSON.parse(raw); } catch (e) { /* a plain word */ }
+      if (typeof v === 'string') v = { who: v };
+      if (!v || typeof v !== 'object') return null;
+      return v.who === 'him' || v.who === 'her' ? v.who : null;
+    }
+
+    function saveSession(who) {
+      const body = JSON.stringify({ who, at: Date.now() });
+      store.set(SESSION_KEY, body);
+      if (!whoIn(store.get(SESSION_KEY))) {
+        /* the phone is full: give up the copies of moments and notes first,
+           they refill from the room on the next breath */
+        ['lc.memories.cache', 'lc.notes.cache', 'lc.pings.cache', 'lc.moods.cache', 'lc.pair.cache']
+          .forEach(k => store.del(k));
+        store.set(SESSION_KEY, body);
+      }
+      sessStore.set(SESSION_KEY, body);
+      writeCookie(SESSION_COOKIE, encodeURIComponent(body));
+      if (!whoIn(store.get(SESSION_KEY)) && !whoIn(sessStore.get(SESSION_KEY)) && !whoIn(readCookie(SESSION_COOKIE))) {
+        reportError('staying logged in', new Error('this phone is not keeping the login'));
+      }
+    }
+
+    function readSession() {
+      const kept = whoIn(store.get(SESSION_KEY));
+      if (kept) return { who: kept, at: 0 };
+      const inTab = whoIn(sessStore.get(SESSION_KEY));
+      if (inTab) { saveSession(inTab); return { who: inTab, at: 0 }; }
+      const inCookie = whoIn(decodeURIComponent(readCookie(SESSION_COOKIE) || ''));
+      if (inCookie) { saveSession(inCookie); return { who: inCookie, at: 0 }; }
+      return null;
+    }
+
+    function endSession() {
+      store.del(SESSION_KEY);
+      sessStore.del(SESSION_KEY);
+      clearCookie(SESSION_COOKIE);
+    }
 
     function passwordOk(value) {
       const digits = String(value == null ? '' : value).replace(/[^0-9]/g, '');
@@ -2208,16 +2356,20 @@
       });
     }
 
+    let gateFade = 0;
     function closeGate() {
       const gate = $('gate');
       if (!gate) return;
+      clearTimeout(gateFade);
+      gate.hidden = false;
       gate.classList.add('gone');
-      setTimeout(() => { gate.hidden = true; }, 520);
+      gateFade = setTimeout(() => { gate.hidden = true; }, 520);
     }
 
     function openGate() {
       const gate = $('gate');
       if (!gate) return;
+      clearTimeout(gateFade);
       gate.hidden = false;
       gate.classList.remove('gone');
       GATE.who = null;
@@ -2327,14 +2479,14 @@
     });
 
     (function door() {
-      const session = readSession();
-      if (session) {
-        setWho(session.who, false);
+      const session = safe('the saved login', readSession);
+      if (session && session.who) {
+        safe('restoring your name', () => setWho(session.who, false));
         const gate = $('gate');
-        if (gate) { gate.classList.add('gone'); gate.hidden = true; }
+        if (gate) { gate.hidden = true; gate.classList.add('gone'); }
         return;
       }
-      const lastWho = store.get('lc.mood.who');
+      const lastWho = safe('the last name', () => store.get('lc.mood.who'));
       if (lastWho === 'him' || lastWho === 'her') { GATE.who = lastWho; paintGateWho(); }
     })();
 
@@ -2479,7 +2631,11 @@
 
     async function startCamera() {
       const video = $('snapVideo');
-      if (!video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      if (!video) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if ($('snapStatus')) $('snapStatus').textContent = 'no camera here — choose a photo instead';
+        return;
+      }
       try {
         stopCamera();
         snapStream = await navigator.mediaDevices.getUserMedia({
@@ -2494,12 +2650,14 @@
       } catch (e) {
         stopCamera();
         if ($('snapHint')) $('snapHint').hidden = false;
+        if ($('snapStatus')) $('snapStatus').textContent = 'the camera stayed shut — choose a photo instead';
       }
     }
 
     function shootSnap() {
       const video = $('snapVideo');
       if (!video || !snapStream || !video.videoWidth) {
+        if ($('snapStatus')) $('snapStatus').textContent = 'no camera yet — pick a photo instead';
         if ($('snapInput')) { try { $('snapInput').click(); } catch (e) {} }
         return;
       }
@@ -3064,7 +3222,7 @@
     });
 
     document.querySelectorAll('[data-logout]').forEach(b => b.addEventListener('click', () => {
-      store.del(SESSION_KEY);
+      endSession();
       state.who = null;
       showView('home', false);
       openGate();
@@ -3215,13 +3373,26 @@
       setInterval(() => { if (!document.hidden) safe('moods', loadMoods); }, 30000);
 
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) { tickClock(); loadAll(true); loadPings(); loadMoods(); }
+        if (document.hidden) return;
+        safe('the days', tickClock);
+        safe('moments', () => loadAll(true));
+        safe('hearts', loadPings);
+        safe('moods', loadMoods);
       });
 
       window.addEventListener('hashchange', () => {
-        const v = (location.hash || '').replace('#', '');
-        showView(VIEWS.indexOf(v) >= 0 ? v : 'home', false);
+        safe('the page', () => {
+          const v = (location.hash || '').replace('#', '');
+          showView(VIEWS.indexOf(v) >= 0 ? v : 'home', false);
+        });
       });
+
+      /* a phone that was asleep for hours comes back with the clock behind */
+      window.addEventListener('online', () => {
+        safe('connection', () => setSync(true));
+        safe('moments', () => loadAll(true));
+      });
+      window.addEventListener('offline', () => safe('connection', () => setSync(false)));
     }
 
     function refreshNames() {
