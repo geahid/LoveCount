@@ -1476,14 +1476,17 @@
     const LC_ERRORS = [];
     window.LC_ERRORS = LC_ERRORS;
 
+    let errFade = 0;
     function reportError(label, err) {
       const msg = label + ': ' + ((err && (err.message || err)) || 'unknown');
       if (LC_ERRORS.indexOf(msg) < 0) LC_ERRORS.push(msg);
       const bar = document.getElementById('errBar');
       if (bar) {
         bar.hidden = false;
-        bar.textContent = 'something hiccuped — ' + msg;
+        bar.textContent = 'something hiccuped — ' + msg + ' · tap to hide';
         bar.onclick = () => { bar.hidden = true; };
+        clearTimeout(errFade);
+        errFade = setTimeout(() => { bar.hidden = true; }, 12000);
       }
       try { console.warn('[lovehub]', msg); } catch (e) { /* no console */ }
     }
@@ -2478,10 +2481,13 @@
       if (!showing) { try { pass.focus(); } catch (e) {} }
     });
 
+    /* the name that is waiting to be put back, once boot() runs */
+    let pendingWho = null;
+
     (function door() {
       const session = safe('the saved login', readSession);
       if (session && session.who) {
-        safe('restoring your name', () => setWho(session.who, false));
+        pendingWho = session.who;
         const gate = $('gate');
         if (gate) { gate.hidden = true; gate.classList.add('gone'); }
         return;
@@ -3329,6 +3335,15 @@
 
     /* ══════════════════ go ══════════════════ */
     function boot() {
+      /* whoever was already logged in gets their name back, now that every
+         helper the page needs actually exists */
+      safe('restoring your name', () => {
+        if (!pendingWho) return;
+        const who = pendingWho;
+        pendingWho = null;
+        setWho(who, false);
+      });
+
       /* each step stands alone: one failing never blanks the others */
       safe('the days', tickClock);
       safe('the date', paintStartDate);
