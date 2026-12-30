@@ -100,8 +100,10 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v46';
+const APP_VERSION = 'v47';
 window.__lhVersion = APP_VERSION;
+try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
+try { if (localStorage.getItem('lh.theme') === 'evening') document.documentElement.dataset.theme = 'evening'; } catch {}
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
    on the boot splash — failures become catchable errors instead. */
@@ -1366,6 +1368,8 @@ function renderHome() {
   const qAnswer = w => state.items.find(i => i.type === 'note' && i.from === w && i.happened_on === qToday && (i.caption || '').startsWith(QOTD_MARK));
   const myQ = qAnswer(ME()), partnerQ = qAnswer(OTHER(ME()));
   const qAskByMe = !!(qTodayInfo.custom && qTodayInfo.custom.from === ME());
+  const stripFace = m => m ? moodHtml(m.emoji, 'strip-face') : '<span class="hs-ph"></span>';
+  const homeStrip = `<div class="home-strip" id="homeStrip" role="button" aria-label="Days together — tap to go back to the top"><span class="hs-days">${num(days)} days together</span><span class="hs-heart">${ic('heart', '', true)}</span><span class="hs-faces">${stripFace(himMood)}${stripFace(herMood)}</span></div>`;
   const qotdCard = `<div class="qotd-card" id="qotdCard">
       <div class="qotd-head"><span class="qotd-head-t">${ic('help', 'ic-sm')} Question of the day</span><button type="button" class="qotd-ask" id="qotdAsk" aria-label="Ask your own question for today">${ic('pen', 'ic-sm')} ${qTodayInfo.custom ? 'Change question' : 'Ask your own'}</button></div>
       ${qTodayInfo.custom ? `<div class="qotd-by">${qAskByMe ? 'asked by you' : 'asked by ' + esc(NAME(qTodayInfo.custom.from))}</div>` : ''}
@@ -1420,6 +1424,7 @@ function renderHome() {
     </div>
     <h2 class="sec">Latest moments <small>tap Timeline for all</small></h2>
     <div id="homeRecent"></div>
+    ${homeStrip}
   `;
   v.querySelectorAll('[data-q]').forEach(el => el.addEventListener('click', () => {
     const q = el.dataset.q;
@@ -1436,6 +1441,16 @@ function renderHome() {
   if (qsBtn) qsBtn.onclick = () => saveQotdAnswer();
   const qaBtn = $('qotdAsk');
   if (qaBtn) qaBtn.onclick = () => askQotd();
+  const strip = $('homeStrip'), ringEl = v.querySelector('.ring-wrap');
+  if (strip && ringEl) {
+    const hdr = document.querySelector('header.topbar');
+    if (hdr) strip.style.top = (hdr.offsetHeight + 8) + 'px';
+    strip.onclick = () => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => es.forEach(e => strip.classList.toggle('show', !e.isIntersecting && state.view === 'home')), { threshold: 0 });
+      io.observe(ringEl);
+    }
+  }
   countUpDays(days);
 }
 const num = n => new Intl.NumberFormat('en-US').format(n);
@@ -1992,6 +2007,14 @@ async function sendChat() {
 }
 
 /* ── MORE (notes / plans / moods / ping / profile) ──────── */
+const eveningOn = () => document.documentElement.dataset.theme === 'evening';
+function toggleEvening() {
+  const on = !eveningOn();
+  try { on ? localStorage.setItem('lh.theme', 'evening') : localStorage.removeItem('lh.theme'); } catch {}
+  if (on) document.documentElement.dataset.theme = 'evening'; else delete document.documentElement.dataset.theme;
+  renderMore();
+  toast(on ? 'Evening Keepsake on ' : 'Daylight Keepsake on ');
+}
 function renderMore() {
   const v = $('view-more');
   if (!state.moreSub) {
@@ -2004,6 +2027,7 @@ function renderMore() {
         <div class="row" data-go="search"><div class="ic">${ic('search')}</div><div class="body"><div class="t">Search memories</div><div class="s">find any message, photo or note</div></div><div class="chev">›</div></div>
         <div class="row" data-go="notify"><div class="ic">${ic('bell')}</div><div class="body"><div class="t">Notifications</div><div class="s">${pushStateText()}</div></div><div class="chev">›</div></div>
         <div class="row" data-go="notifytest"><div class="ic">${ic('send')}</div><div class="body"><div class="t">Send test notification</div><div class="s">see if alerts reach this phone</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="theme"><div class="ic">${ic('moon')}</div><div class="body"><div class="t">Evening Keepsake</div><div class="s">${eveningOn() ? 'evening paper on — tap for daylight' : 'off — tap for night paper'}</div></div><div class="chev">›</div></div>
         <div class="row" data-go="install"><div class="ic">${ic('download')}</div><div class="body"><div class="t">Install app</div><div class="s">add Babiii to your home screen</div></div><div class="chev">›</div></div>
         <div class="row" data-go="profile"><div class="ic">${ic('gear')}</div><div class="body"><div class="t">Our profile</div><div class="s">names, start date, room</div></div><div class="chev">›</div></div>
       </div>`;
@@ -2011,6 +2035,7 @@ function renderMore() {
       const g = n.dataset.go;
       if (g === 'search') { openSearch(); return; }
       if (g === 'notifytest') { if (!('Notification' in window) || Notification.permission !== 'granted') { toast('Turn Notifications on first (row above) '); subscribePush(); } else { notifyPush('test'); toast('Test sent — watch for the notification '); } return; }
+      if (g === 'theme') { toggleEvening(); return; }
       if (g === 'notify') { subscribePush(); return; }
       if (g === 'install') { installApp(); return; }
       state.moreSub = g; renderMore(); lhPushEntry('more', g);
@@ -3157,6 +3182,7 @@ ICON_PATHS.bell = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path 
 ICON_PATHS.send = '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>';
 ICON_PATHS.download = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>';
 ICON_PATHS.gear = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
+ICON_PATHS.moon = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
 ICON_PATHS.activity = '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>';
 ICON_PATHS.image = '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>';
 ICON_PATHS.music = '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>';
