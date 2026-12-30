@@ -1625,3 +1625,41 @@ html[data-theme="evening"] .tl-jumps button, html[data-theme="evening"] .tl-grid
 /* ── v48: evening splash match ───────────────────────────────────────── */
 html[data-theme="evening"] #bootSplash { background: linear-gradient(180deg,#2a1d3d,#221830); }
 html[data-theme="evening"] .bs-bar { background: #4c3757; }
+
+/* ── v49: voice playback speed ───────────────────────────────────────── */
+.voice-bubble { display: flex; align-items: center; gap: 8px; }
+.voice-bubble audio { flex: 1; min-width: 0; }
+.voice-row { display: flex; align-items: center; gap: 8px; }
+.voice-row audio { flex: 1; min-width: 0; }
+.voice-speed {
+  flex: none; min-width: 40px; height: 29px; padding: 0 9px; border-radius: 999px;
+  border: 1.5px dashed #dfa0ae; background: var(--card); color: var(--pink-deep);
+  font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 13.5px; cursor: pointer;
+}
+html[data-theme="evening"] .voice-speed { background: #372741; }
+
+/* ── v49: find in chat ───────────────────────────────────────────────── */
+.chat-find { bottom: 138px; opacity: 1; transform: none; pointer-events: auto; }
+.chat-find svg { width: 19px; height: 19px; }
+.find-bar { display: flex; align-items: center; gap: 7px; padding: 7px 10px; background: var(--card); border-top: 1.5px dashed var(--line-2); }
+.find-bar input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 13px; font-size: 13.5px; background: var(--bg); color: var(--ink); }
+.find-count { font-size: 11.5px; color: var(--muted); min-width: 36px; text-align: center; }
+.find-nav {
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
+  border: 1.5px dashed #dfa0ae; background: var(--card); color: var(--pink-deep);
+  font-size: 16px; line-height: 1; cursor: pointer;
+}
+html[data-theme="evening"] .find-nav { background: #372741; }
+#chatScroll .find-hit .bubble { outline: 2px dashed var(--pink-2); outline-offset: 2px; }
+#chatScroll .find-cur .bubble { outline: 3px solid var(--pink); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(221,127,149,.18); }
+
+/* ── v49: plan celebration ───────────────────────────────────────────── */
+.plan-did {
+  flex: none; align-self: center; display: inline-flex; align-items: center; gap: 4px;
+  font-family: 'Caveat', cursive; font-size: 17px; line-height: 1; color: var(--pink-deep);
+  background: #fdf3e3; border: 1.5px dashed #dfa0ae; border-radius: 999px;
+  padding: 6px 11px 7px; cursor: pointer;
+}
+.plan-did svg { width: 13px; height: 13px; }
+.plan-did:active { transform: scale(.95); }
+html[data-theme="evening"] .plan-did { background: #43294a; }
