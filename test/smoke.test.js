@@ -29,7 +29,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v21'/);
+  assert.match(app, /APP_VERSION = 'v22'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -39,8 +39,8 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /durFixed/, 'voice players must repair bogus recorded durations');
   assert.match(app, /measureAudioSeconds/, 'voice duration must be measured from the recording');
   assert.match(app, /homeMoods/, 'home must show both moods');
-  assert.match(app, /days-glass/, 'home days must use the compact glass card');
-  assert.match(app, /glass-card/, 'home surfaces must use liquid glass');
+  assert.match(app, /class="milestones"/, 'home dates must sit in full-width milestone cards');
+  assert.doesNotMatch(app, /glass-card|days-glass/, 'liquid glass removed - solid style restored');
   assert.match(app, /ResizeObserver/, 'chat must re-pin while photos/videos settle');
   assert.match(app, /tmp-/, 'chat send must be optimistic');
 
@@ -51,7 +51,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /lovehub-v21/);
+  assert.match(sw, /lovehub-v22/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 

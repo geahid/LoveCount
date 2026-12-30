@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v21';
+const APP_VERSION = 'v22';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -1074,13 +1074,13 @@ function renderHome() {
   const voice = state.items.filter(i => i.type === 'voice').length;
   const notes = state.items.filter(i => i.type === 'note').length;
 
-  let msRow = '', anRow = '';
+  let msCard = '', anCard = '';
   if (start) {
-    msRow = `<div class="ds-row"><span class="ds-k">Next monthsary</span><span class="ds-v">${ms.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · in ${daysUntil(ms)} day${daysUntil(ms) === 1 ? '' : 's'}</span></div>`;
-    anRow = `<div class="ds-row"><span class="ds-k">Next anniversary</span><span class="ds-v">${an.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · in ${daysUntil(an)} day${daysUntil(an) === 1 ? '' : 's'}</span></div>`;
+    msCard = `<div class="ms m"><div class="k">Next monthsary</div><div class="n">${ms.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div><div class="d">in ${daysUntil(ms)} day${daysUntil(ms) === 1 ? '' : 's'}</div></div>`;
+    anCard = `<div class="ms a"><div class="k">Next anniversary</div><div class="n">${an.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div><div class="d">in ${daysUntil(an)} day${daysUntil(an) === 1 ? '' : 's'}</div></div>`;
   } else {
-    msRow = `<div class="ds-row"><span class="ds-k">Next monthsary</span><span class="ds-v">Set your day in Profile</span></div>`;
-    anRow = `<div class="ds-row"><span class="ds-k">Together</span><span class="ds-v">love you 💗</span></div>`;
+    msCard = `<div class="ms m"><div class="k">Set your day</div><div class="n">Add start</div><div class="d">in Profile</div></div>`;
+    anCard = `<div class="ms a"><div class="k">Count up</div><div class="n">together</div><div class="d">love you</div></div>`;
   }
 
   const recent = state.items.slice().sort((a, b) => b.created_at - a.created_at).slice(0, 4);
@@ -1088,30 +1088,25 @@ function renderHome() {
   const himMood = moodOf('him'), herMood = moodOf('her');
 
   v.innerHTML = `
-    <div class="hero home-hero glass-card">
+    <div class="hero home-hero">
       <div class="hh-avs"><span class="avatar av-him">${avatarHtml('him')}</span><span class="hh-heart">💗</span><span class="avatar av-her">${avatarHtml('her')}</span></div>
       <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
       <div class="hh-sub">our little corner of forever ✨</div>
     </div>
-    <div class="glass-card days-glass">
-      <div class="ring-wrap">
-        <svg viewBox="0 0 200 200">
-          <defs><linearGradient id="rg" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9ec3"/><stop offset="1" stop-color="#d0125a"/></linearGradient></defs>
-          <circle class="ring-bg" cx="100" cy="100" r="86"/>
-          <circle class="ring-fg" cx="100" cy="100" r="86" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - ring)}"/>
-        </svg>
-        <div class="ring-center">
-          <div class="ring-days" id="homeDays">${num(days)}</div>
-          <div class="ring-label">days together</div>
-        </div>
-      </div>
-      <div class="days-side">
-        ${msRow}
-        ${anRow}
-        ${progress}
+    <div class="ring-wrap">
+      <svg viewBox="0 0 200 200">
+        <defs><linearGradient id="rg" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9ec3"/><stop offset="1" stop-color="#d0125a"/></linearGradient></defs>
+        <circle class="ring-bg" cx="100" cy="100" r="86"/>
+        <circle class="ring-fg" cx="100" cy="100" r="86" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - ring)}"/>
+      </svg>
+      <div class="ring-center">
+        <div class="ring-days" id="homeDays">${num(days)}</div>
+        <div class="ring-label">days together</div>
       </div>
     </div>
-    <div class="mood-card glass-card" id="homeMoods" role="button" aria-label="How we feel — tap to update">
+    <div class="milestones">${msCard}${anCard}</div>
+    ${progress}
+    <div class="mood-card" id="homeMoods" role="button" aria-label="How we feel — tap to update">
       <div class="mood-head"><span>💗 How we feel</span><span class="mood-edit">tap to update ›</span></div>
       <div class="mood-pair">
         ${[['him', himMood], ['her', herMood]].map(([w, m]) => `
