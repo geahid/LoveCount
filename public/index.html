@@ -111,7 +111,7 @@
       <button type="button" data-pin="0">0</button>
       <button type="button" data-pin="back" aria-label="Delete">⌫</button>
     </div>
-    <p class="ob-foot">Made with 💖 just for the two of you</p>
+    <p class="ob-foot">Made with <svg class="ob-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" fill="#ef3d7b"/></svg> just for the two of you</p>
   </div>
 
   <!-- COMPOSE SHEET -->
@@ -122,21 +122,21 @@
       <button class="x" data-close="compose" aria-label="Close">✕</button>
     </div>
     <div class="compose-tabs" id="composeTabs">
-      <button data-ctab="message" class="on">💬 Message</button>
-      <button data-ctab="photo">📷 Photo</button>
-      <button data-ctab="video">🎬 Video</button>
-      <button data-ctab="voice">🎙️ Voice</button>
-      <button data-ctab="note">💌 Love note</button>
+      <button data-ctab="message" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Message</button>
+      <button data-ctab="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l1.5-3h3L15 6h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.6"/></svg> Photo</button>
+      <button data-ctab="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg> Video</button>
+      <button data-ctab="voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg> Voice</button>
+      <button data-ctab="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg> Love note</button>
     </div>
     <div class="compose-body" id="composeBody"></div>
   </div>
 
   <!-- MEDIA VIEWER -->
   <div class="viewer" id="viewer" hidden>
-    <button class="viewer-x viewer-share" id="viewerShare" aria-label="Share this moment">↗</button>
-    <button class="viewer-x viewer-fav" id="viewerFav" aria-label="Favorite this moment">☆</button>
-    <button class="viewer-x viewer-edit" id="viewerEdit" aria-label="Edit caption" hidden>✏️</button>
-    <button class="viewer-x viewer-del" id="viewerDel" aria-label="Unsend / delete this" hidden>🗑</button>
+    <button class="viewer-x viewer-share" id="viewerShare" aria-label="Share this moment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg></button>
+    <button class="viewer-x viewer-fav" id="viewerFav" aria-label="Favorite this moment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></button>
+    <button class="viewer-x viewer-edit" id="viewerEdit" aria-label="Edit caption" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+    <button class="viewer-x viewer-del" id="viewerDel" aria-label="Unsend / delete this" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
     <button class="viewer-x" id="viewerX" aria-label="Close">✕</button>
     <div class="viewer-stage" id="viewerStage"></div>
   </div>

@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v31';
+const APP_VERSION = 'v32';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -456,7 +456,7 @@ async function sbApi(method, path, body) {
       return { moods: rows.map(moodFromRow) };
     }
     if (method === 'POST') {
-      const rows = await sbFetch('moods', { method: 'POST', body: { room_code: roomCode, who: body.who, emoji: (body.emoji || '').slice(0, 8), note: (body.note || '').slice(0, 200) }, prefer: RET });
+      const rows = await sbFetch('moods', { method: 'POST', body: { room_code: roomCode, who: body.who, emoji: (body.emoji || '').slice(0, 32), note: (body.note || '').slice(0, 200) }, prefer: RET });
       return { mood: moodFromRow(rows[0]) };
     }
   }
@@ -1198,7 +1198,7 @@ function renderHome() {
   const qAnswer = w => state.items.find(i => i.type === 'note' && i.from === w && i.happened_on === qToday && (i.caption || '').startsWith(QOTD_MARK));
   const myQ = qAnswer(ME()), partnerQ = qAnswer(OTHER(ME()));
   const qotdCard = `<div class="qotd-card" id="qotdCard">
-      <div class="qotd-head">❓ Question of the day</div>
+      <div class="qotd-head">${ic('help', 'ic-sm')} Question of the day</div>
       <div class="qotd-q">“${esc(qotdPromptText())}”</div>
       ${partnerQ ? `<div class="qotd-ans"><div class="qa-who">${esc(NAME(OTHER(ME())))}</div><div class="qa-txt">“${esc(partnerQ.text || '')}”</div></div>` : `<div class="qotd-wait">${esc(NAME(OTHER(ME())))} hasn't answered yet — yours first? 💭</div>`}
       <textarea id="qotdText" rows="2" maxlength="500" placeholder="${myQ ? 'Edit your answer…' : 'Your answer…'}" aria-label="Your answer to today's question">${esc(myQ ? (myQ.text || '') : '')}</textarea>
@@ -1208,7 +1208,7 @@ function renderHome() {
 
   v.innerHTML = `
     <div class="hero home-hero">
-      <div class="hh-avs"><span class="avatar av-him">${avatarHtml('him')}</span><span class="hh-heart">💗</span><span class="avatar av-her">${avatarHtml('her')}</span></div>
+      <div class="hh-avs"><span class="avatar av-him">${avatarHtml('him')}</span><span class="hh-heart">${ic('heart', '', true)}</span><span class="avatar av-her">${avatarHtml('her')}</span></div>
       <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
       <div class="hh-sub">our little corner of forever ✨</div>
     </div>
@@ -1227,13 +1227,14 @@ function renderHome() {
     <div class="milestones">${msCard}${anCard}</div>
     ${progress}
     <div class="mood-card" id="homeMoods" role="button" aria-label="How we feel — tap to update">
-      <div class="mood-head"><span>💗 How we feel</span><span class="mood-edit">tap to update ›</span></div>
+      <div class="mood-head"><span class="mh-title">${ic('heart', '', true)} How we feel</span><span class="mood-edit">tap to update ›</span></div>
       <div class="mood-pair">
         ${[['him', himMood], ['her', herMood]].map(([w, m]) => `
         <div class="mood-who">
           <div class="mood-av avatar av-${w}">${avatarHtml(w)}</div>
           <div class="mood-name">${esc(NAME(w))}</div>
-          <div class="mood-emoji">${m ? esc(m.emoji || '💗') : '·'}</div>
+          <div class="mood-emoji">${m ? moodHtml(m.emoji, 'home-face') : '<span class="mood-none">·</span>'}</div>
+          ${m && parseMood(m.emoji) && parseMood(m.emoji).intensity ? `<div class="mood-hearts">${moodHeartsHtml(parseMood(m.emoji).intensity)}</div>` : ''}
           ${m && m.note ? `<div class="mood-note">“${esc(m.note)}”</div>` : ''}
           <div class="mood-when">${m ? fmtDay(m.at) : 'no mood yet'}</div>
         </div>`).join('')}
@@ -1241,9 +1242,9 @@ function renderHome() {
     </div>
     ${qotdCard}
     <div class="quick">
-      <div class="q" data-q="photo"><div class="e">📸</div><div class="c">${memories}${plus}</div><div class="l">memories</div></div>
-      <div class="q" data-q="chat"><div class="e">💬</div><div class="c">${msgs}${plus}</div><div class="l">messages</div></div>
-      <div class="q" data-q="all"><div class="e">🎙️</div><div class="c">${voice + notes}${plus}</div><div class="l">notes & voice</div></div>
+      <div class="q" data-q="photo"><div class="e">${ic('camera')}</div><div class="c">${memories}${plus}</div><div class="l">memories</div></div>
+      <div class="q" data-q="chat"><div class="e">${ic('chat')}</div><div class="c">${msgs}${plus}</div><div class="l">messages</div></div>
+      <div class="q" data-q="all"><div class="e">${ic('mic')}</div><div class="c">${voice + notes}${plus}</div><div class="l">notes & voice</div></div>
     </div>
     <h2 class="sec">Latest moments <small>tap Timeline for all</small></h2>
     <div id="homeRecent"></div>
@@ -1265,7 +1266,7 @@ function renderHome() {
 }
 const num = n => new Intl.NumberFormat('en-US').format(n);
 function renderRecent(items) {
-  if (!items.length) return elFrom(`<div class="empty"><span class="e">💞</span>Your story starts with the first thing you add.</div>`);
+  if (!items.length) return elFrom(`<div class="empty"><span class="e">${stickerSVG('heart', 'empty-art')}</span>Your story starts with the first thing you add.</div>`);
   const wrap = elFrom(`<div class="list"></div>`);
   items.forEach(it => {
     let thumb = '';
@@ -1300,7 +1301,7 @@ function tickHome() {
 function renderTimeline() {
   const v = $('view-timeline');
   if (!state.items.length) {
-    v.innerHTML = `<div class="empty"><span class="e">📖</span>Nothing here yet.<br>Add photos, messages, videos or voice notes and they’ll arrange themselves by your monthsaries & anniversaries.</div>`;
+    v.innerHTML = `<div class="empty"><span class="e">${ic('book', 'empty-art')}</span>Nothing here yet.<br>Add photos, messages, videos or voice notes and they’ll arrange themselves by your monthsaries & anniversaries.</div>`;
     return;
   }
   const start = state.roomObj && state.roomObj.start;
@@ -1324,7 +1325,7 @@ function renderTimeline() {
       ${[['all', 'All ✨'], ['photo', '📷 Photos'], ['video', '🎬 Videos'], ['voice', '🎙️ Voice'], ['message', '💬 Messages'], ['note', '💌 Notes'], ['fav', '⭐ Favorites']].map(([k, l]) => `<button type="button" data-f="${k}" class="${state.tlFilter === k ? 'on' : ''}">${l}</button>`).join('')}
     </div>`;
 
-  let html = head + (keys.length ? '' : `<div class="empty"><span class="e">🔍</span>Nothing in this filter yet — add one with the + button 💗</div>`);
+  let html = head + (keys.length ? '' : `<div class="empty"><span class="e">${ic('search', 'empty-art')}</span>Nothing in this filter yet — add one with the + button.</div>`);
   keys.forEach(k => {
     const meta = milestoneMeta(start, start ? addMonthsStr(start, k) : todayStr());
     const list = groups[k].slice().sort((a, b) => {
@@ -1378,7 +1379,7 @@ function timelineItem(it) {
   return `<div class="tl-item" data-mid="${it.id}">
     <div class="tl-rail"><div class="tl-dot"></div></div>
     <div class="tl-card">
-      <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span><span class="tl-acts">${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" class="tl-act" data-editcap="${it.id}" aria-label="Edit caption">✏️</button>` : ''}${it.from === ME() ? `<button type="button" class="tl-act" data-delitem="${it.id}" aria-label="Unsend / delete this">🗑</button>` : ''}<button type="button" class="tl-act ${it.fav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${it.fav ? '⭐' : '☆'}</button></span></div>
+      <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span><span class="tl-acts">${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" class="tl-act" data-editcap="${it.id}" aria-label="Edit caption">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() ? `<button type="button" class="tl-act" data-delitem="${it.id}" aria-label="Unsend / delete this">${ic('trash', 'ic-sm')}</button>` : ''}<button type="button" class="tl-act ${it.fav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${starHtml(it.fav, 'ic-sm')}</button></span></div>
       ${cap ? `<div class="txt">${esc(cap)}</div>` : ''}
       ${media}
     </div>
@@ -1474,7 +1475,7 @@ function syncChatRows(scroll, chat) {
   });
   if (!chat.length) desired.push({
     key: 'empty', sig: 'x',
-    make: () => elFrom(`<div class="chat-empty"><div class="av-stack"><span class="avatar av-him">${avatarHtml('him')}</span><span class="avatar av-her">${avatarHtml('her')}</span></div><div class="ce-title">Say hello to ${esc(NAME(OTHER(ME())))} 👋</div><div class="ce-sub">Your messages, photos, videos and voice notes will live here.</div></div>`)
+    make: () => elFrom(`<div class="chat-empty"><div class="av-stack"><span class="avatar av-him">${avatarHtml('him')}</span><span class="avatar av-her">${avatarHtml('her')}</span></div><div class="ce-title">Say hello to ${esc(NAME(OTHER(ME())))}</div><div class="ce-sub">Your messages, photos, videos and voice notes will live here.</div></div>`)
   });
   desired.push({
     key: 'typing', sig: 'x',
@@ -1568,11 +1569,11 @@ function wireChatShell() {
       const it = state.items.find(x => x.id === row.dataset.react); if (!it) return;
       closeActions();
       const bar = elFrom(`<div class="chat-actions" id="chatActions">
-        ${['❤️', '😂', '😮', '🥹', '👍'].map(em => `<button type="button" data-em="${em}">${em}</button>`).join('')}
+        ${[['stk:heart', 'heart'], ['stk:joyful', 'joyful'], ['stk:surprised', 'surprised'], ['stk:lovestruck', 'lovestruck'], ['stk:grateful', 'grateful'], ['stk:star', 'star']].map(([v, k]) => `<button type="button" data-em="${v}" aria-label="React">${stickerSVG(k, 'rx-sticker')}</button>`).join('')}
         <span class="ca-sep"></span>
-        <button type="button" data-act="reply" aria-label="Reply to this message">↩</button>
-        <button type="button" data-act="fav" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${it.fav ? '⭐' : '☆'}</button>
-        ${it.from === ME() && it.type === 'message' ? '<button type="button" data-act="edit" aria-label="Edit message">✏️</button>' : ''}${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? '<button type="button" data-act="editcap" aria-label="Edit caption">💬</button>' : ''}${it.from === ME() ? '<button type="button" data-act="del" aria-label="Delete this message">🗑</button>' : ''}
+        <button type="button" data-act="reply" aria-label="Reply to this message">${ic('reply')}</button>
+        <button type="button" data-act="fav" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${starHtml(it.fav)}</button>
+        ${it.from === ME() && it.type === 'message' ? `<button type="button" data-act="edit" aria-label="Edit message">${ic('pen')}</button>` : ''}${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" data-act="editcap" aria-label="Edit caption">${ic('chat')}</button>` : ''}${it.from === ME() ? `<button type="button" data-act="del" aria-label="Delete this message">${ic('trash')}</button>` : ''}
       </div>`);
       (row.querySelector('.bubble-col') || row).appendChild(bar);
       bar.addEventListener('click', async ev => {
@@ -1703,17 +1704,17 @@ async function setReaction(it, emoji) {
   try { await api('PATCH', '/api/items/' + it.id, { reaction: cur }); }
   catch (e) { errbar(e.message); renderCurrent(); }
 }
-function toggleHeart(it) { return setReaction(it, '❤️'); }
+function toggleHeart(it) { return setReaction(it, 'stk:heart'); }
 async function toggleFav(it) {
   const next = !it.fav;
   it.fav = next; buzz(20);
   renderCurrent();
   const fv = $('viewerFav');
-  if (fv && viewerItem === it) fv.textContent = next ? '⭐' : '☆';
+  if (fv && viewerItem === it) { fv.innerHTML = starHtml(next); fv.classList.toggle('on', next); }
   try {
     const res = await api('PATCH', '/api/items/' + it.id, { fav: next });
     if (res && res.item && typeof res.item.fav === 'boolean' && res.item.fav !== it.fav) { it.fav = res.item.fav; renderCurrent(); }
-  } catch (e) { it.fav = !next; errbar(e.message); renderCurrent(); if (fv && viewerItem === it) fv.textContent = it.fav ? '⭐' : '☆'; }
+  } catch (e) { it.fav = !next; errbar(e.message); renderCurrent(); if (fv && viewerItem === it) { fv.innerHTML = starHtml(it.fav); fv.classList.toggle('on', it.fav); } }
 }
 async function editCaptionOf(it) {
   const cur = it.caption || '';
@@ -1766,7 +1767,7 @@ function chatBubble(it, grp = {}) {
   const quote = it.reply ? `<div class="quote"><div class="q-from">${esc(NAME(it.reply.from))}</div><div class="q-text">${esc(it.reply.text || '')}</div></div>` : '';
   if ((it.type === 'photo' || it.type === 'video') && it.caption) cap = `<div class="cap-bubble">${linkify(it.caption)}</div>`;
   const rx = it.reaction || {};
-  const rxHtml = Object.keys(rx).length ? `<div class="rx-row">${Object.entries(rx).map(([w, e]) => `<span class="rx-badge" title="${esc(NAME(w))}">${esc(e)}</span>`).join('')}</div>` : '';
+  const rxHtml = Object.keys(rx).length ? `<div class="rx-row">${Object.entries(rx).map(([w, e]) => `<span class="rx-badge" title="${esc(NAME(w))}">${reactionHtml(e)}</span>`).join('')}</div>` : '';
   const time = grp.last ? `<span class="msg-time">${fmtTime(it.created_at)}</span>` : '';
   return elFrom(`<div class="bubble-row ${me ? 'me' : 'them'}${grp.first ? ' first' : ''}${grp.last ? ' last' : ''}" data-react="${it.id}">
     <div class="avatar ${it.from === 'him' ? 'av-him' : 'av-her'}">${avatarHtml(it.from)}</div>
@@ -1835,7 +1836,7 @@ function renderMore() {
         ${n.caption && n.caption.startsWith(QOTD_MARK) ? `<div style="font-size:12px;color:var(--muted);font-style:italic;margin-bottom:4px;overflow-wrap:anywhere">${esc(n.caption)}</div>` : ''}
         <div style="font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.text || n.caption || '')}</div>
         <button class="del" data-delnote="${n.id}" style="position:absolute;top:10px;right:10px;color:var(--muted)">🗑</button>
-      </div>`).join('') + `</div>` : `<div class="empty"><span class="e">💌</span>Write your first love note.</div>`;
+      </div>`).join('') + `</div>` : `<div class="empty"><span class="e">${ic('mail', 'empty-art')}</span>Write your first love note.</div>`;
     v.innerHTML = back + `<button class="btn primary block" id="addNote" style="margin-bottom:12px">+ Write a love note</button>` + body;
     $('moreBack').onclick = () => lhGoBackOrMoreMenu();
     $('addNote').onclick = () => openCompose('note');
@@ -1860,7 +1861,7 @@ function renderPlans(v, back) {
       <button class="btn primary" type="submit">Add to our list</button>
     </form>
     <h2 class="sec">To do together</h2>`;
-  body += open.length ? `<div class="list">` + open.map(p => planRow(p, kindLabel)).join('') + `</div>` : `<div class="empty"><span class="e">🌱</span>Nothing planned yet — dream something up.</div>`;
+  body += open.length ? `<div class="list">` + open.map(p => planRow(p, kindLabel)).join('') + `</div>` : `<div class="empty"><span class="e">${ic('sprout', 'empty-art')}</span>Nothing planned yet — dream something up.</div>`;
   if (done.length) { body += `<h2 class="sec">Done & cherished</h2><div class="list">` + done.map(p => planRow(p, kindLabel)).join('') + `</div>`; }
   v.innerHTML = back + body;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
@@ -1883,48 +1884,109 @@ function planRow(p, kindLabel) {
       <div class="pt" style="font-weight:700;font-size:14.5px">${esc(p.title)}</div>
       ${p.note ? `<div class="pn">${esc(p.note)}</div>` : ''}
     </div>
-    <button class="del" data-delplan="${p.id}" aria-label="Delete">🗑</button>
+    <button class="del" data-delplan="${p.id}" aria-label="Delete">${ic('trash', 'ic-sm')}</button>
   </div>`;
 }
 async function togglePlan(id, done) { try { await api('PUT', '/api/plans/' + id, { done: !done }); } catch (e) { errbar(e.message); } }
 async function delPlan(id) { try { await api('DELETE', '/api/plans/' + id); } catch (e) { errbar(e.message); } }
 
 function renderMoods(v, back) {
-  const EMO = ['😍', '😊', '🥰', '😌', '🤗', '😢', '😴', '😤', '🥺', '😎'];
   const myLast = state.moods.find(m => m.who === ME());
   const theirLast = state.moods.find(m => m.who === OTHER(ME()));
+  const myParsed = myLast ? parseMood(myLast.emoji) : null;
+  let sel = myParsed && myParsed.id ? myParsed.id : 'lovestruck';
+  let inten = myParsed && myParsed.intensity ? myParsed.intensity : 3;
   const log = state.moods.slice(0, 12);
+  const partnerP = theirLast ? parseMood(theirLast.emoji) : null;
   let body = `
     <div class="card" style="margin-bottom:14px">
-      <div style="font-weight:700;margin-bottom:4px">How are you, ${esc(NAME(ME()))}?</div>
-      <div class="mood-grid" id="moodGrid">
-        ${EMO.map(e => `<button data-e="${e}" class="${myLast && myLast.emoji === e ? 'on' : ''}">${e}</button>`).join('')}
+      <div style="font-weight:700;margin-bottom:2px">How are you, ${esc(NAME(ME()))}?</div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:4px">24 little Babiii faces — pick the one that feels like you, then give it hearts.</div>
+      <div class="mood-stage" id="moodStage">
+        <div class="mood-preview" id="moodPreview" role="button" aria-label="Your mood face — tap to squish">${moodFaceSVG(sel, 'preview-face')}</div>
+        <div class="mp-label" id="moodLabel">${esc(MOOD_BY_ID[sel].label)}</div>
+        <div class="mp-hearts" id="moodHearts">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" class="${n <= inten ? 'on' : ''}" aria-label="${n} heart${n > 1 ? 's' : ''}">${ic('heart', '', true)}</button>`).join('')}</div>
+        <div class="mp-hint">how strong? · tap the face to squish it · it watches your finger</div>
+      </div>
+      <div class="mood-grid2" id="moodGrid">
+        ${MOODS.map(m => `<button type="button" data-mood="${m.id}" class="${m.id === sel ? 'on' : ''}" aria-label="${esc(m.label)}"><span class="mg-face">${moodFaceSVG(m.id)}</span><span class="mg-label">${esc(m.label)}</span></button>`).join('')}
       </div>
       <input type="text" id="moodNote" placeholder="why? (optional)" maxlength="200" style="margin-top:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;width:100%">
+      <button type="button" class="btn primary mood-save" id="moodSave">Save my mood</button>
     </div>
     <div class="card" style="margin-bottom:14px">
       <div style="font-weight:700;margin-bottom:6px">${esc(NAME(OTHER(ME())))} lately</div>
-      ${theirLast ? `<div style="font-size:30px">${theirLast.emoji}</div><div class="muted" style="font-size:12px">${esc(theirLast.note || '')} · ${fmtDay(theirLast.at)}</div>` : `<div class="muted">No mood yet.</div>`}
+      ${theirLast ? `<div class="mood-partner"><div class="mp-face">${moodHtml(theirLast.emoji)}</div><div style="min-width:0"><div class="mp-partner-label">${partnerP && partnerP.id ? esc(MOOD_BY_ID[partnerP.id].label) : ''}</div>${partnerP && partnerP.intensity ? `<div class="mood-hearts left">${moodHeartsHtml(partnerP.intensity)}</div>` : ''}<div class="muted" style="font-size:12px">${esc(theirLast.note || '')}${theirLast.note ? ' · ' : ''}${fmtDay(theirLast.at)}</div></div></div>` : `<div class="muted">No mood yet.</div>`}
     </div>`;
   if (log.length) {
-    body += `<h2 class="sec">Recent</h2><div class="mood-log">` + log.map(m => `
-      <div class="m"><span class="e">${m.emoji}</span><span class="w">${esc(NAME(m.who))}</span><span class="t">${esc(m.note || '')}</span><span style="margin-left:auto;font-size:11px;color:var(--muted)">${fmtDay(m.at)}</span></div>`).join('') + `</div>`;
+    body += `<h2 class="sec">Recent</h2><div class="mood-log">` + log.map(m => {
+      const pp = parseMood(m.emoji);
+      const label = pp && pp.id ? `<span style="font-weight:700;font-size:12px;color:var(--pink-deep)">${esc(MOOD_BY_ID[pp.id].label)}</span>` : '';
+      return `<div class="m" ${pp && pp.id ? `data-previewmood="${pp.id}" data-previewint="${pp.intensity || ''}" role="button"` : ''}><span class="mf-thumb">${moodHtml(m.emoji)}</span><span class="w">${esc(NAME(m.who))}</span>${label}<span class="t">${esc(m.note || '')}</span><span style="margin-left:auto;font-size:11px;color:var(--muted)">${fmtDay(m.at)}</span></div>`;
+    }).join('') + `</div><div class="muted" style="font-size:11px;margin-top:6px">Tap a past face to wear it again.</div>`;
   }
   v.innerHTML = back + body;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
-  $('moodGrid').addEventListener('click', async e => {
-    const b = e.target.closest('button'); if (!b) return;
-    try { await api('POST', '/api/moods', { who: ME(), emoji: b.dataset.e, note: $('moodNote').value.trim() }); toast('Saved your mood 💗'); }
-    catch (er) { errbar(er.message); }
+  const preview = $('moodPreview'), grid = $('moodGrid'), heartsEl = $('moodHearts'), stage = $('moodStage');
+  const paintHearts = () => heartsEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.n <= inten));
+  const paintSel = pop => {
+    grid.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mood === sel));
+    preview.innerHTML = moodFaceSVG(sel, 'preview-face');
+    $('moodLabel').textContent = MOOD_BY_ID[sel].label;
+    if (pop) { preview.classList.remove('pop'); void preview.offsetWidth; preview.classList.add('pop'); }
+  };
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('button[data-mood]'); if (!b) return;
+    sel = b.dataset.mood; buzz(10); paintSel(true);
   });
+  heartsEl.addEventListener('click', e => {
+    const b = e.target.closest('button[data-n]'); if (!b) return;
+    inten = +b.dataset.n; buzz(8); paintHearts();
+  });
+  preview.addEventListener('click', () => {
+    buzz(12); floatHearts();
+    preview.classList.remove('squish'); void preview.offsetWidth; preview.classList.add('squish');
+  });
+  const lookAt = e => {
+    const r = stage.getBoundingClientRect(); if (!r.width) return;
+    const gx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)));
+    const gy = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2)));
+    const g = preview.querySelector('.mf-look');
+    if (g) g.style.transform = `translate(${(gx * 3.4).toFixed(1)}px, ${(gy * 2.6).toFixed(1)}px)`;
+    preview.style.transform = `rotate(${(gx * 3).toFixed(1)}deg)`;
+  };
+  stage.addEventListener('pointermove', lookAt);
+  stage.addEventListener('pointerleave', () => {
+    const g = preview.querySelector('.mf-look'); if (g) g.style.transform = '';
+    preview.style.transform = '';
+  });
+  $('moodSave').onclick = async () => {
+    const note = $('moodNote').value.trim();
+    const val = `m:${sel}:${inten}`;
+    try {
+      const res = await api('POST', '/api/moods', { who: ME(), emoji: val, note });
+      const saved = res && res.mood ? res.mood : { id: 'local-' + Date.now(), who: ME(), emoji: val, note, at: Date.now() };
+      if (!state.moods.some(x => x.id === saved.id)) state.moods.unshift(saved);
+      toast('Mood saved — looking ' + MOOD_BY_ID[sel].label.toLowerCase());
+      renderCurrent();
+    } catch (er) { errbar(er.message); }
+  };
+  v.querySelectorAll('[data-previewmood]').forEach(row => row.addEventListener('click', () => {
+    sel = row.dataset.previewmood;
+    if (row.dataset.previewint) inten = +row.dataset.previewint;
+    buzz(10); paintSel(true); paintHearts();
+    try { stage.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* older engines */ }
+  }));
+  paintHearts();
 }
+
 function renderPing(v, back) {
   const theirLast = state.pings.filter(p => p.from === OTHER(ME())).slice(0, 1)[0];
   const mine = state.pings.filter(p => p.from === ME()).length;
   const total = state.pings.length;
   v.innerHTML = back + `
     <div class="ping-wrap">
-      <button class="ping-btn" id="pingBtn">💗</button>
+      <button class="ping-btn" id="pingBtn" aria-label="Send a ping">${ic('heart', 'ping-heart', true)}</button>
       <div class="ping-last">${theirLast ? NAME(OTHER(ME())) + ' last pinged you ' + fmtDay(theirLast.at) : 'No pings yet — send the first one 💕'}</div>
       <div class="muted" style="font-size:12px;margin-top:6px">${mine} from you · ${total} total</div>
     </div>`;
@@ -2317,7 +2379,7 @@ function openViewer(it) {
   const cap = (it.caption || '').trim();
   if (cap && it.type !== 'note' && it.type !== 'message') wrap.appendChild(elFrom(`<div class="viewer-cap">${esc(cap)}</div>`));
   stage.appendChild(wrap);
-  const fvBtn = $('viewerFav'); if (fvBtn) fvBtn.textContent = it.fav ? '⭐' : '☆';
+  const fvBtn = $('viewerFav'); if (fvBtn) { fvBtn.innerHTML = starHtml(it.fav); fvBtn.classList.toggle('on', it.fav); }
   const edBtn = $('viewerEdit'); if (edBtn) edBtn.hidden = !(it.from === ME() && ['photo', 'video', 'voice'].includes(it.type));
   const delBtn = $('viewerDel'); if (delBtn) delBtn.hidden = it.from !== ME();
   $('viewer').hidden = false;
@@ -2683,19 +2745,171 @@ $('settingsBtn').addEventListener('click', () => { state.view = 'more'; state.mo
 $('presenceBtn').addEventListener('click', () => toast(state.presence[OTHER(ME())] ? NAME(OTHER(ME())) + ' is online 💚' : NAME(OTHER(ME())) + ' is offline'));
 
 /* ── floating hearts (delight) ───────────────────────────── */
+/* ── Babiii sticker system (v32) ──────────────────────────────────────────
+   Illustrated mood faces + SVG stickers/icons replace platform emojis in
+   the app's own chrome. A saved mood is 'm:<id>:<intensity 1-5>' in the
+   emoji column (e.g. 'm:lovestruck:4'); reactions are 'stk:<kind>'.
+   Legacy emoji mood/reaction values still render as plain text. */
+const HEART24 = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
+const STAR24 = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
+const MOODS = [
+  { id: 'lovestruck', label: 'Lovestruck', bg: '#ffe0ec', eyes: 'heart', mouth: 'grin', extra: 'bow' },
+  { id: 'joyful', label: 'Joyful', bg: '#fff0c2', eyes: 'sparkle', mouth: 'tongue', extra: 'sparkles' },
+  { id: 'happy', label: 'Happy', bg: '#ffe7cf', eyes: 'happy', mouth: 'grin' },
+  { id: 'excited', label: 'Excited', bg: '#ffdce9', eyes: 'star', mouth: 'shout', extra: 'sparkles' },
+  { id: 'playful', label: 'Playful', bg: '#dff1ff', eyes: 'wink', mouth: 'cat', extra: 'music' },
+  { id: 'grateful', label: 'Grateful', bg: '#ffe0ec', eyes: 'happy', mouth: 'smile', extra: 'tear' },
+  { id: 'proud', label: 'Proud', bg: '#fff0c2', eyes: 'star', mouth: 'grin', extra: 'crown' },
+  { id: 'cool', label: 'Cool', bg: '#d9f5ec', eyes: 'shades', mouth: 'smile' },
+  { id: 'calm', label: 'Calm', bg: '#dcf5e9', eyes: 'closed', mouth: 'small', extra: 'leaf' },
+  { id: 'shy', label: 'Shy', bg: '#ffe0ec', eyes: 'side', mouth: 'small', extra: 'flower' },
+  { id: 'silly', label: 'Silly', bg: '#efe4ff', eyes: 'squeezed', mouth: 'tongue', extra: 'starclip' },
+  { id: 'surprised', label: 'Surprised', bg: '#dff1ff', eyes: 'dotbig', mouth: 'o', extra: 'sweat' },
+  { id: 'missyou', label: 'Missing you', bg: '#ffdce9', eyes: 'happy', mouth: 'smile', extra: 'heartmini' },
+  { id: 'sleepy', label: 'Sleepy', bg: '#e6e9ff', eyes: 'closed', mouth: 'flat', extra: 'zzz' },
+  { id: 'tired', label: 'Tired', bg: '#eef0f3', eyes: 'half', mouth: 'flat' },
+  { id: 'bored', label: 'Bored', bg: '#f3efe4', eyes: 'dot', mouth: 'flat' },
+  { id: 'sad', label: 'Sad', bg: '#dbeafe', eyes: 'dot', mouth: 'frown', extra: 'tear' },
+  { id: 'lonely', label: 'Lonely', bg: '#dbeafe', eyes: 'side', mouth: 'frown', extra: 'tear' },
+  { id: 'overwhelmed', label: 'Overwhelmed', bg: '#ffe3d3', eyes: 'squeezed', mouth: 'wavy', extra: 'sweat', brows: 'worried' },
+  { id: 'nervous', label: 'Nervous', bg: '#fff0c2', eyes: 'dot', mouth: 'wavy', extra: 'sweat', brows: 'worried' },
+  { id: 'annoyed', label: 'Annoyed', bg: '#ffe7cf', eyes: 'half', mouth: 'flat', brows: 'angry' },
+  { id: 'angry', label: 'Angry', bg: '#ffd9d9', eyes: 'squeezed', mouth: 'shout', brows: 'angry', cheeks: false },
+  { id: 'sick', label: 'Sick', bg: '#d9f5ec', eyes: 'squeezed', mouth: 'wavy', extra: 'bandage', cheeks: false },
+  { id: 'dreamy', label: 'Dreamy', bg: '#efe4ff', eyes: 'closed', mouth: 'smile', extra: 'sparkles' },
+];
+const MOOD_BY_ID = {};
+MOODS.forEach(m => { MOOD_BY_ID[m.id] = m; });
+function mfEyes(kind) {
+  const F = '#4a2b3a';
+  const S = 'stroke="#7c4a2d" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  const dot = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${F}" class="mf-blink"/>`;
+  switch (kind) {
+    case 'happy': return `<path d="M29 52 Q37 42 45 52" ${S}/><path d="M55 52 Q63 42 71 52" ${S}/>`;
+    case 'heart': return `<path transform="translate(29.6 42.4) scale(0.63)" d="${HEART24}" fill="#ef3d7b"/><path transform="translate(55.6 42.4) scale(0.63)" d="${HEART24}" fill="#ef3d7b"/>`;
+    case 'sparkle': { const q = 'M0 -8.5 L2.4 -2.4 L8.5 0 L2.4 2.4 L0 8.5 L-2.4 2.4 L-8.5 0 L-2.4 -2.4 Z'; return `<path transform="translate(37 50)" d="${q}" fill="#ff9f1a"/><path transform="translate(63 50)" d="${q}" fill="#ff9f1a"/>`; }
+    case 'star': { const q = '0,-8.5 2.5,-3.5 8.1,-2.6 4,1.3 5,6.9 0,3.4 -5,6.9 -4,1.3 -8.1,-2.6 -2.5,-3.5'; return `<polygon transform="translate(37 50)" points="${q}" fill="#ffb300"/><polygon transform="translate(63 50)" points="${q}" fill="#ffb300"/>`; }
+    case 'wink': return `<path d="M29 52 Q37 42 45 52" ${S}/>${dot(63, 50, 4.4)}`;
+    case 'side': return `${dot(40, 50, 4.4)}${dot(66, 50, 4.4)}`;
+    case 'dotbig': return `${dot(37, 50, 5.6)}${dot(63, 50, 5.6)}`;
+    case 'closed': return `<path d="M29 51 Q37 59 45 51" ${S}/><path d="M55 51 Q63 59 71 51" ${S}/>`;
+    case 'squeezed': return `<path d="M30 43 L44 50 L30 57" ${S}/><path d="M70 43 L56 50 L70 57" ${S}/>`;
+    case 'half': return `<path d="M30 44.5 H44" ${S}/><path d="M56 44.5 H70" ${S}/>${dot(37, 52, 3.8)}${dot(63, 52, 3.8)}`;
+    case 'shades': return `<rect x="25" y="41" width="23" height="16" rx="7" fill="#33324a"/><rect x="52" y="41" width="23" height="16" rx="7" fill="#33324a"/><path d="M48 47 Q50 45 52 47" stroke="#33324a" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M25 45 L17 41 M75 45 L83 41" stroke="#33324a" stroke-width="3.5" stroke-linecap="round"/><path d="M31 45.5 L37 45.5 M58 45.5 L64 45.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>`;
+    default: return `${dot(37, 50, 4.4)}${dot(63, 50, 4.4)}`;
+  }
+}
+function mfMouth(kind) {
+  const S = 'stroke="#7c4a2d" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  switch (kind) {
+    case 'grin': return `<path d="M39 64 Q50 81 61 64 Q50 70 39 64 Z" fill="#8a4b3a"/><ellipse cx="50" cy="71.5" rx="5.4" ry="3" fill="#ff8fab"/>`;
+    case 'open': return `<ellipse cx="50" cy="70" rx="6" ry="8.5" fill="#8a4b3a"/><ellipse cx="50" cy="74.8" rx="3.6" ry="2.4" fill="#ff8fab"/>`;
+    case 'shout': return `<path d="M41 63 L59 63 L55.5 78 Q50 80.5 44.5 78 Z" fill="#8a4b3a"/><ellipse cx="50" cy="75.6" rx="4" ry="2.2" fill="#ff8fab"/>`;
+    case 'cat': return `<path d="M41 68 Q45.5 74 50 68 Q54.5 74 59 68" ${S}/>`;
+    case 'tongue': return `<path d="M45 68.5 h10 v5.5 a5 5 0 0 1 -10 0 Z" fill="#ff8fab"/><path d="M40 66 Q50 74 60 66" ${S}/>`;
+    case 'o': return `<circle cx="50" cy="70" r="5" fill="#8a4b3a"/>`;
+    case 'flat': return `<path d="M42 70 H58" ${S}/>`;
+    case 'frown': return `<path d="M41 74 Q50 66 59 74" ${S}/>`;
+    case 'wavy': return `<path d="M40 70 Q45 65 50 70 Q55 75 60 70" ${S}/>`;
+    case 'small': return `<path d="M44 69 Q50 73 56 69" ${S}/>`;
+    default: return `<path d="M41 67 Q50 75 59 67" ${S}/>`;
+  }
+}
+function mfExtra(kind) {
+  const drop = 'M0 -8 C4.2 -1.8 6.2 1.2 6.2 4.2 A6.2 6.2 0 1 1 -6.2 4.2 C-6.2 1.2 -4.2 -1.8 0 -8 Z';
+  const spark = 'M0 -8 L2.3 -2.3 L8 0 L2.3 2.3 L0 8 L-2.3 2.3 L-8 0 L-2.3 -2.3 Z';
+  switch (kind) {
+    case 'bow': return `<g transform="translate(73 27) rotate(14)"><ellipse cx="-7.5" cy="0" rx="7.5" ry="5" fill="#f06292"/><ellipse cx="7.5" cy="0" rx="7.5" ry="5" fill="#f06292"/><circle r="3.8" fill="#c2185b"/></g>`;
+    case 'flower': return `<g transform="translate(25 27)"><circle cx="0" cy="-5.5" r="4.6" fill="#f8bbd0"/><circle cx="5.2" cy="-1.7" r="4.6" fill="#f8bbd0"/><circle cx="3.2" cy="4.5" r="4.6" fill="#f8bbd0"/><circle cx="-3.2" cy="4.5" r="4.6" fill="#f8bbd0"/><circle cx="-5.2" cy="-1.7" r="4.6" fill="#f8bbd0"/><circle r="3.4" fill="#ffd54f"/></g>`;
+    case 'crown': return `<g transform="translate(50 25)"><path d="M-13 7 L-11 -8 L-4 -1 L0 -10 L4 -1 L11 -8 L13 7 Z" fill="#ffc93c" stroke="#e8a100" stroke-width="1.6" stroke-linejoin="round"/><circle cx="0" cy="-1" r="2.2" fill="#ef3d7b"/><circle cx="-7" cy="2.5" r="1.7" fill="#42a5f5"/><circle cx="7" cy="2.5" r="1.7" fill="#42a5f5"/></g>`;
+    case 'starclip': return `<path transform="translate(76 28)" d="${spark}" fill="#ffb300"/><path transform="translate(21 36) scale(.6)" d="${spark}" fill="#f06292"/>`;
+    case 'sparkles': return `<path transform="translate(19 30)" d="${spark}" fill="#ffb300"/><path transform="translate(81 27) scale(.7)" d="${spark}" fill="#f06292"/><path transform="translate(84 42) scale(.45)" d="${spark}" fill="#ffb300"/>`;
+    case 'sweat': return `<path transform="translate(79 36)" d="${drop}" fill="#7cc4ff"/>`;
+    case 'tear': return `<path transform="translate(29 63) rotate(-12)" d="${drop}" fill="#7cc4ff"/>`;
+    case 'zzz': return `<text x="69" y="36" font-size="14" font-weight="800" fill="#8e9aaf">z</text><text x="79" y="27" font-size="10.5" font-weight="800" fill="#8e9aaf">z</text>`;
+    case 'music': return `<g transform="translate(77 31)" fill="#9575cd"><ellipse cx="0" cy="7" rx="4.4" ry="3.3" transform="rotate(-18)"/><rect x="3.2" y="-8" width="2.7" height="15"/><path d="M3.2 -8 Q10.5 -6 9.5 -.5 Q7 -4 3.2 -3.4 Z"/></g>`;
+    case 'bandage': return `<g transform="translate(63 33) rotate(24)"><rect x="-11" y="-4.6" width="22" height="9.2" rx="4.6" fill="#f3c98b"/><rect x="-4" y="-2.8" width="8" height="5.6" rx="2.4" fill="#ffe3ba"/><circle cx="-7.5" cy="0" r="1.2" fill="#d9a05b"/><circle cx="7.5" cy="0" r="1.2" fill="#d9a05b"/></g>`;
+    case 'leaf': return `<g transform="translate(20 33) rotate(-28)"><path d="M0 0 Q2 -11 14 -13 Q15 -2 5 3 Q0 4 0 0 Z" fill="#7bc47f"/><path d="M2 -1 Q7 -6 12 -10" stroke="#4e9a51" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`;
+    case 'heartmini': return `<path transform="translate(42.3 76.3) scale(0.66)" d="${HEART24}" fill="#ef3d7b"/>`;
+    default: return '';
+  }
+}
+function moodFaceSVG(id, cls) {
+  const m = MOOD_BY_ID[id] || MOODS[0];
+  const cheeks = m.cheeks === false ? '' : `<ellipse cx="29" cy="64" rx="6.5" ry="4.2" fill="#ff9ebb" opacity=".55"/><ellipse cx="71" cy="64" rx="6.5" ry="4.2" fill="#ff9ebb" opacity=".55"/>`;
+  const brows = m.brows === 'angry'
+    ? `<path d="M29 36.5 L45 42.5 M71 36.5 L55 42.5" stroke="#8a5a3b" stroke-width="3.6" fill="none" stroke-linecap="round"/>`
+    : m.brows === 'worried'
+      ? `<path d="M29 45 L45 39.5 M71 45 L55 39.5" stroke="#8a5a3b" stroke-width="3.6" fill="none" stroke-linecap="round"/>`
+      : '';
+  return `<svg class="mood-face ${cls || ''}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${m.bg}"/><g class="mf-look"><circle cx="50" cy="55" r="33" fill="#ffe1bd"/>${cheeks}${mfEyes(m.eyes)}${brows}${mfMouth(m.mouth)}${mfExtra(m.extra)}</g></svg>`;
+}
+function parseMood(val) {
+  if (!val) return null;
+  const mm = /^m:([a-z]+)(?::([1-5]))?$/.exec(val);
+  if (mm && MOOD_BY_ID[mm[1]]) return { id: mm[1], intensity: mm[2] ? +mm[2] : 0 };
+  return { legacy: val };
+}
+function moodHtml(val, cls) {
+  const p = parseMood(val);
+  if (!p) return '<span class="mood-none">·</span>';
+  if (p.legacy) return `<span class="legacy-emo">${esc(p.legacy)}</span>`;
+  return moodFaceSVG(p.id, cls);
+}
+const ICON_PATHS = {
+  camera: '<path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l1.5-3h3L15 6h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.6"/>',
+  chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+  mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>',
+  video: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+  pen: '<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
+  reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  sprout: '<path d="M12 22v-8"/><path d="M12 14C12 10 9 7.5 5 7.5c0 3.5 2.5 6 7 6.5Z"/><path d="M12 11c0-3.5 2.5-5.8 7-5.8 0 3.4-2.4 5.7-7 5.8Z"/>',
+  help: '<circle cx="12" cy="12" r="9.2"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.6 2.4c-.8.3-1.1.8-1.1 1.8"/><line x1="12" y1="17.2" x2="12" y2="17.2"/>',
+  share2: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/>',
+};
+ICON_PATHS.heart = `<path d="${HEART24}"/>`;
+ICON_PATHS.star = `<path d="${STAR24}"/>`;
+function ic(name, cls, filled) {
+  return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+}
+function starHtml(on, cls) {
+  return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="${on ? '#ffb300' : 'none'}" stroke="${on ? '#e8930c' : 'currentColor'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${STAR24}"/></svg>`;
+}
+function stickerSVG(kind, cls) {
+  if (kind === 'heart') return `<svg class="sticker ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART24}" fill="#f43f7a"/><ellipse cx="8.4" cy="9" rx="2.3" ry="1.45" fill="#fff" opacity=".55" transform="rotate(-24 8.4 9)"/></svg>`;
+  if (kind === 'star') return `<svg class="sticker ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR24}" fill="#ffb300" stroke="#e8930c" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+  if (MOOD_BY_ID[kind]) return moodFaceSVG(kind, cls);
+  return '';
+}
+function reactionHtml(val) {
+  const mm = /^stk:(.+)$/.exec(val || '');
+  if (mm) return stickerSVG(mm[1], 'rx-sticker');
+  return esc(val || '');
+}
+function moodHeartsHtml(n) {
+  let out = '';
+  for (let i = 1; i <= 5; i++) out += ic('heart', i <= n ? 'mh-on' : 'mh-off', true);
+  return out;
+}
+
 function startAmbientHearts() {
   if (reducedMotion()) return;
   const layer = $('floatLayer');
   if (!layer || layer.dataset.on) return;
   layer.dataset.on = '1';
-  const glyphs = ['💗', '💖', '💕', '🌸', '✨'];
+  const heartFills = ['#f48fb1', '#f06292', '#ef3d7b', '#f8bbd0', '#ff8fab'];
   setInterval(() => {
     if (document.hidden || layer.childElementCount > 22) return;
     const s = document.createElement('span');
     s.className = 'hfloat';
-    s.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+    const fsz = 13 + Math.random() * 15;
+    s.innerHTML = `<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path d="${HEART24}" fill="${heartFills[Math.floor(Math.random() * heartFills.length)]}"/></svg>`;
     s.style.left = (Math.random() * 96) + 'vw';
-    s.style.fontSize = (12 + Math.random() * 16) + 'px';
+    s.style.width = fsz + 'px'; s.style.height = fsz + 'px';
     s.style.animationDuration = (7 + Math.random() * 6) + 's';
     s.style.opacity = (0.35 + Math.random() * 0.45).toFixed(2);
     layer.appendChild(s);
@@ -2703,8 +2917,10 @@ function startAmbientHearts() {
   }, 1300);
 }
 function floatHearts() {
+  const fills = ['#f43f7a', '#ef3d7b', '#f06292', '#ff8fab'];
   for (let i = 0; i < 14; i++) {
-    const h = elFrom(`<div style="position:fixed;left:${30 + Math.random() * 40}%;bottom:80px;font-size:${16 + Math.random() * 18}px;pointer-events:none;z-index:85">💗</div>`);
+    const sz = 16 + Math.random() * 18;
+    const h = elFrom(`<div style="position:fixed;left:${30 + Math.random() * 40}%;bottom:80px;width:${sz}px;height:${sz}px;pointer-events:none;z-index:85"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path d="${HEART24}" fill="${fills[i % fills.length]}"/></svg></div>`);
     document.body.appendChild(h);
     const dx = (Math.random() - 0.5) * 120, dy = -(120 + Math.random() * 160);
     h.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(1.1)`, opacity: 0 }], { duration: 1400 + Math.random() * 800, easing: 'ease-out' });
