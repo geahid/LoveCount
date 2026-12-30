@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v59'/);
+  assert.match(app, /APP_VERSION = 'v60'/);
   assert.match(app, /recent-rail/, 'home recent moments render as a polaroid rail');
   assert.match(app, /home-pair/, 'home mood + next plan sit as a pair');
   assert.match(app, /qotdSurprise/, 'question card gets a Surprise me action');
@@ -46,6 +46,8 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /data-radial/, 'radial items pick a compose tab');
   assert.match(app, /lhPushOverlay\('radial'\)/, 'radial participates in system-back handling');
   assert.match(css, /radial-item/, 'v59 radial fan styles');
+  assert.match(css, /v60 clean pastel purple/, 'v60 clean restyle must ship');
+  assert.match(css, /#seasonFx \{ display: none/, 'v60 clears seasonal decoration');
   assert.match(read('.claude/skills/diagnosing-bugs/SKILL.md'), /feedback loop/i, 'agent skills must stay installed');
   assert.match(read('AGENTS.md'), /Release flow/, 'agent guide must stay installed');
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
@@ -170,7 +172,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v59/);
+  assert.match(sw, /babiii-v60/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
