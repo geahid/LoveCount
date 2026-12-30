@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v35';
+const APP_VERSION = 'v36';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -250,7 +250,7 @@ document.addEventListener('error', e => {
     t.src = signedMap[p];
     return;
   }
-  t.classList.add('img-dead');
+  imgPlaceholder(t, p);
   scheduleSignRetry();
   logErr('img load failed: ' + p + ' (' + (src.indexOf('/object/sign/') >= 0 ? 'signed' : 'public') + ')');
 }, true);
@@ -270,34 +270,55 @@ document.addEventListener('loadedmetadata', e => {
   a.addEventListener('durationchange', onDur);
   try { a.currentTime = 1e7; } catch { a.removeEventListener('durationchange', onDur); }
 }, true);
+function imgPlaceholder(t, pth) {
+  try {
+    const d = document.createElement('div');
+    d.className = (t.className || '') + ' img-ph';
+    if (t.getAttribute('style')) d.setAttribute('style', t.getAttribute('style'));
+    if (t.dataset.mp) d.dataset.mp = t.dataset.mp;
+    else if (pth) d.dataset.mp = pth;
+    if (t.dataset.open) d.dataset.open = t.dataset.open;
+    d.setAttribute('role', 'img');
+    d.setAttribute('aria-label', 'Photo');
+    d.innerHTML = ic('image', 'img-ph-ic');
+    t.replaceWith(d);
+  } catch {}
+}
 let __signRetryAt = 0;
 function scheduleSignRetry() {
   const now = Date.now();
   if (now - __signRetryAt < 30000) return;
   __signRetryAt = now;
-  collectAndSign().then(n => { if (n > 0) fixBrokenImgs(); }).catch(() => {});
+  fixBrokenImgs();
+  collectAndSign().then(() => fixBrokenImgs()).catch(() => {});
 }
 /* When signing lands, swap signed URLs into any image still showing a
    failed public fallback (home recent, timeline, chat — hidden views
    included) instead of leaving the browser broken-image glyph. */
 function fixBrokenImgs() {
+  document.querySelectorAll('.img-ph[data-mp]').forEach(el => {
+    const url = signedMap[el.dataset.mp];
+    if (!url) return;
+    const img = document.createElement('img');
+    img.className = el.className.replace(' img-ph', '');
+    if (el.getAttribute('style')) img.setAttribute('style', el.getAttribute('style'));
+    if (el.dataset.open) img.dataset.open = el.dataset.open;
+    img.dataset.mp = el.dataset.mp;
+    img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
+    img.src = url;
+    el.replaceWith(img);
+  });
   document.querySelectorAll('img[data-mp]').forEach(el => {
     const url = signedMap[el.dataset.mp];
     if (!url) return;
     const cur = el.getAttribute('src') || '';
-    if (cur.indexOf('/object/sign/') >= 0 || cur.indexOf('signed.example') >= 0) return;
+    if (cur.indexOf('/object/sign/') >= 0) return;
     el.dataset.signFbk = '1';
     el.src = url;
   });
-  document.querySelectorAll('img.img-dead').forEach(el => {
-    const src = el.getAttribute('src') || '';
-    const i = src.indexOf('/lovecount-media/');
-    if (i < 0) return;
-    let pth = null;
-    try { pth = decodeURIComponent(src.slice(i + '/lovecount-media/'.length).split('?')[0]); } catch {}
-    if (pth && signedMap[pth]) { el.dataset.signFbk = '1'; el.src = signedMap[pth]; }
-  });
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fixBrokenImgs(); });
+
 document.addEventListener('load', e => {
   const t = e.target;
   if (t && t.tagName === 'IMG') t.classList.remove('img-dead');
