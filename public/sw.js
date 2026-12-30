@@ -1,8 +1,8 @@
 /* Babiii service worker — caches the app shell so it opens instantly and
    works offline. When online the freshest files are always served first
    (network-first), so the app can never get stuck on a stale mix. */
-const CACHE = 'babiii-v49';
-const SHELL = ['./', './index.html', './styles.css', './boot-guard.js', './app.js', './manifest.webmanifest', './icon-192.png'];
+const CACHE = 'babiii-v50';
+const SHELL = ['./', './index.html', './styles.css', './boot-guard.js', './app.js', './manifest.webmanifest', './icon-192.png', './share.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -12,6 +12,40 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
+  /* Share target: the OS POSTs shared photos here. Stash the files in
+     IndexedDB and bounce to the app, which opens compose with them. */
+  if (req.method === 'POST') {
+    let isShare = false;
+    try { isShare = new URL(req.url).pathname.endsWith('/share.html'); } catch {}
+    if (isShare) {
+      e.respondWith((async () => {
+        try {
+          const fd = await req.formData();
+          const files = [];
+          for (const pair of fd.entries()) { const v = pair[1]; if (v && typeof v === 'object' && v.name) files.push(v); }
+          if (files.length) {
+            await new Promise(resolve => {
+              let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
+              try {
+                const rq = indexedDB.open('babiii-share', 1);
+                rq.onupgradeneeded = () => { rq.result.createObjectStore('pending', { autoIncrement: true }); };
+                rq.onerror = fin;
+                rq.onsuccess = () => {
+                  const db = rq.result;
+                  const tx = db.transaction('pending', 'readwrite');
+                  tx.objectStore('pending').add({ files, at: Date.now() });
+                  tx.oncomplete = () => { try { db.close(); } catch {} fin(); };
+                  tx.onerror = fin;
+                };
+              } catch { fin(); }
+            });
+          }
+        } catch {}
+        return Response.redirect(new URL('./', self.registration.scope).href, 303);
+      })());
+    }
+    return;
+  }
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // never cache API / live streams / uploaded media
