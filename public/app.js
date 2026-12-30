@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v29';
+const APP_VERSION = 'v30';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -2363,7 +2363,7 @@ function lhDialog(opts) {
     dlgUnderlay = (lhOverlayKind && lhOverlayKind !== 'dlg') ? lhOverlayKind : null;
     mask.hidden = false; box.hidden = false;
     lhPushOverlay('dlg');
-    if (opts.input) { try { inp.focus({ preventScroll: true }); inp.select(); } catch { inp.focus(); } setTimeout(syncKbVar, 350); }
+    if (opts.input) { try { inp.focus({ preventScroll: true }); inp.select(); } catch { inp.focus(); } kbPollBurst(); }
     else cancel.focus();
   });
 }
@@ -2725,10 +2725,28 @@ function syncKbVar() {
   const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
   document.documentElement.style.setProperty('--kb', kb + 'px');
 }
+/* Some Android Chromes deliver the final visualViewport size late (or only
+   on scroll), so right after a field gains focus we re-measure for ~2s
+   while the keyboard animates in — sheets ride up WITH the keyboard
+   instead of waiting for the user to scroll and nudge the measurement. */
+let kbPollTimer = null;
+function kbPollBurst() {
+  syncKbVar();
+  if (kbPollTimer) clearInterval(kbPollTimer);
+  const t0 = Date.now();
+  kbPollTimer = setInterval(() => {
+    syncKbVar();
+    if (Date.now() - t0 > 2200) { clearInterval(kbPollTimer); kbPollTimer = null; syncKbVar(); }
+  }, 100);
+}
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', syncKbVar);
   window.visualViewport.addEventListener('scroll', syncKbVar);
 }
+document.addEventListener('focusin', e => {
+  if (e.target && e.target.closest && e.target.closest('input, textarea, select')) kbPollBurst();
+});
+window.addEventListener('resize', syncKbVar);
 syncKbVar();
 try {
   const h0 = (location.hash || '').slice(1);
