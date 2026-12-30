@@ -107,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v54';
+const APP_VERSION = 'v55';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -4621,7 +4621,7 @@ function ensureUndoBar() {
   d.querySelector('#undoBarBtn').onclick = () => undoDeletes();
   return d;
 }
-function hideUndoBar() { if (undoBarEl) undoBarEl.classList.remove('show'); }
+function hideUndoBar() { if (undoBarEl) { undoBarEl.classList.remove('show'); undoBarEl.style.bottom = ''; } }
 function scheduleDeletes(list, label) {
   const items = (list || []).filter(Boolean);
   if (!items.length) return;
@@ -4634,6 +4634,10 @@ function scheduleDeletes(list, label) {
   const txt = bar.querySelector('#undoBarTxt');
   if (txt) txt.textContent = label || (items.length === 1 ? 'Message deleted' : items.length + ' items deleted');
   bar.classList.add('show');
+  { const bb = document.getElementById('batchBar'); const ib = document.getElementById('installBar'); let liftN = 0;
+    if (bb) liftN += 58;
+    if (ib && !ib.hidden && ib.offsetHeight > 0) liftN += ib.offsetHeight + 14;
+    bar.style.bottom = liftN ? 'calc(var(--nav-h, 64px) + env(safe-area-inset-bottom, 0px) + ' + (14 + liftN) + 'px)' : ''; }
   clearTimeout(undoDeleteTimer);
   undoDeleteTimer = setTimeout(commitDeletes, 5000);
 }
