@@ -17,7 +17,12 @@ const elFrom = html => { const t = document.createElement('template'); t.innerHT
 if ('serviceWorker' in navigator) {
   let lhSwReload = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (lhSwReload) return; lhSwReload = true; location.reload();
+    if (lhSwReload) return;
+    try {
+      const ta = document.getElementById('chatText');
+      if ((ta && ta.value.trim()) || state.compose) return; // never blink-reload mid-message
+    } catch {}
+    lhSwReload = true; location.reload();
   });
   navigator.serviceWorker.addEventListener('message', e => {
     if (e.data && e.data.type === 'pushsubscriptionchange' && state.room && state.who) subscribePush().catch(() => {});
@@ -94,7 +99,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v16';
+const APP_VERSION = 'v17';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -123,15 +128,22 @@ const SB_TOKENS_KEY = 'lh.sbTokens';
 const getTokens = () => { try { return JSON.parse(localStorage.getItem(SB_TOKENS_KEY) || 'null'); } catch { return null; } };
 const setTokens = t => { try { t ? localStorage.setItem(SB_TOKENS_KEY, JSON.stringify(t)) : localStorage.removeItem(SB_TOKENS_KEY); } catch {} };
 const sbBearer = () => { const t = getTokens(); return t && t.access_token ? t.access_token : SUPABASE_ANON_KEY; };
+let refreshInFlight = null;
+/* Single-flight refresh: parallel 401s share ONE refresh instead of racing
+   the rotating refresh token (which caused reload blinking). */
 async function sbRefresh() {
-  const t = getTokens(); if (!t || !t.refresh_token) return false;
-  try {
-    const r = await fetchTimeout(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: t.refresh_token }) }, 10000);
-    if (!r.ok) return false;
-    const d = await r.json();
-    setTokens({ access_token: d.access_token, refresh_token: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000 });
-    return true;
-  } catch { return false; }
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    const t = getTokens(); if (!t || !t.refresh_token) return false;
+    try {
+      const r = await fetchTimeout(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: t.refresh_token }) }, 10000);
+      if (!r.ok) return false;
+      const d = await r.json();
+      setTokens({ access_token: d.access_token, refresh_token: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000 });
+      return true;
+    } catch { return false; }
+  })();
+  try { return await refreshInFlight; } finally { refreshInFlight = null; }
 }
 async function sbUnlock(who, pin) {
   const enteredPin = String(pin || '').trim();
@@ -160,7 +172,7 @@ async function sbFetch(path, opt = {}, _retried = false) {
     if (await sbRefresh()) return sbFetch(path, opt, true);
     setTokens(null);
     localStorage.removeItem('lh.unlocked');
-    location.reload();
+    if (!window.__lhSessionReload) { window.__lhSessionReload = true; location.reload(); }
     throw new Error('Session expired — signing you back in…');
   }
   const text = await r.text();
@@ -214,6 +226,7 @@ document.addEventListener('error', e => {
   logErr('img load failed: ' + p + ' (' + (src.indexOf('/object/sign/') >= 0 ? 'signed' : 'public') + ')');
 }, true);
 async function signMediaPaths(paths, _retried = false) {
+  let signedCount = 0;
   const need = [...new Set((paths || []).filter(p => p && useSupabase && !signedMap[p] && !String(p).startsWith('http') && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')))];
   for (let i = 0; i < need.length; i += 200) {
     try {
@@ -225,20 +238,21 @@ async function signMediaPaths(paths, _retried = false) {
       if (r.status === 401 && !_retried && getTokens()) {
         if (await sbRefresh()) return signMediaPaths(paths, true);
       }
-      if (!r.ok) { logErr('media sign failed: HTTP ' + r.status); return; }
+      if (!r.ok) { logErr('media sign failed: HTTP ' + r.status); return signedCount; }
       const d = await r.json();
-      (Array.isArray(d) ? d : []).forEach(o => { if (o && o.signedURL) signedMap[o.path] = o.signedURL.startsWith('http') ? o.signedURL : SUPABASE_URL + o.signedURL; });
-    } catch (e) { logErr('media sign failed: ' + ((e && e.message) || e)); return; }
+      (Array.isArray(d) ? d : []).forEach(o => { if (o && o.signedURL) { signedMap[o.path] = o.signedURL.startsWith('http') ? o.signedURL : SUPABASE_URL + o.signedURL; signedCount++; } });
+    } catch (e) { logErr('media sign failed: ' + ((e && e.message) || e)); return signedCount; }
   }
+  return signedCount;
 }
 async function collectAndSign() {
-  if (!useSupabase) return;
+  if (!useSupabase) return 0;
   const paths = [];
   state.items.forEach(it => { if (it.media) paths.push(mediaPathOf(it.media)); if (it.thumb) paths.push(mediaPathOf(it.thumb)); });
   const r = state.roomObj || {};
   if (r.avatarHim) paths.push(mediaPathOf(r.avatarHim));
   if (r.avatarHer) paths.push(mediaPathOf(r.avatarHer));
-  await signMediaPaths(paths);
+  return signMediaPaths(paths);
 }
 
 /* ── on-phone cache (instant open, offline reading) ─────── */
@@ -251,7 +265,7 @@ function hydrateCache() {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     if (c && c.roomObj && c.roomObj.code === state.room) {
       state.roomObj = c.roomObj; state.items = c.items || []; state.moods = c.moods || []; state.plans = c.plans || []; state.itemsComplete = c.itemsComplete !== false;
-      collectAndSign().then(() => { try { renderCurrent(); } catch {} }).catch(() => {});
+      collectAndSign().then(n => { if (n > 0) { try { renderCurrent(); } catch {} } }).catch(() => {});
       return true;
     }
   } catch {}
@@ -515,6 +529,9 @@ async function pollOnce() {
     if (presence) { state.presence = presence; paintPresence(); }
 
     const knownBefore = new Set(knownItemIds);
+    const prevById = new Map(state.items.map(i => [i.id, i]));
+    const prevCount = state.items.length;
+    const sig = i => [i.type, i.text, i.caption, i.media, i.thumb, JSON.stringify(i.reaction || {}), JSON.stringify(i.reply || null)].join('|');
     let fresh = [];
     if (fullSync) {
       fresh = itemsR.items.filter(i => !knownBefore.has(i.id));
@@ -526,8 +543,12 @@ async function pollOnce() {
       mergeItems(itemsR.items, 'merge');
     }
     lastSyncTs = Date.now();
-
-    if (fresh.length) {
+    // Blink fix: repaint ONLY when something genuinely changed (new, edited,
+    // reacted-to, or deleted). The 2-minute overlap window alone must not
+    // rebuild the screen every 5 seconds.
+    const itemsChanged = fresh.length > 0 || state.items.length !== prevCount ||
+      itemsR.items.some(i => { const prev = prevById.get(i.id); return prev && sig(prev) !== sig(i); });
+    if (itemsChanged) {
       fresh.slice().reverse().forEach(it => {
         if (it.from !== ME()) {
           const label = { message: 'sent a message', photo: 'shared a photo', video: 'shared a video', voice: 'sent a voice note', note: 'wrote a love note' }[it.type] || 'added something';
@@ -537,10 +558,7 @@ async function pollOnce() {
       knownItemIds = new Set(state.items.map(i => i.id));
       renderCurrent();
       saveCache();
-      collectAndSign().then(() => renderCurrent()).catch(() => {});
-    } else if (!fullSync && itemsR.items.length) {
-      renderCurrent();
-      collectAndSign().then(() => renderCurrent()).catch(() => {});
+      collectAndSign().then(n => { if (n > 0) renderCurrent(); }).catch(() => {});
     }
     if (JSON.stringify(moodsR.moods) !== JSON.stringify(state.moods)) {
       state.moods = moodsR.moods;
@@ -905,7 +923,7 @@ async function loadAll() {
     saveCache();
     // Sign photo URLs in the background — the app must render immediately,
     // even on a slow connection. A second render follows once signed.
-    collectAndSign().then(() => renderCurrent()).catch(() => {});
+    collectAndSign().then(n => { if (n > 0) renderCurrent(); }).catch(() => {});
   } catch (e) { errbar('Could not reach LoveHub: ' + e.message); }
 }
 
@@ -1095,7 +1113,14 @@ function renderRecent(items) {
   });
   return wrap;
 }
-function tickHome() { if (state.view === 'home') renderHome(); }
+let lastHomeRenderKey = '';
+function tickHome() {
+  if (state.view !== 'home' || document.hidden) return;
+  const key = daysTogether() + '|' + (state.roomObj && state.roomObj.start ? daysUntil(nextMonthsary()) : '');
+  if (key === lastHomeRenderKey) return;
+  lastHomeRenderKey = key;
+  renderHome();
+}
 
 /* ── TIMELINE (auto-arranged by monthsary / anniversary) ── */
 function renderTimeline() {
@@ -1186,6 +1211,14 @@ function timelineItem(it) {
 /* ── CHAT ────────────────────────────────────────────────── */
 function renderChat() {
   const v = $('view-chat');
+  const prevTa = $('chatText');
+  const prevDraft = prevTa ? prevTa.value : '';
+  const prevFocus = !!prevTa && document.activeElement === prevTa;
+  const prevScrollEl = $('chatScroll');
+  const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
+  const prevScrollH = prevScrollEl ? prevScrollEl.scrollHeight : 0;
+  const prevClientH = prevScrollEl ? prevScrollEl.clientHeight : 0;
+  const wasNearBottom = !prevScrollEl || (prevScrollH - prevScrollTop - prevClientH < 180);
   const chat = state.items.filter(i => ['message', 'photo', 'video', 'voice'].includes(i.type))
     .sort((a, b) => a.created_at - b.created_at);
   let html = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
@@ -1224,12 +1257,15 @@ function renderChat() {
   paintSeen();
   scroll.appendChild(elFrom(`<div class="typing-row" id="typingRow" hidden><div class="avatar ${OTHER(ME()) === 'him' ? 'av-him' : 'av-her'}" id="typingAvatar"></div><div class="bubble tdots"><span></span><span></span><span></span></div></div>`));
   paintTypingRow();
-  scroll.scrollTop = scroll.scrollHeight;
+  if (wasNearBottom) scroll.scrollTop = scroll.scrollHeight;
+  else scroll.scrollTop = Math.max(0, scroll.scrollHeight - prevScrollH + prevScrollTop);
 
   $('chatAttach').addEventListener('click', () => openCompose('photo', true));
   $('chatVoice').addEventListener('click', () => openCompose('voice'));
   const ta = $('chatText');
   const paintSend = () => $('chatSend').classList.toggle('ready', ta.value.trim().length > 0);
+  if (prevDraft) { ta.value = prevDraft; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; paintSend(); }
+  if (prevFocus) { try { ta.focus({ preventScroll: true }); } catch { ta.focus(); } }
   ta.addEventListener('input', () => {
     ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; paintSend();
     setTyping(true);
@@ -1352,8 +1388,25 @@ async function sendChat() {
   ta.value = ''; ta.style.height = 'auto';
   const snd = $('chatSend'); if (snd) snd.classList.remove('ready');
   const payload = { type: 'message', from: ME(), text, happened_on: todayStr(), ...(state.replyTo ? { reply: { id: state.replyTo.id, from: state.replyTo.from, text: previewOf(state.replyTo) } } : {}) };
-  try { await api('POST', '/api/items', payload); buzz(18); state.replyTo = null; setTyping(false, true); notifyPush('message'); }
-  catch (e) { enqueueItem(payload); state.replyTo = null; setTyping(false, true); const rb = $('replyBar'); if (rb) rb.hidden = true; toast('No signal — will send when you are back 📴'); }
+  state.replyTo = null; setTyping(false, true);
+  const rb = $('replyBar'); if (rb) rb.hidden = true;
+  // Instant bubble first (no waiting for the next poll), swapped for the
+  // server copy as soon as the POST lands; removed + queued if it fails.
+  const tempId = 'tmp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+  state.items.unshift({ id: tempId, type: 'message', from: ME(), text, caption: '', media: null, mediaType: null, mime: null, duration: null, happened_on: payload.happened_on, reaction: {}, reply: payload.reply || null, thumb: null, created_at: Date.now(), updated_at: Date.now() });
+  knownItemIds.add(tempId);
+  renderCurrent();
+  try {
+    const res = await api('POST', '/api/items', payload);
+    state.items = state.items.filter(i => i.id !== tempId); knownItemIds.delete(tempId);
+    if (res && res.item) mergeItems([res.item], 'merge');
+    saveCache(); renderCurrent();
+    buzz(18); notifyPush('message');
+  } catch (e) {
+    state.items = state.items.filter(i => i.id !== tempId); knownItemIds.delete(tempId);
+    enqueueItem(payload); renderCurrent();
+    toast('No signal — will send when you are back 📴');
+  }
 }
 
 /* ── MORE (notes / plans / moods / ping / profile) ──────── */
@@ -1667,7 +1720,7 @@ function wireMediaInput(tab) {
   if (c) c.onclick = () => $('cFileCamera').click();
 }
 async function sbStoragePut(path, blob, type) {
-  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${MEDIA_BUCKET}/${path}`, {
+  const r = await fetchTimeout(`${SUPABASE_URL}/storage/v1/object/${MEDIA_BUCKET}/${path}`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
@@ -1676,7 +1729,7 @@ async function sbStoragePut(path, blob, type) {
       'x-upsert': 'true'
     },
     body: blob
-  });
+  }, 120000);
   if (!r.ok) {
     let msg = 'HTTP ' + r.status;
     try { const d = await r.json(); msg = d.message || d.error || msg; } catch {}
@@ -1716,12 +1769,18 @@ async function sbUpload(file) {
     } catch { mainBlob = file; thumbBlob = null; }
   }
   const path = `${safeRoom}/${id}.${ext}`;
-  await sbStoragePut(path, mainBlob, mainBlob.type || file.type);
-  let thumb = null;
-  if (thumbBlob) { thumb = `${safeRoom}/thumbs/${id}.jpg`; await sbStoragePut(thumb, thumbBlob, 'image/jpeg'); }
+  const thumb = thumbBlob ? `${safeRoom}/thumbs/${id}.jpg` : null;
+  await Promise.all([
+    sbStoragePut(path, mainBlob, mainBlob.type || file.type),
+    thumb ? sbStoragePut(thumb, thumbBlob, 'image/jpeg') : Promise.resolve()
+  ]);
   return { url: path, thumb, mime: file.type, size: file.size };
 }
 async function uploadPending(file, type) {
+  if (!state.compose) return;
+  if (state.compose.preview) { try { URL.revokeObjectURL(state.compose.preview); } catch {} }
+  state.compose.preview = URL.createObjectURL(file);
+  paintCompose(); // instant local preview while the upload runs in the background
   try {
     let d;
     if (useSupabase) {
@@ -1733,9 +1792,9 @@ async function uploadPending(file, type) {
       if (!r.ok) throw new Error(d.error || 'upload failed');
     }
     const mediaType = type === 'voice' ? 'audio' : type === 'video' ? 'video' : 'image';
-    if (state.compose.preview) { try { URL.revokeObjectURL(state.compose.preview); } catch {} }
-    state.compose.preview = URL.createObjectURL(file);
+    if (!state.compose) return;
     state.compose.media = d.url; state.compose.mediaThumb = d.thumb || null; state.compose.mediaType = mediaType; state.compose.mime = d.mime;
+    paintCompose();
     toast('Uploaded ✔');
   } catch (e) { errbar('Upload failed: ' + e.message); }
 }
@@ -1779,7 +1838,7 @@ async function submitCompose() {
     const text = (($('cText') && $('cText').value) || '').trim();
     if (!text && !c.media) { errbar('Write something first 💕'); return; }
     const payload = { type: c.tab, from: ME(), text, happened_on };
-    try { await api('POST', '/api/items', payload); closeCompose(); toast('Saved 💗'); if (c.tab === 'message') notifyPush('message'); }
+    try { const res = await api('POST', '/api/items', payload); if (res && res.item) mergeItems([res.item], 'merge'); saveCache(); closeCompose(); renderCurrent(); toast('Saved 💗'); if (c.tab === 'message') notifyPush('message'); }
     catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will save when you are back 📴'); }
   } else {
     if (!c.media) { errbar('Add a ' + c.tab + ' first'); return; }
@@ -1789,8 +1848,11 @@ async function submitCompose() {
       media: c.media, thumb: c.mediaThumb || null, mediaType: c.mediaType, mime: c.mime, duration: c.duration || null, happened_on
     };
     try {
-      await api('POST', '/api/items', payload);
-      closeCompose(); toast('Shared 💗'); notifyPush(c.tab);
+      const res = await api('POST', '/api/items', payload);
+      if (res && res.item) mergeItems([res.item], 'merge');
+      saveCache();
+      closeCompose(); renderCurrent(); toast('Shared 💗'); notifyPush(c.tab);
+      collectAndSign().then(n => { if (n > 0) renderCurrent(); }).catch(() => {});
     } catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will share when you are back 📴'); }
   }
 }
