@@ -106,7 +106,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v51';
+const APP_VERSION = 'v52';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -1077,69 +1077,6 @@ function pinPress(v) {
   paintPin();
   if (pinEntry.length === 4) tryUnlock();
 }
-let bioUnlockTried = false;
-function bioSupportedUnlock() {
-  try {
-    const nav = window.navigator || {};
-    if (!nav.credentials || !nav.credentials.get || !window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) return;
-    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(ok => {
-      if (!ok) return;
-      const has = (() => { try { return localStorage.getItem('lh.bio.v1') === '1'; } catch { return false; } })();
-      if (!has) {
-        if ($('bioBtn')) return;
-        try {
-          const b = document.createElement('button');
-          b.type = 'button'; b.id = 'bioBtn'; b.className = 'bio-btn';
-          b.innerHTML = ic('heart', 'ic-sm', true) + ' Unlock with fingerprint';
-          b.onclick = () => registerBio();
-          document.body.appendChild(b);
-        } catch {}
-        return;
-      }
-      const b = $('bioBtn'); if (b) b.remove();
-      tryBioUnlock();
-    }).catch(() => {});
-  } catch {}
-}
-async function registerBio() {
-  try {
-    const who = pinWho === 'her' ? 'her' : 'him';
-    const chal = new Uint8Array(32); crypto.getRandomValues(chal);
-    const userId = new TextEncoder().encode('babiii:' + who);
-    const cred = await navigator.credentials.create({ publicKey: {
-      challenge: chal,
-      rp: { name: 'Babiii', id: document.location.hostname },
-      user: { id: userId, name: who, displayName: who },
-      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-      authenticatorSelection: { userVerification: 'preferred' },
-      timeout: 60000
-    }});
-    if (cred && cred.rawId) {
-      const idB64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
-      localStorage.setItem('lh.bio.v1', '1');
-      localStorage.setItem('lh.bioWho', who);
-      localStorage.setItem('lh.bioCred', idB64);
-      toast('Fingerprint set up for ' + NAME(who) + '.');
-      const b = $('bioBtn'); if (b) b.remove();
-    }
-  } catch (e) { errbar('Fingerprint setup was cancelled.'); }
-}
-async function tryBioUnlock() {
-  if (bioUnlockTried) return; bioUnlockTried = true;
-  try {
-    const who = (() => { try { return localStorage.getItem('lh.bioWho') || 'him'; } catch { return 'him'; } })();
-    const credId = (() => { try { return localStorage.getItem('lh.bioCred'); } catch { return null; } })();
-    const chal = new Uint8Array(32); crypto.getRandomValues(chal);
-    const opts = { publicKey: { challenge: chal, timeout: 60000, userVerification: 'preferred' } };
-    if (credId) { try { const bin = atob(credId); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); opts.publicKey.allowCredentials = [{ type: 'public-key', id: arr.buffer, transports: ['internal'] }]; } catch {} }
-    const res = await navigator.credentials.get(opts);
-    if (!res) return;
-    const tokOk = await sbRefresh().catch(() => false);
-    if (!tokOk && !getTokens()) return;
-    try { localStorage.setItem('lh.unlocked', '1'); } catch {}
-    enterAs(who, { sessionReady: true });
-  } catch {}
-}
 async function tryUnlock() {
   if (unlockBusy || pinEntry.length !== 4) return;
   const who = pinWho === 'her' ? 'her' : 'him';
@@ -1258,7 +1195,7 @@ async function connect() {
   startAmbientHearts();
   setupViewerUI();
   setupSeasonFx();
-  bioSupportedUnlock();
+  try { localStorage.removeItem('lh.bio.v1'); localStorage.removeItem('lh.bioWho'); localStorage.removeItem('lh.bioCred'); } catch {}
   try { applyAccent(localStorage.getItem('lh.accent') || 'rose'); } catch {}
   try { applyTextSize(localStorage.getItem('lh.textSize') || 'm'); } catch {}
   setTimeout(() => {

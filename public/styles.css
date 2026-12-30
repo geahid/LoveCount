@@ -1729,8 +1729,6 @@ html[data-textsize="s"] .view, html[data-textsize="s"] .sheet { zoom: .92; }
 .textsize-row { display: flex; gap: 8px; }
 .textsize-btn { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 700; color: var(--ink, #5d3348); }
 .textsize-btn.on { background: var(--acc2); color: #fff; border-color: var(--acc2); }
-.bio-btn { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); z-index: 120; display: inline-flex; align-items: center; gap: 8px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--acc2), var(--acc)); color: #fff; font-weight: 700; font-size: 14px; padding: 12px 20px; border-radius: 999px; box-shadow: var(--shadow); }
-.bio-btn svg { width: 17px; height: 17px; }
 
 /* waveform voice player */
 .wave { display: flex; align-items: center; gap: 9px; min-width: 215px; }
