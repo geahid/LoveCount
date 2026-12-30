@@ -19,6 +19,9 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (lhSwReload) return; lhSwReload = true; location.reload();
   });
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.type === 'pushsubscriptionchange' && state.room && state.who) subscribePush().catch(() => {});
+  });
 }
 
 /* ── feel & links ────────────────────────────────────────── */
@@ -64,6 +67,8 @@ const state = {
   items: [], moods: [], pings: [], plans: [],
   presence: { him: false, her: false },
   typing: { him: false, her: false },
+  seen: { him: 0, her: 0 },
+  itemsComplete: true,
   view: 'home',
   moreSub: null,
   tlMode: 'timeline', // or 'story'
@@ -88,6 +93,7 @@ const ME = () => state.who;
 const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
+const ITEM_PAGE_SIZE = 250;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 
 async function api(method, path, body, form = false) {
@@ -103,17 +109,50 @@ async function api(method, path, body, form = false) {
 }
 
 /* ── Supabase adapter: translates the existing /api/* calls ── */
-async function sbFetch(path, opt = {}) {
+const SB_TOKENS_KEY = 'lh.sbTokens';
+const getTokens = () => { try { return JSON.parse(localStorage.getItem(SB_TOKENS_KEY) || 'null'); } catch { return null; } };
+const setTokens = t => { try { t ? localStorage.setItem(SB_TOKENS_KEY, JSON.stringify(t)) : localStorage.removeItem(SB_TOKENS_KEY); } catch {} };
+const sbBearer = () => { const t = getTokens(); return t && t.access_token ? t.access_token : SUPABASE_ANON_KEY; };
+async function sbRefresh() {
+  const t = getTokens(); if (!t || !t.refresh_token) return false;
+  try {
+    const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: t.refresh_token }) });
+    if (!r.ok) return false;
+    const d = await r.json();
+    setTokens({ access_token: d.access_token, refresh_token: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000 });
+    return true;
+  } catch { return false; }
+}
+async function sbUnlock(who, pin) {
+  const enteredPin = String(pin || '').trim();
+  if (!enteredPin) throw new Error('unlock 400');
+  const r = await fetch(SUPABASE_URL + '/functions/v1/unlock', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: enteredPin, room: OUR_ROOM, who }) });
+  if (!r.ok) throw new Error('unlock ' + r.status);
+  const d = await r.json();
+  setTokens({ access_token: d.access_token, refresh_token: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000 });
+}
+function notifyPush(kind) {
+  if (!useSupabase || !state.room || !state.who) return;
+  fetch(SUPABASE_URL + '/functions/v1/notify', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer(), 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, from: state.who, room: state.room }) }).catch(() => {});
+}
+async function sbFetch(path, opt = {}, _retried = false) {
   const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
     method: opt.method || 'GET',
     headers: {
       apikey: SUPABASE_ANON_KEY,
-      Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+      Authorization: 'Bearer ' + sbBearer(),
       'Content-Type': 'application/json',
       ...(opt.prefer ? { Prefer: opt.prefer } : {})
     },
     body: opt.body === undefined ? undefined : JSON.stringify(opt.body)
   });
+  if (r.status === 401 && !_retried && getTokens()) {
+    if (await sbRefresh()) return sbFetch(path, opt, true);
+    setTokens(null);
+    localStorage.removeItem('lh.unlocked');
+    location.reload();
+    throw new Error('Session expired — signing you back in…');
+  }
   const text = await r.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch {}
@@ -123,11 +162,95 @@ async function sbFetch(path, opt = {}) {
   }
   return data;
 }
+
+/* ── signed media URLs (private bucket) ──────────────────── */
+let signedMap = {};
+const mediaPathOf = m => {
+  if (!m || !useSupabase) return m;
+  const i = String(m).indexOf('/lovecount-media/');
+  if (i >= 0) return decodeURIComponent(String(m).slice(i + '/lovecount-media/'.length).split('?')[0]);
+  return m;
+};
+const mediaUrlOf = m => { if (!m) return m; const p = mediaPathOf(m); return signedMap[p] || m; };
+async function signMediaPaths(paths) {
+  const need = [...new Set((paths || []).filter(p => p && useSupabase && !signedMap[p] && !String(p).startsWith('http') && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')))];
+  for (let i = 0; i < need.length; i += 200) {
+    try {
+      const r = await fetch(SUPABASE_URL + '/storage/v1/object/sign/lovecount-media', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paths: need.slice(i, i + 200), expiresIn: 604800 })
+      });
+      if (!r.ok) return;
+      const d = await r.json();
+      (Array.isArray(d) ? d : []).forEach(o => { if (o && o.signedURL) signedMap[o.path] = o.signedURL.startsWith('http') ? o.signedURL : SUPABASE_URL + o.signedURL; });
+    } catch { return; }
+  }
+}
+async function collectAndSign() {
+  if (!useSupabase) return;
+  const paths = [];
+  state.items.forEach(it => { if (it.media) paths.push(mediaPathOf(it.media)); if (it.thumb) paths.push(mediaPathOf(it.thumb)); });
+  const r = state.roomObj || {};
+  if (r.avatarHim) paths.push(mediaPathOf(r.avatarHim));
+  if (r.avatarHer) paths.push(mediaPathOf(r.avatarHer));
+  await signMediaPaths(paths);
+}
+
+/* ── on-phone cache (instant open, offline reading) ─────── */
+const CACHE_KEY = 'lh.cache.v1';
+function saveCache() {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ roomObj: state.roomObj, items: state.items, moods: state.moods, plans: state.plans, itemsComplete: state.itemsComplete, ts: Date.now() })); } catch {}
+}
+function hydrateCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (c && c.roomObj && c.roomObj.code === state.room) {
+      state.roomObj = c.roomObj; state.items = c.items || []; state.moods = c.moods || []; state.plans = c.plans || []; state.itemsComplete = c.itemsComplete !== false;
+      collectAndSign();
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+/* ── offline outbox: queued posts retry when back online ── */
+const OUTBOX_KEY = 'lh.outbox';
+const loadOutbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch { return []; } };
+const saveOutbox = q => { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(q.slice(0, 20))); } catch {} };
+function enqueueItem(body) { const q = loadOutbox(); q.push({ kind: 'item', body, ts: Date.now() }); saveOutbox(q); }
+let outboxBusy = false;
+async function processOutbox() {
+  if (outboxBusy || !state.room || !state.who) return;
+  outboxBusy = true;
+  try {
+    let q = loadOutbox(); let sent = 0;
+    for (const job of [...q]) {
+      try { await api('POST', '/api/items', job.body); q = q.filter(x => x !== job); sent++; }
+      catch { break; }
+    }
+    saveOutbox(q);
+    if (sent) { toast('Sent ' + sent + ' queued message' + (sent > 1 ? 's' : '') + ' 💌'); pollOnce(); }
+  } finally { outboxBusy = false; }
+}
+window.addEventListener('online', () => setTimeout(processOutbox, 700));
+
+/* ── error log (copyable diagnostics from Profile) ──────── */
+const ERR_KEY = 'lh.errlog';
+function logErr(msg) {
+  try {
+    const a = JSON.parse(localStorage.getItem(ERR_KEY) || '[]');
+    a.unshift({ ts: new Date().toISOString(), msg: String(msg && msg.message ? msg.message : msg).slice(0, 300) });
+    localStorage.setItem(ERR_KEY, JSON.stringify(a.slice(0, 20)));
+  } catch {}
+}
+window.addEventListener('error', e => logErr(e.message || 'error'));
+window.addEventListener('unhandledrejection', e => logErr(e.reason || 'promise rejected'));
 const sbTs = v => (v == null ? null : Date.parse(v) || null);
-const roomFromRow = r => ({ code: r.code, start: r.start, createdBy: r.created_by, createdAt: sbTs(r.created_at), nameHim: r.name_him, nameHer: r.name_her });
+const roomFromRow = r => ({ code: r.code, start: r.start, createdBy: r.created_by, createdAt: sbTs(r.created_at), nameHim: r.name_him, nameHer: r.name_her, avatarHim: r.avatar_him || null, avatarHer: r.avatar_her || null });
 const parseReaction = v => { if (!v) return {}; if (typeof v === 'object') return v; try { return JSON.parse(v) || {}; } catch { return {}; } };
 const parseReply = v => { if (!v) return null; if (typeof v === 'object') return v; try { return JSON.parse(v); } catch { return null; } };
-const itemFromRow = r => ({ id: r.id, room: r.room_code, type: r.type, from: r.from_who, text: r.text || '', caption: r.caption || '', media: r.media, mediaType: r.media_type, mime: r.mime, duration: r.duration, happened_on: r.happened_on, reaction: parseReaction(r.reaction), reply: parseReply(r.reply), created_at: sbTs(r.created_at) });
+const itemFromRow = r => ({ id: r.id, room: r.room_code, type: r.type, from: r.from_who, text: r.text || '', caption: r.caption || '', media: r.media, mediaType: r.media_type, mime: r.mime, duration: r.duration, happened_on: r.happened_on, reaction: parseReaction(r.reaction), reply: parseReply(r.reply), thumb: r.thumb || null, updated_at: sbTs(r.updated_at), created_at: sbTs(r.created_at) });
 const moodFromRow = r => ({ id: r.id, who: r.who, emoji: r.emoji, note: r.note, at: sbTs(r.at) });
 const pingFromRow = r => ({ id: r.id, from: r.from_who, at: sbTs(r.at) });
 const planFromRow = r => ({ id: r.id, room: r.room_code, kind: r.kind, title: r.title, note: r.note, by: r.by_who, done: r.done, at: sbTs(r.at) });
@@ -156,15 +279,35 @@ async function sbApi(method, path, body) {
       if (myName) row[who === 'him' ? 'name_him' : 'name_her'] = myName;
       if (partner && !ex) row[who === 'him' ? 'name_her' : 'name_him'] = partner.toString().trim().slice(0, 40);
       if (start && !isNaN(Date.parse(start))) row.start = new Date(start).toISOString().slice(0, 10);
+      if (body.avatarHim !== undefined) row.avatar_him = body.avatarHim || null;
+      if (body.avatarHer !== undefined) row.avatar_her = body.avatarHer || null;
       const rows = await sbFetch('rooms?on_conflict=code', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates,' + RET });
       return { room: roomFromRow(rows[0]) };
     }
   }
 
   if (resource === 'items') {
+    if (method === 'GET' && id) {
+      const rows = await sbFetch(`items?id=eq.${encodeURIComponent(id)}&room_code=eq.${q}&select=*`);
+      if (!rows.length) throw new Error('Not found.');
+      return { item: itemFromRow(rows[0]) };
+    }
     if (method === 'GET') {
-      const rows = await sbFetch(`items?room_code=eq.${q}&order=created_at.desc&select=*`);
-      return { items: rows.map(itemFromRow) };
+      const params = new URLSearchParams((path.split('?')[1] || ''));
+      const since = params.get('since');
+      if (since) {
+        const rows = await sbFetch(`items?room_code=eq.${q}&updated_at=gte.${encodeURIComponent(since)}&order=updated_at.asc&select=*`);
+        return { items: rows.map(itemFromRow), hasMore: false };
+      }
+      let limit = parseInt(params.get('limit') || String(ITEM_PAGE_SIZE), 10);
+      if (!Number.isFinite(limit)) limit = ITEM_PAGE_SIZE;
+      limit = Math.max(1, Math.min(500, limit));
+      const before = params.get('before');
+      let query = `items?room_code=eq.${q}`;
+      if (before && !isNaN(Date.parse(before))) query += `&created_at=lt.${encodeURIComponent(before)}`;
+      query += `&order=created_at.desc,id.desc&limit=${limit + 1}&select=*`;
+      const rows = await sbFetch(query);
+      return { items: rows.slice(0, limit).map(itemFromRow), hasMore: rows.length > limit };
     }
     if (method === 'POST') {
       const b = body || {};
@@ -179,6 +322,7 @@ async function sbApi(method, path, body) {
         mime: b.mime || null,
         duration: b.duration ? Number(b.duration) || null : null,
         reply: b.reply ? JSON.stringify(b.reply).slice(0, 600) : null,
+        thumb: b.thumb || null,
         happened_on: b.happened_on && !isNaN(Date.parse(b.happened_on)) ? new Date(b.happened_on).toISOString().slice(0, 10) : todayStr()
       };
       const rows = await sbFetch('items', { method: 'POST', body: row, prefer: RET });
@@ -258,12 +402,13 @@ async function sbApi(method, path, body) {
 }
 
 /* ── presence (Supabase mode) ────────────────────────────── */
+const mySeenStamp = () => { const ts = state.seen && state.seen[state.who]; return ts ? new Date(ts).toISOString() : undefined; };
 async function heartbeat() {
   if (!useSupabase || !state.room || !state.who) return;
   try {
     await sbFetch('presence?on_conflict=room_code,who', {
       method: 'POST',
-      body: { room_code: state.room, who: state.who, last_seen: new Date().toISOString(), typing: typingOn },
+      body: { room_code: state.room, who: state.who, last_seen: new Date().toISOString(), typing: typingOn, seen_at: mySeenStamp() },
       prefer: 'resolution=merge-duplicates'
     });
   } catch {}
@@ -272,6 +417,9 @@ async function fetchPresence() {
   const rows = await sbFetch(`presence?room_code=eq.${encodeURIComponent(state.room)}&select=*`);
   const now = Date.now(), p = { him: false, her: false }, t = { him: false, her: false };
   rows.forEach(r => { if (Date.parse(r.last_seen) > now - 45000) { p[r.who] = true; t[r.who] = !!r.typing; } });
+  const sn = { him: 0, her: 0 };
+  rows.forEach(r => { if (r.seen_at) sn[r.who] = Date.parse(r.seen_at) || 0; });
+  state.seen = sn;
   state.typing = t;
   return p;
 }
@@ -282,7 +430,7 @@ async function setTyping(v, force = false) {
   if (!force && now - lastTypingWrite < 1200) return;
   typingOn = v; lastTypingWrite = now;
   try {
-    if (useSupabase) await sbFetch('presence?on_conflict=room_code,who', { method: 'POST', body: { room_code: state.room, who: state.who, last_seen: new Date().toISOString(), typing: v }, prefer: 'resolution=merge-duplicates' });
+    if (useSupabase) await sbFetch('presence?on_conflict=room_code,who', { method: 'POST', body: { room_code: state.room, who: state.who, last_seen: new Date().toISOString(), typing: v, seen_at: mySeenStamp() }, prefer: 'resolution=merge-duplicates' });
     else await api('POST', '/api/typing', { who: state.who, typing: v });
   } catch {}
 }
@@ -291,26 +439,63 @@ function paintTypingRow() {
   const other = OTHER(ME());
   const on = !!(state.typing && state.typing[other]);
   row.hidden = !on || state.view !== 'chat';
-  if (on) { const av = $('typingAvatar'); if (av) av.textContent = NAME(other).charAt(0); }
+  if (on) { const av = $('typingAvatar'); if (av) av.innerHTML = avatarHtml(other); }
 }
+let seenWriteAt = 0;
+async function markSeen() {
+  if (!state.room || !state.who || state.view !== 'chat') return;
+  const other = OTHER(ME());
+  const lastPartner = state.items.filter(i => i.from === other && ['message', 'photo', 'video', 'voice'].includes(i.type)).reduce((m, i) => Math.max(m, i.created_at || 0), 0);
+  if (!lastPartner || lastPartner <= seenWriteAt) return;
+  seenWriteAt = Date.now();
+  try {
+    if (useSupabase) await sbFetch('presence?on_conflict=room_code,who', { method: 'POST', body: { room_code: state.room, who: state.who, last_seen: new Date().toISOString(), typing: typingOn, seen_at: new Date(seenWriteAt).toISOString() }, prefer: 'resolution=merge-duplicates' });
+    else await api('POST', '/api/seen', { who: state.who, ts: seenWriteAt });
+  } catch {}
+}
+function paintSeen() {
+  const el = $('seenLabel'); if (!el) return;
+  const other = OTHER(ME());
+  el.hidden = !(((state.seen && state.seen[other]) || 0) >= Number(el.dataset.ts || 0));
+}
+let lastSyncTs = 0, lastFullSync = 0;
 async function pollOnce() {
   try {
+    const fullSync = !lastSyncTs || Date.now() - lastFullSync > 300000;
+    const since = fullSync ? null : new Date(lastSyncTs - 120000).toISOString();
+    const itemsPath = since ? '/api/items?since=' + encodeURIComponent(since) : '/api/items?limit=' + ITEM_PAGE_SIZE;
     const [itemsR, moodsR, plansR, pingsR] = await Promise.all([
-      api('GET', '/api/items'), api('GET', '/api/moods'), api('GET', '/api/plans'), api('GET', '/api/pings')
+      api('GET', itemsPath), api('GET', '/api/moods'), api('GET', '/api/plans'), api('GET', '/api/pings')
     ]);
     const presence = await fetchPresence().catch(() => null);
     if (presence) { state.presence = presence; paintPresence(); }
 
-    const fresh = itemsR.items.filter(i => !knownItemIds.has(i.id));
-    if (fresh.length || itemsR.items.length !== state.items.length) {
+    const knownBefore = new Set(knownItemIds);
+    let fresh = [];
+    if (fullSync) {
+      fresh = itemsR.items.filter(i => !knownBefore.has(i.id));
+      mergeItems(itemsR.items, 'page');
+      if (itemsR.hasMore === false || itemsR.hasMore === undefined) state.itemsComplete = true;
+      lastFullSync = Date.now();
+    } else if (itemsR.items.length) {
+      fresh = itemsR.items.filter(i => !knownBefore.has(i.id));
+      mergeItems(itemsR.items, 'merge');
+    }
+    lastSyncTs = Date.now();
+
+    if (fresh.length) {
       fresh.slice().reverse().forEach(it => {
         if (it.from !== ME()) {
           const label = { message: 'sent a message', photo: 'shared a photo', video: 'shared a video', voice: 'sent a voice note', note: 'wrote a love note' }[it.type] || 'added something';
           toast('💌 ' + NAME(it.from) + ' ' + label);
         }
       });
-      knownItemIds = new Set(itemsR.items.map(i => i.id));
-      state.items = itemsR.items;
+      knownItemIds = new Set(state.items.map(i => i.id));
+      await collectAndSign();
+      renderCurrent();
+      saveCache();
+    } else if (!fullSync && itemsR.items.length) {
+      await collectAndSign();
       renderCurrent();
     }
     if (JSON.stringify(moodsR.moods) !== JSON.stringify(state.moods)) {
@@ -331,6 +516,8 @@ async function pollOnce() {
       lastPingId = latest.id;
       if (state.moreSub === 'ping') renderMore();
     }
+    if (state.view === 'chat') markSeen();
+    processOutbox();
   } catch (e) { /* transient network error — next poll retries */ }
 }
 let knownItemIds = new Set();
@@ -394,11 +581,11 @@ const daysUntil = at => Math.ceil((at - Date.now()) / 86400000);
 const OUR_ROOM = 'geahid-sheamir';
 const OUR_START = '2025-05-10'; // 05/10/2025 — the day we became us
 const OUR_NAMES = { him: 'Geahid', her: 'Sheamir' };
-const PASSCODE = '1005';
 
 function boot() {
   const unlocked = localStorage.getItem('lh.unlocked') === '1';
   if (!state.room || !state.who || !unlocked) { showOnboard(); return; }
+  if (useSupabase && !getTokens()) { showOnboard(); return; } // session needed after the security update
   $('onboardCard').style.display = 'none'; // lock screen must never cover the app for returning users
   $('app').hidden = false;
   connect();
@@ -418,29 +605,47 @@ function paintPin() {
   document.querySelectorAll('#obWho .who-card').forEach(b => b.classList.toggle('on', b.dataset.who === pinWho));
   document.querySelectorAll('#pinDots span').forEach((d, i) => d.classList.toggle('filled', i < pinEntry.length));
 }
+let unlockBusy = false;
 function pinPress(v) {
+  if (unlockBusy) return;
   buzz(v === 'back' ? 8 : 5);
   if (v === 'back') pinEntry = pinEntry.slice(0, -1);
   else if (/^\d$/.test(v) && pinEntry.length < 4) pinEntry += v;
   paintPin();
   if (pinEntry.length === 4) tryUnlock();
 }
-function tryUnlock() {
-  if (pinEntry === PASSCODE) {
-    localStorage.setItem('lh.unlocked', '1');
-    $('obHint').textContent = 'Welcome home 💗';
-    floatHearts(); buzz([15, 50, 15]);
-    pinEntry = ''; paintPin();
-    setTimeout(() => enterAs(pinWho), 500);
-  } else {
+async function tryUnlock() {
+  if (unlockBusy || pinEntry.length !== 4) return;
+  const who = pinWho === 'her' ? 'her' : 'him';
+  const enteredPin = pinEntry;
+  unlockBusy = true;
+  $('obHint').textContent = 'Checking… 💗';
+  try {
+    if (useSupabase) {
+      await sbUnlock(who, enteredPin);
+    } else {
+      const r = await fetch('/api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: enteredPin, who, room: OUR_ROOM }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { const err = new Error(d.error || 'Wrong passcode'); err.status = r.status; throw err; }
+    }
+  } catch (e) {
+    unlockBusy = false;
     const card = $('onboardCard');
     card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
-    $('obHint').textContent = 'Wrong passcode 💔 try again'; buzz(90);
+    $('obHint').textContent = (e && (e.status === 401 || /401/.test(String(e.message)))) ? 'Wrong passcode 💔 try again' : 'Could not check your passcode — check connection 💔';
+    buzz(90);
     pinEntry = '';
     setTimeout(paintPin, 400);
+    return;
   }
+  unlockBusy = false;
+  localStorage.setItem('lh.unlocked', '1');
+  $('obHint').textContent = 'Welcome home 💗';
+  floatHearts(); buzz([15, 50, 15]);
+  pinEntry = ''; paintPin();
+  setTimeout(() => enterAs(who, { sessionReady: true }), 500);
 }
-async function enterAs(who) {
+async function enterAs(who, opt = {}) {
   state.room = OUR_ROOM;
   state.who = who;
   state.roomObj = { code: OUR_ROOM, start: OUR_START, nameHim: OUR_NAMES.him, nameHer: OUR_NAMES.her, createdBy: who };
@@ -448,6 +653,17 @@ async function enterAs(who) {
   localStorage.setItem('lh.who', who);
   $('onboardCard').style.display = 'none';
   $('app').hidden = false;
+  if (useSupabase && !opt.sessionReady) {
+    const t = getTokens();
+    if (!t || !t.access_token) {
+      $('app').hidden = true;
+      showOnboard();
+      $('obHint').textContent = 'Enter your passcode to continue 💗';
+      return;
+    }
+    if (t.exp && Date.now() > t.exp - 60000) await sbRefresh();
+  }
+  if (hydrateCache()) renderAll();
   try {
     const { room } = await api('POST', '/api/room', {
       code: OUR_ROOM, who, name: OUR_NAMES[who],
@@ -459,6 +675,7 @@ async function enterAs(who) {
 }
 (function onboardWire() {
   $('obWho').addEventListener('click', e => {
+    if (unlockBusy) return;
     const b = e.target.closest('[data-who]'); if (!b) return;
     pinWho = b.dataset.who;
     paintPin();
@@ -481,28 +698,133 @@ async function dbRoomExists(code) {
 }
 
 /* ── connect: load everything + live stream ──────────────── */
+function applyDeepLink() {
+  const h = (location.hash || '').slice(1);
+  if (!h) return;
+  if (h.startsWith('item=')) {
+    const id = decodeURIComponent(h.slice(5));
+    (async () => {
+      let it = state.items.find(i => i.id === id) || await fetchItemById(id);
+      if (it) { renderCurrent(); jumpToItem(id); }
+    })();
+    return;
+  }
+  if (['home', 'timeline', 'chat', 'more'].includes(h) && h !== state.view) goView(h);
+}
 async function connect() {
   await loadAll();
   renderAll();
   connectLive();
+  applyDeepLink();
   startAmbientHearts();
   setInterval(tickHome, 1000 * 30); // keep countdowns fresh
+}
+
+let loadingOlderItems = false;
+const sortItemsDesc = arr => arr.sort((a, b) => ((b.created_at || 0) - (a.created_at || 0)) || String(b.id).localeCompare(String(a.id)));
+function mergeItems(incoming = [], mode = 'merge') {
+  if (mode === 'page' && !incoming.length) {
+    state.items = [];
+    knownItemIds = new Set();
+    return;
+  }
+  const byId = new Map(state.items.map(i => [i.id, i]));
+  incoming.forEach(i => { if (i && i.id) byId.set(i.id, i); });
+  let merged = [...byId.values()];
+  if (mode === 'page' && incoming.length) {
+    const boundary = Math.min(...incoming.map(i => i.created_at || 0));
+    const pageIds = new Set(incoming.map(i => i.id));
+    // Drop cached rows inside the fetched newest window that no longer exist
+    // (deleted on the other phone), but keep anything at/older than the edge.
+    merged = merged.filter(i => (i.created_at || 0) <= boundary || pageIds.has(i.id));
+  }
+  state.items = sortItemsDesc(merged);
+  knownItemIds = new Set(state.items.map(i => i.id));
+}
+async function loadOlderItems() {
+  if (loadingOlderItems || state.itemsComplete || !state.items.length) return false;
+  loadingOlderItems = true;
+  const ta = $('chatText');
+  const draft = ta ? ta.value : '';
+  const hadFocus = !!ta && document.activeElement === ta;
+  let anchor = null, anchorDy = 0;
+  const sc = $('chatScroll');
+  if (sc && state.view === 'chat') {
+    const top = sc.getBoundingClientRect().top + 90;
+    const el = [...sc.querySelectorAll('[data-react]')].find(n => n.getBoundingClientRect().bottom > top);
+    if (el) { anchor = el.dataset.react; anchorDy = el.getBoundingClientRect().top - sc.getBoundingClientRect().top; }
+  }
+  const btn = document.querySelector('#loadOlderTl, #loadOlderChat');
+  if (btn) { btn.disabled = true; btn.textContent = 'Loading older memories…'; }
+  const restoreDraft = () => {
+    const ta2 = $('chatText');
+    if (ta2 && draft) { ta2.value = draft; ta2.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (ta2 && hadFocus) { try { ta2.focus({ preventScroll: true }); } catch { ta2.focus(); } }
+  };
+  try {
+    const oldest = Math.min(...state.items.map(i => i.created_at || 0));
+    const before = new Date(oldest + 1).toISOString();
+    const r = await api('GET', `/api/items?limit=${ITEM_PAGE_SIZE}&before=${encodeURIComponent(before)}`);
+    const prev = state.items.length;
+    mergeItems(r.items || [], 'merge');
+    const added = state.items.length - prev;
+    if (r.hasMore === false || added <= 0) state.itemsComplete = true;
+    await collectAndSign();
+    saveCache();
+    renderCurrent();
+    restoreDraft();
+    if (anchor) {
+      const sc2 = $('chatScroll');
+      const el = sc2 && sc2.querySelector('[data-react="' + String(anchor).replace(/["\\]/g, '') + '"]');
+      if (sc2 && el) sc2.scrollTop += el.getBoundingClientRect().top - sc2.getBoundingClientRect().top - anchorDy;
+    }
+    return added > 0;
+  } catch (e) {
+    errbar('Could not load older memories: ' + e.message);
+    renderCurrent();
+    restoreDraft();
+    return false;
+  } finally { loadingOlderItems = false; }
+}
+async function ensureAllItemsLoaded() {
+  let guard = 0;
+  while (!state.itemsComplete && state.items.length && guard++ < 50) {
+    if (!(await loadOlderItems())) break;
+  }
+}
+async function fetchItemById(id) {
+  const existing = state.items.find(i => i.id === id);
+  if (existing) return existing;
+  try {
+    const r = await api('GET', '/api/items/' + encodeURIComponent(id));
+    if (r.item) { mergeItems([r.item], 'merge'); await collectAndSign(); saveCache(); return r.item; }
+  } catch {}
+  return null;
 }
 
 async function loadAll() {
   try {
     const [room, items, moods, pings, plans] = await Promise.all([
       api('GET', '/api/room/' + encodeURIComponent(state.room)),
-      api('GET', '/api/items'),
+      api('GET', '/api/items?limit=' + ITEM_PAGE_SIZE),
       api('GET', '/api/moods'),
       api('GET', '/api/pings'),
       api('GET', '/api/plans')
     ]);
     state.roomObj = room.room;
-    state.items = items.items;
+    const hadItems = state.items.length > 0;
+    const wasComplete = state.itemsComplete;
+    if (hadItems) mergeItems(items.items || [], 'page');
+    else { state.items = sortItemsDesc((items.items || []).slice()); knownItemIds = new Set(state.items.map(i => i.id)); }
+    if (items.hasMore === false || items.hasMore === undefined) state.itemsComplete = true;
+    else state.itemsComplete = hadItems ? wasComplete : false;
+    lastSyncTs = Date.now();
+    lastFullSync = Date.now();
     state.moods = moods.moods;
     state.pings = pings.pings;
     state.plans = plans.plans;
+    await collectAndSign();
+    saveCache();
   } catch (e) { errbar('Could not reach LoveHub: ' + e.message); }
 }
 
@@ -515,6 +837,7 @@ function connectLive() {
     fetchPresence().then(p => { state.presence = p; paintPresence(); }).catch(() => {});
     setInterval(heartbeat, 15000);
     setInterval(pollOnce, 5000);
+    processOutbox();
     return;
   }
   const es = new EventSource('/api/stream?room=' + encodeURIComponent(state.room) + '&who=' + state.who);
@@ -522,7 +845,7 @@ function connectLive() {
   es.addEventListener('items', e => { try { state.items = JSON.parse(e.data).items; renderCurrent(); } catch {} });
   es.addEventListener('moods', e => { try { state.moods = JSON.parse(e.data).moods; if (state.moreSub === 'moods') renderMore(); } catch {} });
   es.addEventListener('plans', e => { try { state.plans = JSON.parse(e.data).plans; if (state.moreSub === 'plans') renderMore(); } catch {} });
-  es.addEventListener('presence', e => { try { const p = JSON.parse(e.data); state.presence = p; if (p.typing) state.typing = p.typing; paintPresence(); } catch {} });
+  es.addEventListener('presence', e => { try { const p = JSON.parse(e.data); state.presence = p; if (p.typing) state.typing = p.typing; if (p.seen) state.seen = p.seen; paintPresence(); } catch {} });
   es.addEventListener('typing', e => { try { const t = JSON.parse(e.data); state.typing[t.who] = t.typing; paintPresence(); } catch {} });
   es.addEventListener('ping', e => { try { onPing(JSON.parse(e.data)); } catch {} });
   es.onerror = () => { /* EventSource auto-reconnects */ };
@@ -558,6 +881,7 @@ function paintPresence() {
   $('presenceDot').classList.toggle('on', !!on);
   $('presenceBtn').title = on ? NAME(OTHER(ME())) + ' is online 💚' : NAME(OTHER(ME())) + ' is offline';
   paintTypingRow();
+  paintSeen();
 }
 const CHAT_SEEN_KEY = 'lh.chatSeen';
 function paintChatBadge() {
@@ -610,6 +934,7 @@ function renderHome() {
     const pct = b > a ? Math.max(0, Math.min(100, Math.round((t - a) / (b - a) * 100))) : 0;
     progress = `<div class="ms-progress"><div class="ms-track"><div class="ms-fill" style="width:${pct}%"></div></div><div class="ms-plabel">💗 ${pct}% of the way to your ${ord(kNow + 1)} monthsary</div></div>`;
   }
+  const plus = state.itemsComplete ? '' : '+';
   const memories = state.items.filter(i => ['photo', 'video'].includes(i.type)).length;
   const msgs = state.items.filter(i => i.type === 'message').length;
   const voice = state.items.filter(i => i.type === 'voice').length;
@@ -644,9 +969,9 @@ function renderHome() {
     <div class="milestones">${msCard}${anCard}</div>
     ${progress}
     <div class="quick">
-      <div class="q" data-q="photo"><div class="e">📸</div><div class="c">${memories}</div><div class="l">memories</div></div>
-      <div class="q" data-q="chat"><div class="e">💬</div><div class="c">${msgs}</div><div class="l">messages</div></div>
-      <div class="q" data-q="all"><div class="e">🎙️</div><div class="c">${voice + notes}</div><div class="l">notes & voice</div></div>
+      <div class="q" data-q="photo"><div class="e">📸</div><div class="c">${memories}${plus}</div><div class="l">memories</div></div>
+      <div class="q" data-q="chat"><div class="e">💬</div><div class="c">${msgs}${plus}</div><div class="l">messages</div></div>
+      <div class="q" data-q="all"><div class="e">🎙️</div><div class="c">${voice + notes}${plus}</div><div class="l">notes & voice</div></div>
     </div>
     <h2 class="sec">Latest moments <small>tap Timeline for all</small></h2>
     <div id="homeRecent"></div>
@@ -665,7 +990,7 @@ function renderRecent(items) {
   const wrap = elFrom(`<div class="list"></div>`);
   items.forEach(it => {
     let thumb = '';
-    if (it.type === 'photo') thumb = `<img src="${esc(it.media)}" style="width:46px;height:46px;border-radius:12px;object-fit:cover" alt="">`;
+    if (it.type === 'photo') thumb = `<img src="${esc(mediaUrlOf(it.thumb || it.media))}" style="width:46px;height:46px;border-radius:12px;object-fit:cover" alt="">`;
     else if (it.type === 'video') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">🎬</div>`;
     else if (it.type === 'voice') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">🎙️</div>`;
     else if (it.type === 'note') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">💌</div>`;
@@ -732,7 +1057,10 @@ function renderTimeline() {
       ${itemsHtml}
     </div>`;
   });
+  if (!state.itemsComplete) html += `<button type="button" class="btn ghost block" id="loadOlderTl" style="margin:4px 0 18px">${loadingOlderItems ? 'Loading older memories…' : '💗 Load older memories'}</button>`;
   v.innerHTML = html;
+  const loadTlBtn = $('loadOlderTl');
+  if (loadTlBtn) loadTlBtn.onclick = () => loadOlderItems();
   $('tlChips').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     state.tlFilter = b.dataset.f; renderTimeline(); buzz(8);
@@ -753,9 +1081,9 @@ function timelineItem(it) {
   const who = NAME(it.from);
   const date = it.happened_on || todayStr();
   let media = '';
-  if (it.type === 'photo') media = `<img class="tl-media" src="${esc(it.media)}" data-open="${it.id}" alt="">`;
-  else if (it.type === 'video') media = `<video class="tl-media" src="${esc(it.media)}" data-open="${it.id}" controls preload="metadata"></video>`;
-  else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(it.media)}" controls></audio>`;
+  if (it.type === 'photo') media = `<img class="tl-media" src="${esc(mediaUrlOf(it.thumb || it.media))}" data-open="${it.id}" alt="">`;
+  else if (it.type === 'video') media = `<video class="tl-media" src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" controls preload="metadata"></video>`;
+  else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(mediaUrlOf(it.media))}" controls></audio>`;
   const cap = it.caption || it.text || '';
   const label = { message: 'Message', photo: 'Photo', video: 'Video', voice: 'Voice note', note: 'Love note' }[it.type] || '';
   return `<div class="tl-item" data-mid="${it.id}">
@@ -785,6 +1113,11 @@ function renderChat() {
     </div></div>`;
   v.innerHTML = html;
   const scroll = $('chatScroll');
+  if (!state.itemsComplete) {
+    const olderBtn = elFrom(`<button type="button" class="load-older" id="loadOlderChat">${loadingOlderItems ? 'Loading older messages…' : '💗 Older messages'}</button>`);
+    olderBtn.onclick = () => loadOlderItems();
+    scroll.appendChild(olderBtn);
+  }
   let lastDay = '';
   const sameGroup = (a, b) => a && b && a.from === b.from && fmtDay(a.created_at) === fmtDay(b.created_at) && Math.abs(b.created_at - a.created_at) < 300000;
   chat.forEach((it, idx) => {
@@ -793,8 +1126,15 @@ function renderChat() {
     scroll.appendChild(chatBubble(it, { first: !sameGroup(chat[idx - 1], it), last: !sameGroup(it, chat[idx + 1]) }));
   });
   if (!chat.length) {
-    scroll.appendChild(elFrom(`<div class="chat-empty"><div class="av-stack"><span class="avatar av-him">${esc(NAME('him').charAt(0))}</span><span class="avatar av-her">${esc(NAME('her').charAt(0))}</span></div><div class="ce-title">Say hello to ${esc(NAME(OTHER(ME())))} 👋</div><div class="ce-sub">Your messages, photos, videos and voice notes will live here.</div></div>`));
+    scroll.appendChild(elFrom(`<div class="chat-empty"><div class="av-stack"><span class="avatar av-him">${avatarHtml('him')}</span><span class="avatar av-her">${avatarHtml('her')}</span></div><div class="ce-title">Say hello to ${esc(NAME(OTHER(ME())))} 👋</div><div class="ce-sub">Your messages, photos, videos and voice notes will live here.</div></div>`));
   }
+  const mineLast = [...chat].reverse().find(i => i.from === ME());
+  if (mineLast) {
+    const rowEl = scroll.querySelector(`[data-react="${mineLast.id}"]`);
+    const col = rowEl && rowEl.querySelector('.bubble-col');
+    if (col) { const lbl = document.createElement('div'); lbl.className = 'seen-label'; lbl.id = 'seenLabel'; lbl.dataset.ts = mineLast.created_at; lbl.textContent = 'Seen'; col.appendChild(lbl); }
+  }
+  paintSeen();
   scroll.appendChild(elFrom(`<div class="typing-row" id="typingRow" hidden><div class="avatar ${OTHER(ME()) === 'him' ? 'av-him' : 'av-her'}" id="typingAvatar"></div><div class="bubble tdots"><span></span><span></span><span></span></div></div>`));
   paintTypingRow();
   scroll.scrollTop = scroll.scrollHeight;
@@ -838,7 +1178,7 @@ function renderChat() {
         ${['❤️', '😂', '😮', '🥹', '👍'].map(em => `<button type="button" data-em="${em}">${em}</button>`).join('')}
         <span class="ca-sep"></span>
         <button type="button" data-act="reply" aria-label="Reply to this message">↩</button>
-        ${it.from === ME() ? '<button type="button" data-act="del" aria-label="Delete this message">🗑</button>' : ''}
+        ${it.from === ME() && it.type === 'message' ? '<button type="button" data-act="edit" aria-label="Edit message">✏️</button>' : ''}${it.from === ME() ? '<button type="button" data-act="del" aria-label="Delete this message">🗑</button>' : ''}
       </div>`);
       (row.querySelector('.bubble-col') || row).appendChild(bar);
       bar.addEventListener('click', ev => {
@@ -846,6 +1186,15 @@ function renderChat() {
         ev.stopPropagation();
         if (b.dataset.em) setReaction(it, b.dataset.em);
         else if (b.dataset.act === 'reply') { setReply(it); closeActions(); return; }
+        else if (b.dataset.act === 'edit') {
+          closeActions();
+          const nv = prompt('Edit message:', it.text || '');
+          if (nv !== null && nv.trim() && nv.trim() !== it.text) {
+            const old = it.text; it.text = nv.trim().slice(0, 4000); renderCurrent();
+            api('PATCH', '/api/items/' + it.id, { text: it.text }).catch(e => { it.text = old; errbar(e.message); renderCurrent(); });
+          }
+          return;
+        }
         else if (b.dataset.act === 'del') { closeActions(); delItem(it.id); return; }
         closeActions();
       });
@@ -883,6 +1232,11 @@ function toggleHeart(it) { return setReaction(it, '❤️'); }
 const typeIcon = t => ({ message: '💬', photo: '📷', video: '🎬', voice: '🎙️', note: '💌' }[t] || '💬');
 const previewOf = it => it.type === 'photo' ? '📷 Photo' : it.type === 'video' ? '🎬 Video' : it.type === 'voice' ? '🎙️ Voice note' : (it.text || it.caption || '').slice(0, 80);
 const replyLabel = it => `${NAME(it.from)}: ${previewOf(it)}`;
+const avatarOf = who => who === 'him' ? (state.roomObj && state.roomObj.avatarHim) : (state.roomObj && state.roomObj.avatarHer);
+function avatarHtml(who) {
+  const a = avatarOf(who);
+  return a ? `<img src="${esc(mediaUrlOf(a))}" alt="">` : esc(NAME(who).charAt(0));
+}
 function setReply(it) {
   state.replyTo = it; buzz(10);
   const bar = $('replyBar');
@@ -892,9 +1246,9 @@ function setReply(it) {
 function chatBubble(it, grp = {}) {
   const me = it.from === ME();
   let main = '', cap = '';
-  if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(it.media)}" data-open="${it.id}" alt=""></div>`;
-  else if (it.type === 'video') main = `<div class="bubble media"><video src="${esc(it.media)}" data-open="${it.id}" controls preload="metadata"></video></div>`;
-  else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(it.media)}" controls></audio></div>`;
+  if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" alt=""></div>`;
+  else if (it.type === 'video') main = `<div class="bubble media"><video src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" controls preload="metadata"></video></div>`;
+  else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(mediaUrlOf(it.media))}" controls></audio></div>`;
   else main = `<div class="bubble">${linkify(it.text || '')}</div>`;
   const quote = it.reply ? `<div class="quote"><div class="q-from">${esc(NAME(it.reply.from))}</div><div class="q-text">${esc(it.reply.text || '')}</div></div>` : '';
   if ((it.type === 'photo' || it.type === 'video') && it.caption) cap = `<div class="cap-bubble">${linkify(it.caption)}</div>`;
@@ -902,7 +1256,7 @@ function chatBubble(it, grp = {}) {
   const rxHtml = Object.keys(rx).length ? `<div class="rx-row">${Object.entries(rx).map(([w, e]) => `<span class="rx-badge" title="${esc(NAME(w))}">${esc(e)}</span>`).join('')}</div>` : '';
   const time = grp.last ? `<span class="msg-time">${fmtTime(it.created_at)}</span>` : '';
   return elFrom(`<div class="bubble-row ${me ? 'me' : 'them'}${grp.first ? ' first' : ''}${grp.last ? ' last' : ''}" data-react="${it.id}">
-    <div class="avatar ${it.from === 'him' ? 'av-him' : 'av-her'}">${esc(NAME(it.from).charAt(0))}</div>
+    <div class="avatar ${it.from === 'him' ? 'av-him' : 'av-her'}">${avatarHtml(it.from)}</div>
     <div class="bubble-col">${quote}${main}${cap}${rxHtml}${time}</div>
   </div>`);
 }
@@ -910,8 +1264,9 @@ async function sendChat() {
   const ta = $('chatText'); const text = ta.value.trim(); if (!text) return;
   ta.value = ''; ta.style.height = 'auto';
   const snd = $('chatSend'); if (snd) snd.classList.remove('ready');
-  try { await api('POST', '/api/items', { type: 'message', from: ME(), text, happened_on: todayStr(), ...(state.replyTo ? { reply: { id: state.replyTo.id, from: state.replyTo.from, text: previewOf(state.replyTo) } } : {}) }); buzz(18); state.replyTo = null; setTyping(false, true); }
-  catch (e) { errbar(e.message); }
+  const payload = { type: 'message', from: ME(), text, happened_on: todayStr(), ...(state.replyTo ? { reply: { id: state.replyTo.id, from: state.replyTo.from, text: previewOf(state.replyTo) } } : {}) };
+  try { await api('POST', '/api/items', payload); buzz(18); state.replyTo = null; setTyping(false, true); notifyPush('message'); }
+  catch (e) { enqueueItem(payload); state.replyTo = null; setTyping(false, true); const rb = $('replyBar'); if (rb) rb.hidden = true; toast('No signal — will send when you are back 📴'); }
 }
 
 /* ── MORE (notes / plans / moods / ping / profile) ──────── */
@@ -925,12 +1280,14 @@ function renderMore() {
         <div class="row" data-go="moods"><div class="ic">😊</div><div class="body"><div class="t">How we feel</div><div class="s">track moods together</div></div><div class="chev">›</div></div>
         <div class="row" data-go="ping"><div class="ic">💗</div><div class="body"><div class="t">Send a ping</div><div class="s">tap to say “thinking of you”</div></div><div class="chev">›</div></div>
         <div class="row" data-go="search"><div class="ic">🔍</div><div class="body"><div class="t">Search memories</div><div class="s">find any message, photo or note</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="notify"><div class="ic">🔔</div><div class="body"><div class="t">Notifications</div><div class="s">${pushStateText()}</div></div><div class="chev">›</div></div>
         <div class="row" data-go="install"><div class="ic">📲</div><div class="body"><div class="t">Install app</div><div class="s">add LoveHub to your home screen</div></div><div class="chev">›</div></div>
         <div class="row" data-go="profile"><div class="ic">⚙️</div><div class="body"><div class="t">Our profile</div><div class="s">names, start date, room</div></div><div class="chev">›</div></div>
       </div>`;
     v.querySelectorAll('[data-go]').forEach(n => n.addEventListener('click', () => {
       const g = n.dataset.go;
       if (g === 'search') { openSearch(); return; }
+      if (g === 'notify') { subscribePush(); return; }
       if (g === 'install') { installApp(); return; }
       state.moreSub = g; renderMore();
     }));
@@ -1039,7 +1396,7 @@ function renderPing(v, back) {
     </div>`;
   $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
   $('pingBtn').onclick = async () => {
-    try { await api('POST', '/api/pings', { from: ME() }); buzz(20); floatHearts(); toast('Ping sent 💗'); }
+    try { await api('POST', '/api/pings', { from: ME() }); buzz(20); floatHearts(); toast('Ping sent 💗'); notifyPush('ping'); }
     catch (e) { errbar(e.message); }
   };
 }
@@ -1053,6 +1410,24 @@ function renderProfile(v, back) {
       </div>
       <div style="margin-top:10px;font-family:monospace;font-size:18px;color:var(--pink-deep);text-align:center;background:#fff0f6;border-radius:12px;padding:10px">${esc(r.code || '')}</div>
     </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-weight:700;font-size:15px">Couple photos</div><div class="muted" style="font-size:12px">shown beside your messages instead of initials</div></div>
+        <label class="btn ghost small" style="padding:8px 12px;cursor:pointer">📷 Change mine<input type="file" id="pfAvatar" accept="image/*" hidden></label>
+      </div>
+      <div style="display:flex;gap:22px;margin-top:12px">
+        <div style="text-align:center"><div class="avatar av-him prof-av">${avatarHtml('him')}</div><div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(NAME('him'))}</div></div>
+        <div style="text-align:center"><div class="avatar av-her prof-av">${avatarHtml('her')}</div><div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(NAME('her'))}</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-weight:700;font-size:15px">Your memories</div>
+      <div class="muted" style="font-size:12px;margin:4px 0 10px">Download everything as a file, or copy a quick diagnosis if something looks broken.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn ghost small" id="exportBtn" style="padding:9px 13px">⬇ Export data</button>
+        <button type="button" class="btn ghost small" id="diagBtn" style="padding:9px 13px">🩺 Copy diagnostics</button>
+      </div>
+    </div>
     <form id="profileForm" class="card" style="display:flex;flex-direction:column;gap:11px">
       <label class="field"><span>Your name</span><input id="pfName" value="${esc(ME() === 'him' ? (r.nameHim || '') : (r.nameHer || ''))}" maxlength="40"></label>
       <label class="field"><span>${esc(NAME(OTHER(ME())))}'s name</span><input id="pfOther" value="${esc(ME() === 'him' ? (r.nameHer || '') : (r.nameHim || ''))}" maxlength="40"></label>
@@ -1062,6 +1437,35 @@ function renderProfile(v, back) {
     <button class="btn ghost block" id="signout" style="margin-top:14px;color:#c0392b">Sign out of this phone</button>`;
   $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
   $('copyRoom').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(r.code); toast('Room code copied'); };
+  $('exportBtn').onclick = async () => {
+    await ensureAllItemsLoaded().catch(() => {});
+    const data = { exportedAt: new Date().toISOString(), room: state.roomObj, items: state.items, moods: state.moods, plans: state.plans };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = 'lovehub-export.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('Export downloaded ⬇');
+  };
+  $('diagBtn').onclick = async () => {
+    let errs = []; try { errs = JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch {}
+    const info = { when: new Date().toISOString(), view: state.view, items: state.items.length, online: navigator.onLine, signedIn: !!getTokens(), queued: loadOutbox().length, errors: errs };
+    try { await navigator.clipboard.writeText(JSON.stringify(info, null, 2)); toast('Diagnostics copied 🩺'); }
+    catch { toast('Could not copy 💔'); }
+  };
+  const avInp = $('pfAvatar');
+  if (avInp) avInp.onchange = async () => {
+    const f = avInp.files && avInp.files[0]; if (!f) return;
+    try {
+      const d = await sbUpload(f);
+      const patch = ME() === 'him' ? { avatarHim: d.url } : { avatarHer: d.url };
+      const { room } = await api('POST', '/api/room', { code: state.room, who: ME(), ...patch });
+      state.roomObj = room;
+      await collectAndSign();
+      toast('Photo updated 💗');
+      renderProfile(v, back);
+    } catch (e) { errbar(e.message); }
+  };
   $('profileForm').addEventListener('submit', async e => {
     e.preventDefault();
     try {
@@ -1075,7 +1479,8 @@ function renderProfile(v, back) {
     } catch (er) { errbar(er.message); }
   });
   $('signout').onclick = () => {
-    localStorage.removeItem('lh.room'); localStorage.removeItem('lh.who'); localStorage.removeItem('lh.unlocked');
+    localStorage.removeItem('lh.room'); localStorage.removeItem('lh.who'); localStorage.removeItem('lh.unlocked'); localStorage.removeItem(SB_TOKENS_KEY);
+    localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); localStorage.removeItem(CHAT_SEEN_KEY); signedMap = {};
     location.reload();
   };
 }
@@ -1139,9 +1544,10 @@ function mediaPicker(tab) {
     </div>`;
 }
 function previewMedia(c) {
-  if (c.mediaType === 'video') return `<div class="media-preview"><video src="${esc(c.media)}" controls style="width:100%"></video></div>`;
-  if (c.mediaType === 'audio') return `<div class="media-preview" style="padding:12px"><audio src="${esc(c.media)}" controls style="width:100%"></audio></div>`;
-  return `<div class="media-preview"><img src="${esc(c.media)}" alt=""></div>`;
+  const src = c.preview || mediaUrlOf(c.media);
+  if (c.mediaType === 'video') return `<div class="media-preview"><video src="${esc(src)}" controls style="width:100%"></video></div>`;
+  if (c.mediaType === 'audio') return `<div class="media-preview" style="padding:12px"><audio src="${esc(src)}" controls style="width:100%"></audio></div>`;
+  return `<div class="media-preview"><img src="${esc(src)}" alt=""></div>`;
 }
 function voiceUI(c) {
   return `<div class="rec" id="recBox">
@@ -1165,28 +1571,60 @@ function wireMediaInput(tab) {
   if (g) g.onclick = () => $('cFileGallery').click();
   if (c) c.onclick = () => $('cFileCamera').click();
 }
-async function sbUpload(file) {
-  // Upload straight from the phone to Supabase Storage (bypasses Vercel's 4.5 MB function limit).
-  const byMime = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/wav': 'wav' };
-  const ext = (String(file.name || '').toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || byMime[file.type] || 'bin';
-  const safeRoom = String(state.room).replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
-  const path = `${safeRoom}/${crypto.randomUUID()}.${ext}`;
+async function sbStoragePut(path, blob, type) {
   const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${MEDIA_BUCKET}/${path}`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
-      Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
-      'Content-Type': file.type || 'application/octet-stream',
-      'x-upsert': 'false'
+      Authorization: 'Bearer ' + sbBearer(),
+      'Content-Type': type || 'application/octet-stream',
+      'x-upsert': 'true'
     },
-    body: file
+    body: blob
   });
   if (!r.ok) {
     let msg = 'HTTP ' + r.status;
     try { const d = await r.json(); msg = d.message || d.error || msg; } catch {}
     throw new Error(msg);
   }
-  return { url: `${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/${path}`, mime: file.type, size: file.size };
+}
+async function sbUpload(file) {
+  // Local-dev backend: the Express server stores the file.
+  if (!useSupabase) {
+    const fd = new FormData(); fd.append('file', file);
+    const r = await fetch('/api/upload?room=' + encodeURIComponent(state.room), { method: 'POST', body: fd });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'upload failed');
+    return { url: d.url, thumb: null, mime: d.mime || file.type, size: file.size };
+  }
+  // Supabase Storage, straight from the phone (bypasses Vercel's 4.5 MB limit).
+  // Photos are resized on-device (full ≤1600px + a 480px thumbnail) so the
+  // timeline stays light; GIFs keep their animation untouched.
+  const byMime = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/wav': 'wav' };
+  let ext = (String(file.name || '').toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || byMime[file.type] || 'bin';
+  const safeRoom = String(state.room).replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+  const id = crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2));
+  let mainBlob = file, thumbBlob = null;
+  if (file.type && file.type.startsWith('image/') && file.type !== 'image/gif') {
+    try {
+      const bmp = await createImageBitmap(file);
+      const mk = max => {
+        const sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(bmp.width * sc));
+        cv.height = Math.max(1, Math.round(bmp.height * sc));
+        cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+        return new Promise(res => cv.toBlob(res, 'image/jpeg', 0.85));
+      };
+      mainBlob = await mk(1600); thumbBlob = await mk(480); ext = 'jpg';
+      if (bmp.close) bmp.close();
+    } catch { mainBlob = file; thumbBlob = null; }
+  }
+  const path = `${safeRoom}/${id}.${ext}`;
+  await sbStoragePut(path, mainBlob, mainBlob.type || file.type);
+  let thumb = null;
+  if (thumbBlob) { thumb = `${safeRoom}/thumbs/${id}.jpg`; await sbStoragePut(thumb, thumbBlob, 'image/jpeg'); }
+  return { url: path, thumb, mime: file.type, size: file.size };
 }
 async function uploadPending(file, type) {
   try {
@@ -1200,7 +1638,9 @@ async function uploadPending(file, type) {
       if (!r.ok) throw new Error(d.error || 'upload failed');
     }
     const mediaType = type === 'voice' ? 'audio' : type === 'video' ? 'video' : 'image';
-    state.compose.media = d.url; state.compose.mediaType = mediaType; state.compose.mime = d.mime;
+    if (state.compose.preview) { try { URL.revokeObjectURL(state.compose.preview); } catch {} }
+    state.compose.preview = URL.createObjectURL(file);
+    state.compose.media = d.url; state.compose.mediaThumb = d.thumb || null; state.compose.mediaType = mediaType; state.compose.mime = d.mime;
     toast('Uploaded ✔');
   } catch (e) { errbar('Upload failed: ' + e.message); }
 }
@@ -1243,18 +1683,20 @@ async function submitCompose() {
   if (c.tab === 'message' || c.tab === 'note') {
     const text = (($('cText') && $('cText').value) || '').trim();
     if (!text && !c.media) { errbar('Write something first 💕'); return; }
-    try { await api('POST', '/api/items', { type: c.tab, from: ME(), text, happened_on }); closeCompose(); toast('Saved 💗'); }
-    catch (e) { errbar(e.message); }
+    const payload = { type: c.tab, from: ME(), text, happened_on };
+    try { await api('POST', '/api/items', payload); closeCompose(); toast('Saved 💗'); if (c.tab === 'message') notifyPush('message'); }
+    catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will save when you are back 📴'); }
   } else {
     if (!c.media) { errbar('Add a ' + c.tab + ' first'); return; }
     const caption = (($('cCap') && $('cCap').value) || '').trim();
+    const payload = {
+      type: c.tab, from: ME(), caption,
+      media: c.media, thumb: c.mediaThumb || null, mediaType: c.mediaType, mime: c.mime, duration: c.duration || null, happened_on
+    };
     try {
-      await api('POST', '/api/items', {
-        type: c.tab, from: ME(), caption,
-        media: c.media, mediaType: c.mediaType, mime: c.mime, duration: c.duration || null, happened_on
-      });
-      closeCompose(); toast('Shared 💗');
-    } catch (e) { errbar(e.message); }
+      await api('POST', '/api/items', payload);
+      closeCompose(); toast('Shared 💗'); notifyPush(c.tab);
+    } catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will share when you are back 📴'); }
   }
 }
 
@@ -1265,9 +1707,9 @@ function openViewer(it) {
   viewerItem = it;
   const stage = $('viewerStage'); stage.innerHTML = '';
   const wrap = elFrom(`<div style="display:flex;flex-direction:column;align-items:center;gap:12px"></div>`);
-  if (it.type === 'video') wrap.appendChild(elFrom(`<video src="${esc(it.media)}" controls autoplay style="max-width:100%"></video>`));
-  else if (it.type === 'voice') wrap.appendChild(elFrom(`<audio src="${esc(it.media)}" controls autoplay style="width:min(90vw,420px)"></audio>`));
-  else if (it.type === 'photo') wrap.appendChild(elFrom(`<img src="${esc(it.media)}" alt="">`));
+  if (it.type === 'video') wrap.appendChild(elFrom(`<video src="${esc(mediaUrlOf(it.media))}" controls autoplay style="max-width:100%"></video>`));
+  else if (it.type === 'voice') wrap.appendChild(elFrom(`<audio src="${esc(mediaUrlOf(it.media))}" controls autoplay style="width:min(90vw,420px)"></audio>`));
+  else if (it.type === 'photo') wrap.appendChild(elFrom(`<img src="${esc(mediaUrlOf(it.media))}" alt="">`));
   else wrap.appendChild(elFrom(`<div class="card" style="max-width:420px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(it.text || it.caption || '')}</div>`));
   const cap = (it.caption || '').trim();
   if (cap && it.type !== 'note' && it.type !== 'message') wrap.appendChild(elFrom(`<div class="viewer-cap">${esc(cap)}</div>`));
@@ -1278,7 +1720,7 @@ $('viewerX').onclick = () => { $('viewer').hidden = true; };
 $('viewerShare').onclick = async () => {
   const it = viewerItem; if (!it) return;
   try {
-    if (navigator.share) await navigator.share({ title: 'LoveHub 💗', text: it.caption || it.text || '', url: it.media || location.href });
+    if (navigator.share) await navigator.share({ title: 'LoveHub 💗', text: it.caption || it.text || '', url: location.href.split('#')[0] + '#item=' + it.id });
     else if (navigator.clipboard) { await navigator.clipboard.writeText(it.media || location.href); toast('Link copied 🔗'); }
     else toast('Sharing is not supported here 💔');
   } catch (e) {}
@@ -1287,10 +1729,46 @@ $('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') $('vi
 
 async function delItem(id) {
   if (!confirm('Delete this?')) return;
-  try { await api('DELETE', '/api/items/' + id); toast('Deleted'); } catch (e) { errbar(e.message); }
+  try {
+    await api('DELETE', '/api/items/' + id);
+    state.items = state.items.filter(i => i.id !== id);
+    knownItemIds.delete(id);
+    saveCache();
+    renderCurrent();
+    toast('Deleted');
+  } catch (e) { errbar(e.message); }
 }
 
 /* ── theme, search, install ─────────────────────────────── */
+const VAPID_PUBLIC_KEY = 'BEIwdBoJ-SONd2TrsLix_ByhVuqvxXE24q9f44it-S1ZlE75Y4fjp0ur8tg5ibghW75sAKrRoXQnkAf7gj-2SVQ';
+function urlBase64ToUint8Array(b64) {
+  const pad = '='.repeat((4 - b64.length % 4) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function pushStateText() {
+  if (!('Notification' in window)) return 'not supported on this browser 💔';
+  if (Notification.permission === 'granted') return 'on — tap to re-enable 🔔';
+  if (Notification.permission === 'denied') return 'blocked in browser settings ⚙️';
+  return 'tap to get pinged when she/he writes 💗';
+}
+async function subscribePush() {
+  if (!useSupabase) { toast('Notifications work in the hosted LoveHub app 💌'); return; }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { toast('Push is not supported on this browser 💔'); return; }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('Notifications not allowed 🔕'); renderMore(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+    const j = sub.toJSON();
+    await sbFetch('subscriptions?on_conflict=endpoint', { method: 'POST', body: { room_code: state.room, who: ME(), endpoint: sub.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, prefer: 'resolution=merge-duplicates' });
+    toast('Notifications on 🔔');
+  } catch (e) { errbar('Could not enable notifications: ' + e.message); }
+  renderMore();
+}
 function installApp() {
   if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); return; }
   toast('If LoveHub is not installed yet: tap your browser menu ⋮ → “Install app” — on iPhone: Share → Add to Home Screen 📲');
@@ -1305,6 +1783,10 @@ function openSearch() {
   $('searchX').onclick = closeModalSheet;
   const inp = $('searchInput');
   inp.addEventListener('input', () => paintSearchResults(inp.value.trim().toLowerCase()));
+  if (!state.itemsComplete) {
+    $('searchResults').innerHTML = '<p class="muted center" style="padding:16px">Loading older memories… 💗</p>';
+    ensureAllItemsLoaded().then(() => paintSearchResults(inp.value.trim().toLowerCase())).catch(() => paintSearchResults(inp.value.trim().toLowerCase()));
+  }
   setTimeout(() => inp.focus(), 80);
 }
 function paintSearchResults(q) {
@@ -1320,6 +1802,7 @@ function jumpToItem(id) {
   const it = state.items.find(i => i.id === id); if (!it) return;
   closeModalSheet();
   if (it.type === 'photo' || it.type === 'video') { openViewer(it); return; }
+  if (it.type === 'note') state.tlFilter = 'all';
   goView(it.type === 'note' ? 'timeline' : 'chat');
   setTimeout(() => {
     const el = document.querySelector('[data-mid="' + id + '"]');
@@ -1336,8 +1819,9 @@ function goView(v) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   ['home', 'timeline', 'chat', 'more'].forEach(n => { $('view-' + n).hidden = n !== v; });
   document.body.classList.toggle('chat-on', v === 'chat');
-  if (v === 'chat') { localStorage.setItem(CHAT_SEEN_KEY, String(Date.now())); paintChatBadge(); }
+  if (v === 'chat') { localStorage.setItem(CHAT_SEEN_KEY, String(Date.now())); paintChatBadge(); markSeen(); }
   renderCurrent();
+  try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
 $('fab').addEventListener('click', () => openCompose('message'));
 $('settingsBtn').addEventListener('click', () => { state.view = 'more'; state.moreSub = 'profile'; goView('more'); });

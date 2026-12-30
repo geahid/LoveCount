@@ -1,0 +1,179 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { execFileSync, spawn } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const { after, before, test } = require('node:test');
+const { setTimeout: sleep } = require('node:timers/promises');
+
+const ROOT = path.join(__dirname, '..');
+const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+test('syntax and shipped security contracts', () => {
+  for (const file of ['public/app.js', 'public/sw.js', 'server/index.js', 'server/db.js', 'server/live.js']) {
+    execFileSync(process.execPath, ['--check', path.join(ROOT, file)], { stdio: 'pipe' });
+  }
+
+  const app = read('public/app.js');
+  assert.equal(app.includes('1005'), false, 'prod browser bundle must not contain the passcode');
+  assert.equal(app.includes('PASSCODE'), false, 'prod browser bundle must not compare a client-side passcode');
+  assert.match(app, /functions\/v1\/unlock/);
+  assert.match(app, /object\/sign\/lovecount-media/);
+  assert.match(app, /lh\.outbox/);
+  assert.match(app, /loadOlderItems/);
+
+  const sw = read('public/sw.js');
+  assert.match(sw, /lovehub-v11/);
+  assert.match(sw, /addEventListener\('push'/);
+  assert.match(sw, /addEventListener\('notificationclick'/);
+
+  const vercel = JSON.parse(read('vercel.json'));
+  const headerKeys = vercel.headers.flatMap(entry => entry.headers.map(h => h.key));
+  for (const key of ['Content-Security-Policy', 'Strict-Transport-Security', 'X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy']) {
+    assert.ok(headerKeys.includes(key), `missing security header ${key}`);
+  }
+
+  const migration = read('supabase/migrations/20261230030000_secure_sessions_push_seen.sql');
+  for (const needle of ['app_secrets', 'subscriptions', 'seen_at', 'avatar_him', 'thumb', 'lovehub auth all', 'public = false']) {
+    assert.ok(migration.includes(needle), `migration missing ${needle}`);
+  }
+  assert.match(migration, /drop policy if exists "lovecount anon all"/);
+});
+
+let server;
+let base;
+let room;
+const pin = process.env.LOVE_PIN || '1005';
+
+async function api(method, pathname, body) {
+  const res = await fetch(base + pathname, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+  return { status: res.status, data };
+}
+
+async function waitForServer() {
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${base}/api/items?room=__health__`, { signal: AbortSignal.timeout(1000) });
+      if (res.status === 400 || res.ok) return;
+    } catch {}
+    await sleep(150);
+  }
+  throw new Error('local server did not start');
+}
+
+before(async () => {
+  const port = 30000 + Math.floor(Math.random() * 20000);
+  base = `http://127.0.0.1:${port}`;
+  room = `test${process.pid}${Date.now()}`.slice(0, 40);
+  server = spawn(process.execPath, ['server/index.js'], {
+    cwd: ROOT,
+    env: { ...process.env, PORT: String(port), LOVE_PIN: pin },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  await waitForServer();
+});
+
+after(() => {
+  if (server && !server.killed) server.kill('SIGTERM');
+});
+
+test('local unlock, avatars, paging, single item, edit stamps and seen receipts', async () => {
+  const wrong = await api('POST', '/api/unlock', { pin: '0000', who: 'him', room });
+  assert.equal(wrong.status, 401);
+
+  const right = await api('POST', '/api/unlock', { pin, who: 'him', room });
+  assert.equal(right.status, 200);
+  assert.equal(right.data.ok, true);
+
+  const createdRoom = await api('POST', '/api/room', {
+    code: room,
+    who: 'him',
+    name: 'Test Him',
+    partner: 'Test Her',
+    start: '2025-05-10',
+    avatarHim: `${room}/avatars/him.jpg`,
+    avatarHer: `${room}/avatars/her.jpg`
+  });
+  assert.equal(createdRoom.status, 200);
+  assert.equal(createdRoom.data.room.avatarHim, `${room}/avatars/him.jpg`);
+  assert.equal(createdRoom.data.room.avatarHer, `${room}/avatars/her.jpg`);
+
+  const items = [];
+  for (const [i, text] of ['first', 'second', 'third'].entries()) {
+    const created = await api('POST', `/api/items?room=${encodeURIComponent(room)}`, {
+      type: 'message',
+      from: i === 1 ? 'her' : 'him',
+      text,
+      thumb: `${room}/thumbs/${i}.jpg`,
+      happened_on: '2026-12-30'
+    });
+    assert.equal(created.status, 200);
+    assert.equal(created.data.item.thumb, `${room}/thumbs/${i}.jpg`);
+    assert.ok(created.data.item.created_at);
+    assert.ok(created.data.item.updated_at >= created.data.item.created_at);
+    items.push(created.data.item);
+    await sleep(8);
+  }
+
+  const firstPage = await api('GET', `/api/items?room=${encodeURIComponent(room)}&limit=2`);
+  assert.equal(firstPage.status, 200);
+  assert.equal(firstPage.data.items.length, 2);
+  assert.equal(firstPage.data.hasMore, true);
+  assert.equal(firstPage.data.items[0].text, 'third');
+
+  const oldestInFirstPage = firstPage.data.items[firstPage.data.items.length - 1];
+  const older = await api('GET', `/api/items?room=${encodeURIComponent(room)}&limit=2&before=${encodeURIComponent(new Date(oldestInFirstPage.created_at + 1).toISOString())}`);
+  assert.equal(older.status, 200);
+  assert.ok(older.data.items.some(i => i.id === items[0].id), 'before cursor should reach the oldest item');
+
+  const since = await api('GET', `/api/items?room=${encodeURIComponent(room)}&since=${items[2].updated_at}`);
+  assert.ok(since.data.items.some(i => i.id === items[2].id));
+
+  const single = await api('GET', `/api/items/${items[1].id}?room=${encodeURIComponent(room)}`);
+  assert.equal(single.status, 200);
+  assert.equal(single.data.item.text, 'second');
+
+  await sleep(8);
+  const patched = await api('PATCH', `/api/items/${items[1].id}?room=${encodeURIComponent(room)}`, {
+    text: 'second (edited)',
+    reaction: { him: '❤️' }
+  });
+  assert.equal(patched.status, 200);
+  assert.equal(patched.data.item.text, 'second (edited)');
+  assert.ok(patched.data.item.updated_at > items[1].updated_at);
+
+  const seenTs = patched.data.item.updated_at;
+  const seen = await api('POST', `/api/seen?room=${encodeURIComponent(room)}`, { who: 'her', ts: seenTs });
+  assert.equal(seen.status, 200);
+  assert.equal(seen.data.seen.her, seenTs);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const stream = await fetch(`${base}/api/stream?room=${encodeURIComponent(room)}&who=him`, { signal: controller.signal });
+    assert.equal(stream.status, 200);
+    const reader = stream.body.getReader();
+    const decoder = new TextDecoder();
+    let received = '';
+    while (!received.includes(String(seenTs)) && received.length < 20000) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      received += decoder.decode(value, { stream: true });
+    }
+    assert.match(received, /"seen"\s*:\s*\{[^}]*"her"\s*:/);
+    assert.ok(received.includes(String(seenTs)), 'SSE presence should carry the seen timestamp');
+    await reader.cancel().catch(() => {});
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
+});

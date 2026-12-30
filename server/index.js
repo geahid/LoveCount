@@ -85,8 +85,15 @@ app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, '..', 'i
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 /* ── room (the couple's shared space) ─────────────────────── */
+app.post('/api/unlock', (req, res) => {
+  const b = req.body || {};
+  const expected = process.env.LOVE_PIN || '1005';
+  if (String(b.pin || '') === expected) return ok(res, { ok: true });
+  return fail(res, 401, 'Wrong passcode');
+});
+
 app.post('/api/room', (req, res) => {
-  const { code, who, name, partner, start } = req.body || {};
+  const { code, who, name, partner, start, avatarHim, avatarHer } = req.body || {};
   if (!code || !/^[a-zA-Z0-9_-]{3,40}$/.test(code)) return fail(res, 400, 'A room code (3–40 letters/numbers) is required.');
   if (who !== 'him' && who !== 'her') return fail(res, 400, 'Choose who you are: him or her.');
 
@@ -99,6 +106,8 @@ app.post('/api/room', (req, res) => {
     room[who === 'him' ? 'nameHer' : 'nameHim'] = partner.toString().trim().slice(0, 40);
   }
   if (start && !isNaN(Date.parse(start))) room.start = new Date(start).toISOString().slice(0, 10);
+  if (avatarHim !== undefined) room.avatarHim = avatarHim ? String(avatarHim).slice(0, 500) : null;
+  if (avatarHer !== undefined) room.avatarHer = avatarHer ? String(avatarHer).slice(0, 500) : null;
 
   db.upsertRoom(room).then(() => {
     live.broadcast(code, 'room', room);
@@ -116,7 +125,31 @@ app.get('/api/room/:code', (req, res) => {
 app.get('/api/items', (req, res) => {
   const { room } = req.query;
   if (!room) return fail(res, 400, 'room required');
-  ok(res, { items: db.getItems(room) });
+  const parseTs = v => {
+    if (v === undefined) return null;
+    const n = Number(v);
+    if (Number.isFinite(n)) return n;
+    const parsed = Date.parse(v);
+    return isNaN(parsed) ? null : parsed;
+  };
+  let items = db.getItems(room).slice().sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+  const since = parseTs(req.query.since);
+  if (since != null) items = items.filter(i => (i.updated_at || i.created_at || 0) >= since);
+  const before = parseTs(req.query.before);
+  if (before != null) items = items.filter(i => (i.created_at || 0) < before);
+  let limit = parseInt(req.query.limit || '250', 10);
+  if (!Number.isFinite(limit)) limit = 250;
+  limit = Math.max(1, Math.min(500, limit));
+  const hasMore = items.length > limit;
+  ok(res, { items: items.slice(0, limit), hasMore });
+});
+
+app.get('/api/items/:id', (req, res) => {
+  const { room } = req.query;
+  if (!room) return fail(res, 400, 'room required');
+  const item = db.getItems(room).find(i => i.id === req.params.id);
+  if (!item) return fail(res, 404, 'Not found.');
+  ok(res, { item });
 });
 
 app.post('/api/items', (req, res) => {
@@ -137,10 +170,12 @@ app.post('/api/items', (req, res) => {
     media: b.media || null,
     mediaType: b.mediaType || (type === 'voice' ? 'audio' : type === 'video' ? 'video' : type === 'photo' ? 'image' : null),
     mime: b.mime || null,
+    thumb: b.thumb ? String(b.thumb).slice(0, 500) : null,
     duration: b.duration ? Number(b.duration) || null : null,
     reply: b.reply && typeof b.reply === 'object' ? { id: String(b.reply.id || '').slice(0, 64), from: b.reply.from === 'her' ? 'her' : 'him', text: String(b.reply.text || '').slice(0, 200) } : null,
     happened_on: b.happened_on && !isNaN(Date.parse(b.happened_on)) ? new Date(b.happened_on).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
-    created_at: Date.now()
+    created_at: Date.now(),
+    updated_at: Date.now()
   };
   db.addItem(room, item).then(() => {
     live.broadcast(room, 'items', { items: db.getItems(room) });
@@ -160,6 +195,7 @@ app.patch('/api/items/:id', (req, res) => {
   }
   if (b.text !== undefined) patch.text = (b.text || '').toString().slice(0, 4000);
   if (b.caption !== undefined) patch.caption = (b.caption || '').toString().slice(0, 4000);
+  patch.updated_at = Date.now();
   db.replaceItem(room, req.params.id, patch).then(item => {
     if (!item) return fail(res, 404, 'Not found.');
     live.broadcast(room, 'items', { items: db.getItems(room) });
@@ -183,6 +219,16 @@ app.post('/api/typing', (req, res) => {
   const b = req.body || {};
   live.setTyping(room, b.who, !!b.typing);
   ok(res, { ok: true });
+});
+
+app.post('/api/seen', (req, res) => {
+  const { room } = req.query;
+  const b = req.body || {};
+  const who = b.who === 'him' || b.who === 'her' ? b.who : null;
+  if (!who) return fail(res, 400, 'who required.');
+  const ts = Number(b.ts) || Date.now();
+  live.setSeen(room, who, ts);
+  ok(res, { ok: true, seen: live.presenceOf(room).seen });
 });
 
 app.post('/api/upload', upload.single('file'), (req, res) => {

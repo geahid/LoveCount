@@ -637,3 +637,11 @@ h2.sec::before { content: ''; width: 4px; height: 16px; border-radius: 99px; bac
 .empty .e { animation: lhFloatY 2.6s ease-in-out infinite; }
 @keyframes lhFloatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .empty .e { animation: none !important; } }
+
+/* ── secure-sync refresh: photo avatars, Seen receipts, older paging ── */
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.avatar.prof-av { width: 64px; height: 64px; flex-basis: 64px; font-size: 24px; }
+.seen-label { align-self: flex-end; font-size: 11px; font-weight: 600; color: var(--muted); margin: 3px 2px 0; }
+.seen-label[hidden] { display: none; }
+.load-older { align-self: center; margin: 2px auto 10px; border: 1.5px solid rgba(255,182,213,.55); background: rgba(255,255,255,.92); color: var(--pink-deep); border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; box-shadow: var(--shadow); }
+.load-older:disabled { opacity: .65; }
