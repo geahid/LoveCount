@@ -107,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v58';
+const APP_VERSION = 'v59';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -5003,7 +5003,35 @@ function goView(v) {
   lhApplyView(v, sub);
   lhPushEntry(v, sub);
 }
-$('fab').addEventListener('click', () => openCompose('message'));
+const radialWrap = $('radialWrap');
+let radialOpen = false;
+function hideRadial() {
+  radialOpen = false;
+  radialWrap.classList.remove('open');
+  $('fab').classList.remove('open');
+  $('fab').setAttribute('aria-expanded', 'false');
+  if (reducedMotion()) radialWrap.hidden = true;
+  else setTimeout(() => { if (!radialOpen) radialWrap.hidden = true; }, 300);
+}
+function closeRadial() { hideRadial(); lhPopOverlay('radial'); }
+function openRadial() {
+  radialOpen = true;
+  radialWrap.hidden = false;
+  requestAnimationFrame(() => { radialWrap.classList.add('open'); $('fab').classList.add('open'); });
+  $('fab').setAttribute('aria-expanded', 'true');
+  lhPushOverlay('radial');
+  buzz(8);
+}
+$('fab').addEventListener('click', () => { radialOpen ? closeRadial() : openRadial(); });
+if ($('radialScrim')) $('radialScrim').addEventListener('click', closeRadial);
+document.querySelectorAll('[data-radial]').forEach(b => b.addEventListener('click', () => {
+  const kind = b.dataset.radial;
+  buzz(10);
+  closeRadial();
+  // after the overlay pop settles, open compose on the picked tab
+  setTimeout(() => { if (kind === 'photo') openCompose('photo', true); else openCompose(kind); }, 60);
+}));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && radialOpen) closeRadial(); });
 $('settingsBtn').addEventListener('click', () => { state.view = 'more'; state.moreSub = 'profile'; goView('more'); });
 $('presenceBtn').addEventListener('click', () => toast(state.presence[OTHER(ME())] ? NAME(OTHER(ME())) + ' is online ' : NAME(OTHER(ME())) + ' is offline'));
 
@@ -5356,6 +5384,7 @@ window.addEventListener('popstate', e => {
     if (kind === 'compose') hideComposeSheet();
     else if (kind === 'viewer') $('viewer').hidden = true;
     else if (kind === 'search') { $('modal').hidden = true; $('modalMask').hidden = true; }
+    else if (kind === 'radial') hideRadial();
     else if (kind === 'dlg') closeLhDialog(null, true);
   }
   if (st && st.lhOverlay) return; // forward onto a spent overlay entry: nothing to reopen
