@@ -1,0 +1,777 @@
+/* ════════════════════════════════════════════════════════════
+   LoveHub 2.0 — frontend
+   A private couple space: days together, a timeline that auto-arranges
+   every message / photo / video / voice note by monthsary & anniversary,
+   plus chat, love notes, plans, moods and "thinking of you" pings.
+   ════════════════════════════════════════════════════════════ */
+'use strict';
+
+/* ── tiny helpers ─────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const elFrom = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const pad = n => String(n).padStart(2, '0');
+function fmtTime(ts) { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function fmtDay(ts) {
+  const d = new Date(ts), now = new Date();
+  const same = d.toDateString() === now.toDateString();
+  if (same) return 'Today';
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+}
+
+/* ── state ───────────────────────────────────────────────── */
+const state = {
+  room: localStorage.getItem('lh.room') || '',
+  who: localStorage.getItem('lh.who') || '',
+  roomObj: null,
+  items: [], moods: [], pings: [], plans: [],
+  presence: { him: false, her: false },
+  view: 'home',
+  moreSub: null,
+  tlMode: 'timeline', // or 'story'
+  compose: null
+};
+
+const NAME = who => {
+  if (!state.roomObj) return who === 'her' ? 'She' : 'He';
+  return who === 'him' ? (state.roomObj.nameHim || 'He') : (state.roomObj.nameHer || 'She');
+};
+const OTHER = who => who === 'him' ? 'her' : 'him';
+const ME = () => state.who;
+
+/* ── api ─────────────────────────────────────────────────── */
+async function api(method, path, body, form = false) {
+  let url = path + (path.includes('?') ? '&' : '?') + 'room=' + encodeURIComponent(state.room);
+  const opt = { method, headers: {} };
+  if (form) opt.body = body;
+  else if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+  const r = await fetch(url, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+
+/* ── toasts / errors ─────────────────────────────────────── */
+function toast(msg) {
+  const t = elFrom(`<div class="toast">${esc(msg)}</div>`);
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .4s'; }, 2600);
+  setTimeout(() => t.remove(), 3100);
+}
+function errbar(msg) {
+  const b = $('errbar'); b.textContent = msg; b.hidden = false;
+  setTimeout(() => { b.hidden = true; }, 9000);
+  console.warn('[lovehub]', msg);
+}
+
+/* ── milestone math (the heart of the auto-arrange) ──────── */
+function ymd(s) { const [y, m, d] = String(s).split('-').map(Number); return { y, m, d }; }
+function monthsSince(start, date) {
+  if (!start) return 0;
+  const a = ymd(start), b = ymd(date);
+  let m = (b.y - a.y) * 12 + (b.m - a.m);
+  if (b.d < a.d) m -= 1;
+  return m;
+}
+function ord(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+function milestoneMeta(start, date) {
+  const k = monthsSince(start, date);
+  if (k < 0) return { k, title: 'Before we met', sub: '🌟 the story before us', icon: '🌟', anni: false };
+  if (k === 0) return { k, title: 'Just the beginning', sub: '🌱 our very first days', icon: '🌱', anni: false };
+  if (k % 12 === 0) { const y = k / 12; return { k, title: ord(y) + ' Anniversary', sub: '🎉 ' + y + ' year' + (y > 1 ? 's' : '') + ' together', icon: '🎉', anni: true }; }
+  return { k, title: ord(k) + ' Monthsary', sub: '💖 ' + k + ' month' + (k > 1 ? 's' : ''), icon: '💖', anni: false };
+}
+function daysTogether() {
+  if (!state.roomObj || !state.roomObj.start) return 0;
+  const ms = Date.now() - new Date(state.roomObj.start + 'T00:00:00').getTime();
+  return Math.max(0, Math.floor(ms / 86400000));
+}
+function nextMonthsary() {
+  const a = ymd(state.roomObj.start), now = new Date();
+  let y = now.getFullYear(), m = now.getMonth() + 1;
+  let at = new Date(y, m - 1, a.d);
+  if (at.getTime() <= Date.now()) { m++; if (m > 12) { m = 1; y++; } at = new Date(y, m - 1, a.d); }
+  return at;
+}
+function nextAnniversary() {
+  const a = ymd(state.roomObj.start), now = new Date();
+  let y = now.getFullYear();
+  let at = new Date(y, a.m - 1, a.d);
+  if (at.getTime() <= Date.now()) { y++; at = new Date(y, a.m - 1, a.d); }
+  return at;
+}
+const daysUntil = at => Math.ceil((at - Date.now()) / 86400000);
+
+/* ══════════════════════════════════════════════════════════
+   BOOT
+   ══════════════════════════════════════════════════════════ */
+function boot() {
+  if (!state.room || !state.who) { showOnboard(); return; }
+  $('app').hidden = false;
+  connect();
+}
+
+function showOnboard() {
+  $('onboardCard').style.display = 'flex';
+  $('obStart').value = todayStr();
+  // default room suggestion
+  if (!$('obRoom').value) $('obRoom').value = '';
+}
+
+/* ── onboarding ──────────────────────────────────────────── */
+(function onboardWire() {
+  const whoSeg = $('obWho');
+  let who = 'him';
+  whoSeg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    who = b.dataset.who;
+    whoSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  });
+  $('obRoom').addEventListener('input', e => {
+    const creating = !dbRoomExists(e.target.value.trim());
+    $('obPartnerWrap').style.opacity = creating ? '1' : '.5';
+    $('obStartWrap').style.opacity = creating ? '1' : '.5';
+    $('obHint').textContent = creating ? '' : 'That room already exists — you’ll join it. Just add your name.';
+  });
+  $('onboardForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = $('obRoom').value.trim();
+    const name = $('obName').value.trim();
+    const partner = $('obPartner').value.trim();
+    const start = $('obStart').value;
+    if (!code || !name) { $('obHint').textContent = 'Room code and your name are needed.'; return; }
+    try {
+      const { room } = await api('POST', '/api/room', { code, who, name, partner, start });
+      state.room = room.code; state.who = who; state.roomObj = room;
+      localStorage.setItem('lh.room', room.code);
+      localStorage.setItem('lh.who', who);
+      $('onboardCard').style.display = 'none';
+      $('app').hidden = false;
+      connect();
+    } catch (err) { $('obHint').textContent = err.message; }
+  });
+})();
+
+// quick local check (optimistic) to tweak the form copy
+async function dbRoomExists(code) {
+  if (!code) return false;
+  try { const r = await fetch('/api/room/' + encodeURIComponent(code)); return r.ok; } catch { return false; }
+}
+
+/* ── connect: load everything + live stream ──────────────── */
+async function connect() {
+  await loadAll();
+  renderAll();
+  connectLive();
+  setInterval(tickHome, 1000 * 30); // keep countdowns fresh
+}
+
+async function loadAll() {
+  try {
+    const [room, items, moods, pings, plans] = await Promise.all([
+      api('GET', '/api/room/' + encodeURIComponent(state.room)),
+      api('GET', '/api/items'),
+      api('GET', '/api/moods'),
+      api('GET', '/api/pings'),
+      api('GET', '/api/plans')
+    ]);
+    state.roomObj = room.room;
+    state.items = items.items;
+    state.moods = moods.moods;
+    state.pings = pings.pings;
+    state.plans = plans.plans;
+  } catch (e) { errbar('Could not reach LoveHub: ' + e.message); }
+}
+
+function connectLive() {
+  const es = new EventSource('/api/stream?room=' + encodeURIComponent(state.room) + '&who=' + state.who);
+  es.addEventListener('new', e => { try { ingest(JSON.parse(e.data).item); } catch {} });
+  es.addEventListener('items', e => { try { state.items = JSON.parse(e.data).items; renderCurrent(); } catch {} });
+  es.addEventListener('moods', e => { try { state.moods = JSON.parse(e.data).moods; if (state.moreSub === 'moods') renderMore(); } catch {} });
+  es.addEventListener('plans', e => { try { state.plans = JSON.parse(e.data).plans; if (state.moreSub === 'plans') renderMore(); } catch {} });
+  es.addEventListener('presence', e => { try { state.presence = JSON.parse(e.data); paintPresence(); } catch {} });
+  es.addEventListener('ping', e => { try { onPing(JSON.parse(e.data)); } catch {} });
+  es.onerror = () => { /* EventSource auto-reconnects */ };
+}
+function ingest(item) {
+  if (!item || state.items.some(i => i.id === item.id)) { renderCurrent(); return; }
+  state.items.unshift(item);
+  renderCurrent();
+  if (item.from !== ME()) {
+    const label = { message: 'sent a message', photo: 'shared a photo', video: 'shared a video', voice: 'sent a voice note', note: 'wrote a love note' }[item.type] || 'added something';
+    toast('💌 ' + NAME(item.from) + ' ' + label);
+  }
+}
+function onPing(p) {
+  state.pings.unshift(p);
+  if (p.from !== ME()) {
+    toast('💗 ' + NAME(p.from) + ' is thinking of you');
+    floatHearts();
+  }
+  if (state.moreSub === 'ping') renderMore();
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER
+   ══════════════════════════════════════════════════════════ */
+function renderAll() { paintPresence(); renderCurrent(); paintBrand(); }
+function paintBrand() {
+  if (!state.roomObj) return;
+  $('brandSub').textContent = NAME('him') + ' & ' + NAME('her');
+}
+function paintPresence() {
+  const on = state.presence[OTHER(ME())];
+  $('presenceDot').classList.toggle('on', !!on);
+  $('presenceBtn').title = on ? NAME(OTHER(ME())) + ' is online 💚' : NAME(OTHER(ME())) + ' is offline';
+}
+function renderCurrent() {
+  if (state.view === 'home') renderHome();
+  else if (state.view === 'timeline') renderTimeline();
+  else if (state.view === 'chat') renderChat();
+  else if (state.view === 'more') renderMore();
+}
+
+/* ── HOME ───────────────────────────────────────────────── */
+function renderHome() {
+  const v = $('view-home');
+  const days = daysTogether();
+  const start = state.roomObj && state.roomObj.start;
+  const ring = start ? (days % 365) / 365 : 0;
+  const C = 2 * Math.PI * 86;
+  const ms = start ? nextMonthsary() : null;
+  const an = start ? nextAnniversary() : null;
+  const memories = state.items.filter(i => ['photo', 'video'].includes(i.type)).length;
+  const msgs = state.items.filter(i => i.type === 'message').length;
+  const voice = state.items.filter(i => i.type === 'voice').length;
+  const notes = state.items.filter(i => i.type === 'note').length;
+
+  let msCard = '', anCard = '';
+  if (start) {
+    msCard = `<div class="ms m"><div class="k">Next monthsary</div><div class="n">${ms.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div><div class="d">in ${daysUntil(ms)} day${daysUntil(ms) === 1 ? '' : 's'}</div></div>`;
+    anCard = `<div class="ms a"><div class="k">Next anniversary</div><div class="n">${an.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div><div class="d">in ${daysUntil(an)} day${daysUntil(an) === 1 ? '' : 's'}</div></div>`;
+  } else {
+    msCard = `<div class="ms m"><div class="k">Set your day</div><div class="n">Add start</div><div class="d">in Profile</div></div>`;
+    anCard = `<div class="ms a"><div class="k">Count up</div><div class="n">together</div><div class="d">love you</div></div>`;
+  }
+
+  const recent = state.items.slice().sort((a, b) => b.created_at - a.created_at).slice(0, 4);
+
+  v.innerHTML = `
+    <div class="hero">
+      <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
+    </div>
+    <div class="ring-wrap">
+      <svg viewBox="0 0 200 200">
+        <defs><linearGradient id="rg" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9ec3"/><stop offset="1" stop-color="#d0125a"/></linearGradient></defs>
+        <circle class="ring-bg" cx="100" cy="100" r="86"/>
+        <circle class="ring-fg" cx="100" cy="100" r="86" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - ring)}"/>
+      </svg>
+      <div class="ring-center">
+        <div class="ring-days" id="homeDays">${num(days)}</div>
+        <div class="ring-label">days together</div>
+      </div>
+    </div>
+    <div class="milestones">${msCard}${anCard}</div>
+    <div class="quick">
+      <div class="q"><div class="e">📸</div><div class="c">${memories}</div><div class="l">memories</div></div>
+      <div class="q"><div class="e">💬</div><div class="c">${msgs}</div><div class="l">messages</div></div>
+      <div class="q"><div class="e">🎙️</div><div class="c">${voice + notes}</div><div class="l">notes & voice</div></div>
+    </div>
+    <h2 class="sec">Latest moments <small>tap Timeline for all</small></h2>
+    <div id="homeRecent"></div>
+  `;
+  $('homeRecent').appendChild(renderRecent(recent));
+}
+const num = n => new Intl.NumberFormat('en-US').format(n);
+function renderRecent(items) {
+  if (!items.length) return elFrom(`<div class="empty"><span class="e">💞</span>Your story starts with the first thing you add.</div>`);
+  const wrap = elFrom(`<div class="list"></div>`);
+  items.forEach(it => {
+    let thumb = '';
+    if (it.type === 'photo') thumb = `<img src="${esc(it.media)}" style="width:46px;height:46px;border-radius:12px;object-fit:cover" alt="">`;
+    else if (it.type === 'video') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">🎬</div>`;
+    else if (it.type === 'voice') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">🎙️</div>`;
+    else if (it.type === 'note') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">💌</div>`;
+    else thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">💬</div>`;
+    const txt = (it.text || it.caption || (it.type === 'voice' ? 'Voice note' : it.type === 'note' ? 'Love note' : 'Message'));
+    wrap.appendChild(elFrom(`
+      <div class="row" data-open="${it.id}">
+        ${thumb}
+        <div class="body"><div class="t">${esc(NAME(it.from))}</div><div class="s">${esc(txt.slice(0, 60))}</div></div>
+        <div class="chev">${fmtDay(it.created_at)}</div>
+      </div>`));
+  });
+  wrap.addEventListener('click', e => {
+    const r = e.target.closest('[data-open]'); if (r) openViewerById(r.dataset.open);
+  });
+  return wrap;
+}
+function tickHome() { if (state.view === 'home') renderHome(); }
+
+/* ── TIMELINE (auto-arranged by monthsary / anniversary) ── */
+function renderTimeline() {
+  const v = $('view-timeline');
+  if (!state.items.length) {
+    v.innerHTML = `<div class="empty"><span class="e">📖</span>Nothing here yet.<br>Add photos, messages, videos or voice notes and they’ll arrange themselves by your monthsaries & anniversaries.</div>`;
+    return;
+  }
+  const start = state.roomObj && state.roomObj.start;
+  const groups = {};
+  state.items.forEach(it => {
+    const date = it.happened_on || todayStr();
+    const k = start ? monthsSince(start, date) : 0;
+    (groups[k] = groups[k] || []).push(it);
+  });
+  let keys = Object.keys(groups).map(Number).sort((a, b) => state.tlMode === 'story' ? a - b : b - a);
+
+  const head = `<div class="tl-head">
+      <div style="font-weight:700;font-size:15px">Our timeline</div>
+      <div class="seg" id="tlSeg">
+        <button data-m="timeline" class="${state.tlMode === 'timeline' ? 'on' : ''}">Newest</button>
+        <button data-m="story" class="${state.tlMode === 'story' ? 'on' : ''}">Story</button>
+      </div>
+    </div>`;
+
+  let html = head;
+  keys.forEach(k => {
+    const meta = milestoneMeta(start, start ? addMonthsStr(start, k) : todayStr());
+    const list = groups[k].slice().sort((a, b) => {
+      const da = a.happened_on || todayStr(), db = b.happened_on || todayStr();
+      if (da !== db) return state.tlMode === 'story' ? da.localeCompare(db) : db.localeCompare(da);
+      return b.created_at - a.created_at;
+    });
+    let itemsHtml = '';
+    list.forEach(it => { itemsHtml += timelineItem(it); });
+    html += `<div class="tl-group">
+      <div class="tl-badge ${meta.anni ? 'anni' : ''}">
+        <span class="ic">${meta.icon}</span>
+        <span class="t">${esc(meta.title)}</span>
+        <span class="s">${esc(meta.sub)}</span>
+      </div>
+      ${itemsHtml}
+    </div>`;
+  });
+  v.innerHTML = html;
+  $('tlSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.tlMode = b.dataset.m; renderTimeline();
+  });
+  v.querySelectorAll('[data-open]').forEach(n => n.addEventListener('click', () => openViewerById(n.dataset.open)));
+}
+function addMonthsStr(start, k) {
+  const a = ymd(start);
+  let m = a.m - 1 + k, y = a.y + Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+  const d = Math.min(a.d, new Date(y, m + 1, 0).getDate());
+  return `${y}-${pad(m + 1)}-${pad(d)}`;
+}
+function timelineItem(it) {
+  const who = NAME(it.from);
+  const date = it.happened_on || todayStr();
+  let media = '';
+  if (it.type === 'photo') media = `<img class="tl-media" src="${esc(it.media)}" data-open="${it.id}" alt="">`;
+  else if (it.type === 'video') media = `<video class="tl-media" src="${esc(it.media)}" data-open="${it.id}" controls preload="metadata"></video>`;
+  else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(it.media)}" controls></audio>`;
+  const cap = it.caption || it.text || '';
+  const label = { message: 'Message', photo: 'Photo', video: 'Video', voice: 'Voice note', note: 'Love note' }[it.type] || '';
+  return `<div class="tl-item">
+    <div class="tl-rail"><div class="tl-dot"></div></div>
+    <div class="tl-card">
+      <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span></div>
+      ${cap ? `<div class="txt">${esc(cap)}</div>` : ''}
+      ${media}
+    </div>
+  </div>`;
+}
+
+/* ── CHAT ────────────────────────────────────────────────── */
+function renderChat() {
+  const v = $('view-chat');
+  const chat = state.items.filter(i => ['message', 'photo', 'video', 'voice'].includes(i.type))
+    .sort((a, b) => a.created_at - b.created_at);
+  let html = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div>
+    <div class="typing" id="typing"></div>
+    <div class="chat-input">
+      <button class="oi" id="chatAttach" aria-label="Add photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
+      <textarea id="chatText" rows="1" placeholder="Message ${esc(NAME(OTHER(ME())))}…"></textarea>
+      <button class="send" id="chatSend" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6z"/></svg></button>
+    </div></div>`;
+  v.innerHTML = html;
+  const scroll = $('chatScroll');
+  let lastDay = '';
+  chat.forEach(it => {
+    const day = fmtDay(it.created_at);
+    if (day !== lastDay) { scroll.appendChild(elFrom(`<div class="day-sep"><span>${day}</span></div>`)); lastDay = day; }
+    scroll.appendChild(chatBubble(it));
+  });
+  if (!chat.length) scroll.appendChild(elFrom(`<div class="empty"><span class="e">💬</span>Say the first hello. Your messages, photos, videos & voice notes live here.</div>`));
+  scroll.scrollTop = scroll.scrollHeight;
+
+  $('chatAttach').addEventListener('click', () => openCompose('photo'));
+  const ta = $('chatText');
+  ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
+  $('chatSend').addEventListener('click', sendChat);
+}
+function chatBubble(it) {
+  const me = it.from === ME();
+  let inner = '';
+  if (it.type === 'photo') inner = `<img src="${esc(it.media)}" data-open="${it.id}" alt="">${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ''}`;
+  else if (it.type === 'video') inner = `<video src="${esc(it.media)}" data-open="${it.id}" controls preload="metadata" style="border-radius:13px;max-width:220px;max-height:280px"></video>${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ''}`;
+  else if (it.type === 'voice') inner = `<audio src="${esc(it.media)}" controls style="width:200px"></audio>`;
+  else inner = esc(it.text || '');
+  return elFrom(`<div class="bubble-row ${me ? 'me' : 'them'}">
+    <div class="bubble ${['photo', 'video', 'voice'].includes(it.type) ? 'media' : ''}">${inner}<span class="tm">${fmtTime(it.created_at)}</span></div>
+  </div>`);
+}
+async function sendChat() {
+  const ta = $('chatText'); const text = ta.value.trim(); if (!text) return;
+  ta.value = ''; ta.style.height = 'auto';
+  try { await api('POST', '/api/items', { type: 'message', from: ME(), text, happened_on: todayStr() }); }
+  catch (e) { errbar(e.message); }
+}
+
+/* ── MORE (notes / plans / moods / ping / profile) ──────── */
+function renderMore() {
+  const v = $('view-more');
+  if (!state.moreSub) {
+    v.innerHTML = `<h2 class="sec">More ways to connect</h2>
+      <div class="list">
+        <div class="row" data-go="notes"><div class="ic">💌</div><div class="body"><div class="t">Love notes</div><div class="s">${state.items.filter(i => i.type === 'note').length} saved</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="plans"><div class="ic">🌟</div><div class="body"><div class="t">Plans & goals</div><div class="s">${state.plans.filter(p => !p.done).length} open</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="moods"><div class="ic">😊</div><div class="body"><div class="t">How we feel</div><div class="s">track moods together</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="ping"><div class="ic">💗</div><div class="body"><div class="t">Send a ping</div><div class="s">tap to say “thinking of you”</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="profile"><div class="ic">⚙️</div><div class="body"><div class="t">Our profile</div><div class="s">names, start date, room</div></div><div class="chev">›</div></div>
+      </div>`;
+    v.querySelectorAll('[data-go]').forEach(n => n.addEventListener('click', () => { state.moreSub = n.dataset.go; renderMore(); }));
+    return;
+  }
+  const back = `<h2 class="sec" style="cursor:pointer" id="moreBack">‹ Back</h2>`;
+  if (state.moreSub === 'notes') {
+    const notes = state.items.filter(i => i.type === 'note').sort((a, b) => b.created_at - a.created_at);
+    let body = notes.length ? `<div class="list">` + notes.map(n => `
+      <div class="card" style="position:relative">
+        <div class="meta" style="font-size:11px;color:var(--muted);margin-bottom:5px">${esc(NAME(n.from))} · ${esc(n.happened_on || todayStr())}</div>
+        <div style="font-size:14.5px;line-height:1.5;white-space:pre-wrap">${esc(n.text || n.caption || '')}</div>
+        <button class="del" data-delnote="${n.id}" style="position:absolute;top:10px;right:10px;color:var(--muted)">🗑</button>
+      </div>`).join('') + `</div>` : `<div class="empty"><span class="e">💌</span>Write your first love note.</div>`;
+    v.innerHTML = back + `<button class="btn primary block" id="addNote" style="margin-bottom:12px">+ Write a love note</button>` + body;
+    $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
+    $('addNote').onclick = () => openCompose('note');
+    v.querySelectorAll('[data-delnote]').forEach(b => b.onclick = () => delItem(b.dataset.delnote));
+  }
+  else if (state.moreSub === 'plans') renderPlans(v, back);
+  else if (state.moreSub === 'moods') renderMoods(v, back);
+  else if (state.moreSub === 'ping') renderPing(v, back);
+  else if (state.moreSub === 'profile') renderProfile(v, back);
+}
+function renderPlans(v, back) {
+  const plans = state.plans;
+  const open = plans.filter(p => !p.done);
+  const done = plans.filter(p => p.done);
+  const kindLabel = { date: 'Date', goal: 'Goal', trip: 'Trip', wish: 'Wish' };
+  let body = `<form id="planForm" class="card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+      <div class="seg" id="planKind" style="align-self:flex-start">
+        ${['date', 'goal', 'trip', 'wish'].map(k => `<button type="button" data-k="${k}" class="${k === 'date' ? 'on' : ''}">${kindLabel[k]}</button>`).join('')}
+      </div>
+      <input type="text" id="planTitle" placeholder="What shall we do together?" maxlength="200" style="border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px">
+      <input type="text" id="planNote" placeholder="a little detail (optional)" maxlength="1000" style="border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:13px">
+      <button class="btn primary" type="submit">Add to our list</button>
+    </form>
+    <h2 class="sec">To do together</h2>`;
+  body += open.length ? `<div class="list">` + open.map(p => planRow(p, kindLabel)).join('') + `</div>` : `<div class="empty"><span class="e">🌱</span>Nothing planned yet — dream something up.</div>`;
+  if (done.length) { body += `<h2 class="sec">Done & cherished</h2><div class="list">` + done.map(p => planRow(p, kindLabel)).join('') + `</div>`; }
+  v.innerHTML = back + body;
+  $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
+  let pk = 'date';
+  $('planKind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pk = b.dataset.k; $('planKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('planForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const title = $('planTitle').value.trim(); if (!title) return;
+    try { await api('POST', '/api/plans', { kind: pk, title, note: $('planNote').value.trim(), by: ME() }); $('planTitle').value = ''; $('planNote').value = ''; }
+    catch (er) { errbar(er.message); }
+  });
+  v.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => togglePlan(b.dataset.toggle, b.dataset.done === '1'));
+  v.querySelectorAll('[data-delplan]').forEach(b => b.onclick = () => delPlan(b.dataset.delplan));
+}
+function planRow(p, kindLabel) {
+  return `<div class="plan ${p.done ? 'done' : ''}">
+    <div class="chk" data-toggle="${p.id}" data-done="${p.done ? '1' : '0'}">${p.done ? '✓' : ''}</div>
+    <div style="flex:1;min-width:0">
+      <div class="pk">${kindLabel[p.kind] || 'Plan'}${p.by ? ' · ' + esc(NAME(p.by)) : ''}</div>
+      <div class="pt" style="font-weight:700;font-size:14.5px">${esc(p.title)}</div>
+      ${p.note ? `<div class="pn">${esc(p.note)}</div>` : ''}
+    </div>
+    <button class="del" data-delplan="${p.id}" aria-label="Delete">🗑</button>
+  </div>`;
+}
+async function togglePlan(id, done) { try { await api('PUT', '/api/plans/' + id, { done: !done }); } catch (e) { errbar(e.message); } }
+async function delPlan(id) { try { await api('DELETE', '/api/plans/' + id); } catch (e) { errbar(e.message); } }
+
+function renderMoods(v, back) {
+  const EMO = ['😍', '😊', '🥰', '😌', '🤗', '😢', '😴', '😤', '🥺', '😎'];
+  const myLast = state.moods.find(m => m.who === ME());
+  const theirLast = state.moods.find(m => m.who === OTHER(ME()));
+  const log = state.moods.slice(0, 12);
+  let body = `
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-weight:700;margin-bottom:4px">How are you, ${esc(NAME(ME()))}?</div>
+      <div class="mood-grid" id="moodGrid">
+        ${EMO.map(e => `<button data-e="${e}" class="${myLast && myLast.emoji === e ? 'on' : ''}">${e}</button>`).join('')}
+      </div>
+      <input type="text" id="moodNote" placeholder="why? (optional)" maxlength="200" style="margin-top:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;width:100%">
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-weight:700;margin-bottom:6px">${esc(NAME(OTHER(ME())))} lately</div>
+      ${theirLast ? `<div style="font-size:30px">${theirLast.emoji}</div><div class="muted" style="font-size:12px">${esc(theirLast.note || '')} · ${fmtDay(theirLast.at)}</div>` : `<div class="muted">No mood yet.</div>`}
+    </div>`;
+  if (log.length) {
+    body += `<h2 class="sec">Recent</h2><div class="mood-log">` + log.map(m => `
+      <div class="m"><span class="e">${m.emoji}</span><span class="w">${esc(NAME(m.who))}</span><span class="t">${esc(m.note || '')}</span><span style="margin-left:auto;font-size:11px;color:var(--muted)">${fmtDay(m.at)}</span></div>`).join('') + `</div>`;
+  }
+  v.innerHTML = back + body;
+  $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
+  $('moodGrid').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    try { await api('POST', '/api/moods', { who: ME(), emoji: b.dataset.e, note: $('moodNote').value.trim() }); toast('Saved your mood 💗'); }
+    catch (er) { errbar(er.message); }
+  });
+}
+function renderPing(v, back) {
+  const theirLast = state.pings.filter(p => p.from === OTHER(ME())).slice(0, 1)[0];
+  const mine = state.pings.filter(p => p.from === ME()).length;
+  const total = state.pings.length;
+  v.innerHTML = back + `
+    <div class="ping-wrap">
+      <button class="ping-btn" id="pingBtn">💗</button>
+      <div class="ping-last">${theirLast ? NAME(OTHER(ME())) + ' last pinged you ' + fmtDay(theirLast.at) : 'No pings yet — send the first one 💕'}</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">${mine} from you · ${total} total</div>
+    </div>`;
+  $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
+  $('pingBtn').onclick = async () => {
+    try { await api('POST', '/api/pings', { from: ME() }); floatHearts(); toast('Ping sent 💗'); }
+    catch (e) { errbar(e.message); }
+  };
+}
+function renderProfile(v, back) {
+  const r = state.roomObj || {};
+  v.innerHTML = back + `
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-weight:700;font-size:15px">Room code</div><div class="muted" style="font-size:12px">share this with ${esc(NAME(OTHER(ME())))}</div></div>
+        <button class="btn ghost small" id="copyRoom" style="padding:8px 12px">Copy</button>
+      </div>
+      <div style="margin-top:10px;font-family:monospace;font-size:18px;color:var(--pink-deep);text-align:center;background:#fff0f6;border-radius:12px;padding:10px">${esc(r.code || '')}</div>
+    </div>
+    <form id="profileForm" class="card" style="display:flex;flex-direction:column;gap:11px">
+      <label class="field"><span>Your name</span><input id="pfName" value="${esc(ME() === 'him' ? (r.nameHim || '') : (r.nameHer || ''))}" maxlength="40"></label>
+      <label class="field"><span>${esc(NAME(OTHER(ME())))}'s name</span><input id="pfOther" value="${esc(ME() === 'him' ? (r.nameHer || '') : (r.nameHim || ''))}" maxlength="40"></label>
+      <label class="field"><span>When it began</span><input id="pfStart" type="date" value="${esc(r.start || todayStr())}"></label>
+      <button class="btn primary" type="submit">Save</button>
+    </form>
+    <button class="btn ghost block" id="signout" style="margin-top:14px;color:#c0392b">Sign out of this phone</button>`;
+  $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
+  $('copyRoom').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(r.code); toast('Room code copied'); };
+  $('profileForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    try {
+      const { room } = await api('POST', '/api/room', {
+        code: r.code, who: ME(),
+        name: $('pfName').value.trim(),
+        partner: $('pfOther').value.trim(),
+        start: $('pfStart').value
+      });
+      state.roomObj = room; paintBrand(); toast('Saved 💗'); renderProfile(v, back);
+    } catch (er) { errbar(er.message); }
+  });
+  $('signout').onclick = () => {
+    localStorage.removeItem('lh.room'); localStorage.removeItem('lh.who');
+    location.reload();
+  };
+}
+
+/* ══════════════════════════════════════════════════════════
+   COMPOSE (message / photo / video / voice / note)
+   ══════════════════════════════════════════════════════════ */
+function openCompose(tab) {
+  state.compose = { tab, text: '', media: null, caption: '', happened_on: todayStr() };
+  $('composeMask').hidden = false; $('composeSheet').hidden = false;
+  document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('on', b.dataset.ctab === tab));
+  paintCompose();
+}
+function closeCompose() { $('composeMask').hidden = true; $('composeSheet').hidden = true; state.compose = null; stopRec(); }
+$('composeMask').addEventListener('click', closeCompose);
+document.querySelectorAll('[data-close="compose"]').forEach(b => b.addEventListener('click', closeCompose));
+document.querySelectorAll('[data-ctab]').forEach(b => b.addEventListener('click', () => { state.compose.tab = b.dataset.ctab; paintCompose(); }));
+
+function paintCompose() {
+  const c = state.compose; const body = $('composeBody');
+  let html = '';
+  const dateField = `<label class="field" style="margin-top:4px"><span>When did this happen? <em>(places it on your timeline)</em></span><input type="date" id="cDate" value="${esc(c.happened_on)}"></label>`;
+  if (c.tab === 'message') {
+    html = `<textarea id="cText" placeholder="Write something sweet…" maxlength="4000">${esc(c.text)}</textarea>${dateField}`;
+  } else if (c.tab === 'note') {
+    html = `<input type="text" id="cTitle" placeholder="Title (optional)" maxlength="200" style="border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px">
+      <textarea id="cText" placeholder="Dear you…" maxlength="4000" style="min-height:120px">${esc(c.text)}</textarea>${dateField}`;
+  } else if (c.tab === 'photo' || c.tab === 'video') {
+    html = mediaPicker(c.tab) + (c.media ? previewMedia(c) : '') +
+      `<textarea id="cCap" placeholder="Say something about it…" maxlength="4000">${esc(c.caption)}</textarea>${dateField}`;
+  } else if (c.tab === 'voice') {
+    html = voiceUI(c) + (c.media ? previewMedia(c) : '') +
+      `<textarea id="cCap" placeholder="A caption for your voice note…" maxlength="4000">${esc(c.caption)}</textarea>${dateField}`;
+  }
+  const label = { message: 'Share', note: 'Save note', photo: 'Share photo', video: 'Share video', voice: 'Share voice note' }[c.tab];
+  body.innerHTML = html + `<button class="btn primary block" id="cSend">${label}</button>`;
+
+  if (c.tab === 'photo' || c.tab === 'video') wireMediaInput(c.tab);
+  if (c.tab === 'voice') wireVoice();
+  $('cSend').onclick = () => submitCompose();
+}
+function mediaPicker(tab) {
+  const accept = tab === 'photo' ? 'image/*' : 'video/*';
+  return `<label class="media-pick" id="pickLabel">
+      <div class="e">${tab === 'photo' ? '📷' : '🎬'}</div>
+      <div>Tap to choose a ${tab}</div>
+      <input type="file" id="cFile" accept="${accept}" ${tab === 'photo' ? 'capture="environment"' : ''} hidden>
+    </label>`;
+}
+function previewMedia(c) {
+  if (c.mediaType === 'video') return `<div class="media-preview"><video src="${esc(c.media)}" controls style="width:100%"></video></div>`;
+  if (c.mediaType === 'audio') return `<div class="media-preview" style="padding:12px"><audio src="${esc(c.media)}" controls style="width:100%"></audio></div>`;
+  return `<div class="media-preview"><img src="${esc(c.media)}" alt=""></div>`;
+}
+function voiceUI(c) {
+  return `<div class="rec" id="recBox">
+    <button class="ping-btn" id="recBtn" style="width:84px;height:84px;font-size:34px;animation:none">🎙️</button>
+    <div class="time" id="recTime">00:00</div>
+    <div class="muted" style="font-size:12px">tap to record, tap again to stop</div>
+  </div>`;
+}
+function wireMediaInput(tab) {
+  const inp = $('cFile'); if (!inp) return;
+  inp.addEventListener('change', async () => {
+    const f = inp.files[0]; if (!f) return;
+    await uploadPending(f, tab);
+    paintCompose();
+  });
+  $('pickLabel').addEventListener('click', () => inp.click());
+}
+async function uploadPending(file, type) {
+  const fd = new FormData(); fd.append('file', file);
+  try {
+    const r = await fetch('/api/upload?room=' + encodeURIComponent(state.room), { method: 'POST', body: fd });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'upload failed');
+    const mediaType = type === 'voice' ? 'audio' : type === 'video' ? 'video' : 'image';
+    state.compose.media = d.url; state.compose.mediaType = mediaType; state.compose.mime = d.mime;
+    toast('Uploaded ✔');
+  } catch (e) { errbar('Upload failed: ' + e.message); }
+}
+
+/* voice recording */
+let rec = null, recChunks = [], recTimer = null, recStart = 0;
+function wireVoice() {
+  const btn = $('recBtn'); if (!btn) return;
+  btn.onclick = async () => {
+    if (rec && rec.state === 'recording') { rec.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recChunks = [];
+      rec = new MediaRecorder(stream);
+      rec.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        clearInterval(recTimer);
+        const blob = new Blob(recChunks, { type: rec.mimeType || 'audio/webm' });
+        const f = new File([blob], 'voice.' + (rec.mimeType.includes('ogg') ? 'ogg' : 'webm'), { type: blob.type });
+        state.compose.duration = Math.round((Date.now() - recStart) / 1000);
+        await uploadPending(f, 'voice');
+        paintCompose();
+      };
+      rec.start();
+      recStart = Date.now();
+      btn.style.background = '#ff3b3b'; btn.textContent = '■';
+      recTimer = setInterval(() => {
+        const s = Math.floor((Date.now() - recStart) / 1000);
+        const t = $('recTime'); if (t) t.textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+      }, 500);
+    } catch (e) { errbar('Mic access needed to record: ' + e.message); }
+  };
+}
+function stopRec() { try { if (rec && rec.state === 'recording') rec.stop(); } catch {} clearInterval(recTimer); }
+
+async function submitCompose() {
+  const c = state.compose; if (!c) return;
+  const happened_on = ($('cDate') && $('cDate').value) || todayStr();
+  if (c.tab === 'message' || c.tab === 'note') {
+    const text = (($('cText') && $('cText').value) || '').trim();
+    if (!text && !c.media) { errbar('Write something first 💕'); return; }
+    try { await api('POST', '/api/items', { type: c.tab, from: ME(), text, happened_on }); closeCompose(); toast('Saved 💗'); }
+    catch (e) { errbar(e.message); }
+  } else {
+    if (!c.media) { errbar('Add a ' + c.tab + ' first'); return; }
+    const caption = (($('cCap') && $('cCap').value) || '').trim();
+    try {
+      await api('POST', '/api/items', {
+        type: c.tab, from: ME(), caption,
+        media: c.media, mediaType: c.mediaType, mime: c.mime, duration: c.duration || null, happened_on
+      });
+      closeCompose(); toast('Shared 💗');
+    } catch (e) { errbar(e.message); }
+  }
+}
+
+/* ── viewer ─────────────────────────────────────────────── */
+function openViewerById(id) { const it = state.items.find(i => i.id === id); if (it) openViewer(it); }
+function openViewer(it) {
+  const stage = $('viewerStage'); stage.innerHTML = '';
+  if (it.type === 'video') stage.appendChild(elFrom(`<video src="${esc(it.media)}" controls autoplay style="max-width:100%"></video>`));
+  else if (it.type === 'voice') stage.appendChild(elFrom(`<audio src="${esc(it.media)}" controls autoplay style="width:min(90vw,420px)"></audio>`));
+  else if (it.type === 'photo') stage.appendChild(elFrom(`<img src="${esc(it.media)}" alt="">`));
+  else { stage.appendChild(elFrom(`<div class="card" style="max-width:420px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(it.text || it.caption || '')}</div>`)); }
+  $('viewer').hidden = false;
+}
+$('viewerX').onclick = () => { $('viewer').hidden = true; };
+$('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') $('viewer').hidden = true; });
+
+async function delItem(id) {
+  if (!confirm('Delete this?')) return;
+  try { await api('DELETE', '/api/items/' + id); toast('Deleted'); } catch (e) { errbar(e.message); }
+}
+
+/* ── nav / fab ──────────────────────────────────────────── */
+document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => goView(b.dataset.go)));
+function goView(v) {
+  state.view = v; if (v !== 'more') state.moreSub = null;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.go === v));
+  ['home', 'timeline', 'chat', 'more'].forEach(n => { $('view-' + n).hidden = n !== v; });
+  renderCurrent();
+}
+$('fab').addEventListener('click', () => openCompose('message'));
+$('settingsBtn').addEventListener('click', () => { state.view = 'more'; state.moreSub = 'profile'; goView('more'); });
+$('presenceBtn').addEventListener('click', () => toast(state.presence[OTHER(ME())] ? NAME(OTHER(ME())) + ' is online 💚' : NAME(OTHER(ME())) + ' is offline'));
+
+/* ── floating hearts (delight) ───────────────────────────── */
+function floatHearts() {
+  for (let i = 0; i < 14; i++) {
+    const h = elFrom(`<div style="position:fixed;left:${30 + Math.random() * 40}%;bottom:80px;font-size:${16 + Math.random() * 18}px;pointer-events:none;z-index:85">💗</div>`);
+    document.body.appendChild(h);
+    const dx = (Math.random() - 0.5) * 120, dy = -(120 + Math.random() * 160);
+    h.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(1.1)`, opacity: 0 }], { duration: 1400 + Math.random() * 800, easing: 'ease-out' });
+    setTimeout(() => h.remove(), 2300);
+  }
+}
+
+/* ── PWA: register service worker (installable + offline shell) ── */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* no SW, still works online */ });
+  });
+}
+
+/* ── go ─────────────────────────────────────────────────── */
+boot();
