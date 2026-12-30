@@ -107,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v57';
+const APP_VERSION = 'v58';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -1387,6 +1387,7 @@ function paintPresence() {
   const on = state.presence[OTHER(ME())];
   $('presenceDot').classList.toggle('on', !!on);
   $('presenceBtn').title = on ? NAME(OTHER(ME())) + ' is online ' : NAME(OTHER(ME())) + ' is offline';
+  const cs = $('chatHeadSub'); if (cs) cs.textContent = daysTogether() + ' days together' + (on ? ' · ' + NAME(OTHER(ME())) + ' is online' : '');
   paintTypingRow();
   paintSeen();
 }
@@ -1438,7 +1439,7 @@ function nextPlanInfo() {
   const cands = state.plans.filter(p => !p.done && p.at).map(p => ({ p, day: manilaDay(p.at), at: p.at })).filter(x => x.day >= today).sort((a, b) => a.at - b.at);
   if (!cands.length) return null;
   const c = cands[0];
-  return { title: c.p.title, kind: c.p.kind, diff: qotdDayNumber(c.day) - tNum };
+  return { title: c.p.title, kind: c.p.kind, at: c.at, atPretty: new Date(c.at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }), diff: qotdDayNumber(c.day) - tNum };
 }
 function monthRecap() {
   const parts = qotdDayStr().split('-').map(Number);
@@ -1501,7 +1502,7 @@ function renderHome() {
   const v = $('view-home');
   const days = daysTogether();
   const start = state.roomObj && state.roomObj.start;
-  const ring = start ? (days % 365) / 365 : 0;
+  let ring = 0;
   const C = 2 * Math.PI * 86;
   const ms = start ? nextMonthsary() : null;
   const an = start ? nextAnniversary() : null;
@@ -1514,6 +1515,7 @@ function renderHome() {
     progressPct = b > a ? Math.max(0, Math.min(100, Math.round((t - a) / (b - a) * 100))) : 0;
     progressLabel = `${progressPct}% of the way to your ${ord(kNow + 1)} monthsary`;
   }
+  ring = progressPct / 100;
   const plus = state.itemsComplete ? '' : '+';
   const memories = state.items.filter(i => ['photo', 'video'].includes(i.type)).length;
   const msgs = state.items.filter(i => i.type === 'message').length;
@@ -1554,7 +1556,7 @@ function renderHome() {
       <div class="qotd-q">“${esc(qTodayInfo.prompt)}”</div>
       ${partnerQ ? `<div class="qotd-ans"><div class="qa-who">${esc(NAME(OTHER(ME())))}</div><div class="qa-txt">“${esc(partnerQ.text || '')}”</div></div>` : `<div class="qotd-wait">${esc(NAME(OTHER(ME())))} hasn't answered yet${qAskByMe ? '' : ' — yours first?'} </div>`}
       <textarea id="qotdText" rows="2" maxlength="500" placeholder="${myQ ? 'Edit your answer…' : 'Your answer…'}" aria-label="Your answer to today's question">${esc(myQ ? (myQ.text || '') : '')}</textarea>
-      <button type="button" class="btn primary small" id="qotdSave">${myQ ? 'Update answer' : 'Save answer '}</button>
+      <div class="qotd-actions"><button type="button" class="btn primary small" id="qotdSave">${myQ ? 'Update answer' : (OTHER(ME()) === 'her' ? 'Tell her' : 'Tell him')}</button><button type="button" class="btn ghost small" id="qotdSurprise">${ic('star', 'ic-sm')} Surprise me</button></div>
     </div>`;
   const hNow = new Date().getHours();
   const greetTxt = (hNow >= 18 || hNow < 5) ? 'Good evening' : hNow >= 12 ? 'Good afternoon' : 'Good morning';
@@ -1582,7 +1584,7 @@ function renderHome() {
   } catch {}
   const streakHtml = streakN >= 2 ? `<div class="streak-chip${streakGrew ? ' bloom' : ''}">${ic('heart', '', true)} ${streakN}-day streak</div>` : '';
   const npInfo = nextPlanInfo();
-  const nextPlanHtml = npInfo ? `<div class="next-plan" id="nextPlanCard" role="button">${ic('bell', 'ic-sm')}<span>Coming up: <b>${esc(npInfo.title)}</b> — ${npInfo.diff <= 0 ? 'today!' : 'in ' + npInfo.diff + ' day' + (npInfo.diff === 1 ? '' : 's')}</span><span class="chev">›</span></div>` : '';
+  const nextPlanHtml = npInfo ? `<div class="next-plan next-plan-card" id="nextPlanCard" role="button"><div class="np-head">${ic('bell', 'ic-sm')}<span>Next plan</span>${ic('heart', 'ic-sm', true)}</div><div class="np-date">${esc(npInfo.atPretty)}</div><div class="np-title">${esc(npInfo.title)}</div><span class="np-diff">${npInfo.diff <= 0 ? 'today — enjoy!' : 'in ' + npInfo.diff + ' day' + (npInfo.diff === 1 ? '' : 's')}</span></div>` : `<div class="next-plan next-plan-card np-empty" id="nextPlanCard" role="button"><div class="np-head">${ic('bell', 'ic-sm')}<span>Next plan</span>${ic('heart', 'ic-sm', true)}</div><div class="np-title">Nothing planned yet</div><span class="np-diff">tap to plan something sweet</span></div>`;
   const recap = monthRecap();
   const recapCell = (icn, n, l) => `<div class="stat-cell"><span class="stat-ic">${icn}</span><b>${num(n)}</b><span>${l}</span></div>`;
   const recapHtml = recap && recap.dom <= 10 && localStorage.getItem('lh.recapOff') !== recap.prefix ? `<div class="recap-card" id="recapCard"><button type="button" class="recap-x" id="recapX" aria-label="Dismiss recap">✕</button><div class="recap-head">${ic('star', 'ic-sm')} ${esc(recap.monthName)} in our story</div><div class="stat-grid">${recapCell(ic('camera'), recap.photos, 'photos')}${recapCell(ic('chat'), recap.messages, 'messages')}${recapCell(ic('mic'), recap.voice, 'voice notes')}${recapCell(ic('mail'), recap.notes, 'love notes')}${recapCell(ic('moon'), recap.late, 'late-night')}${recap.topMood ? `<div class="stat-cell"><span class="stat-ic">${moodFaceSVG(recap.topMood, 'stat-face')}</span><b>top mood</b><span>last month</span></div>` : ''}</div>${recap.busiestPretty ? `<div class="recap-foot">Our busiest day was ${esc(recap.busiestPretty)}</div>` : ''}</div>` : '';
@@ -1592,6 +1594,15 @@ function renderHome() {
     ${msBanner}
     ${roundHtml}${greetHtml}${eveHtml}
     <div class="dash-top">
+    <div class="hero home-hero">
+      <div class="home-hero-art" aria-hidden="true" data-heroart="${new Date().getUTCMonth()}">${seasonalHeroArt(new Date().getUTCMonth(), days)}</div>
+      <div class="hh-days"><span id="homeDays">${num(days)}${plus}</span><span class="hh-days-u">days</span></div>
+      <div class="hh-together">together ${ic('heart', 'ic-sm', true)}</div>
+      <div class="hh-avs"><span class="avatar av-him">${avatarHtml('him')}</span><span class="hh-heart">${ic('heart', '', true)}</span><span class="avatar av-her">${avatarHtml('her')}</span></div>
+      <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
+      <div class="hh-sub">our little corner of forever </div>
+      ${streakHtml}
+    </div>
     <div class="ring-wrap">
       <svg viewBox="0 0 200 200">
         <defs><linearGradient id="rg" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9ec3"/><stop offset="1" stop-color="#d0125a"/></linearGradient></defs>
@@ -1599,22 +1610,15 @@ function renderHome() {
         <circle class="ring-fg" cx="100" cy="100" r="86" stroke-dasharray="${C}" style="--off:${C * (1 - ring)}" stroke-dashoffset="${C * (1 - ring)}"/>
       </svg>
       <div class="ring-center">
-        <div class="ring-days" id="homeDays">${num(days)}</div>
-        <div class="ring-label">days together</div>
-        ${streakHtml}
+        <div class="ring-pct">${progressPct}%</div>
+        <div class="ring-label">of the way to our next monthsary</div>
       </div>
-    </div>
-    <div class="hero home-hero">
-      <div class="home-hero-art" aria-hidden="true" data-heroart="${new Date().getUTCMonth()}">${seasonalHeroArt(new Date().getUTCMonth(), days)}</div>
-      <div class="hh-avs"><span class="avatar av-him">${avatarHtml('him')}</span><span class="hh-heart">${ic('heart', '', true)}</span><span class="avatar av-her">${avatarHtml('her')}</span></div>
-      <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
-      <div class="hh-sub">our little corner of forever </div>
     </div>
     </div>
     ${countdownHtml}
-    ${nextPlanHtml}
     ${recapHtml}
     <div class="today-sheet">
+    <div class="home-pair">
     <div class="mood-card" id="homeMoods" role="button" aria-label="How we feel — tap to update">
       <div class="mood-head"><span class="mh-title">${ic('heart', '', true)} How we feel</span><span class="mood-edit">tap to update ›</span></div>
       <div class="mood-pair">
@@ -1629,6 +1633,8 @@ function renderHome() {
         </div>`).join('')}
       </div>
     </div>
+    ${nextPlanHtml}
+    </div>
     ${(()=>{ try { const chDone = state.items.some(i => i.type === 'photo' && i.from === ME() && (i.happened_on || '') === qotdDayStr() && (i.caption || '').includes('Daily challenge')); return `<div class="home-card home-challenge-card">${ic('star', 'ic-sm')}<div class="hc-body"><div class="hc-title">Today’s photo challenge</div><div class="hc-sub">${esc(challengePromptForToday())}${chDone ? ' — done today ✓' : ''}</div></div></div>`; } catch { return ''; } })()}
     ${qotdCard}
     ${otdHtml}
@@ -1638,7 +1644,7 @@ function renderHome() {
       <button type="button" class="ql-item" data-q="chat">${ic('chat', 'ic-sm')}<span class="ql-c">${msgs}${plus}</span><span class="ql-l">messages</span></button>
       <button type="button" class="ql-item" data-q="all">${ic('mic', 'ic-sm')}<span class="ql-c">${voice + notes}${plus}</span><span class="ql-l">notes &amp; voice</span></button>
     </div>
-    <h2 class="sec">Latest moments <small>tap Timeline for all</small></h2>
+    <h2 class="sec">Recent memories <small>tap a polaroid</small><button type="button" class="sec-all" id="homeSeeAll">See all →</button></h2>
     <div id="homeRecent"></div>
     ${homeStrip}
   `;
@@ -1654,12 +1660,14 @@ function renderHome() {
   const hhHeart = v.querySelector('.hh-heart');
   if (hhHeart) hhHeart.onclick = () => { buzz(15); floatHearts(); hhHeart.classList.remove('burst'); void hhHeart.offsetWidth; hhHeart.classList.add('burst'); setTimeout(() => hhHeart.classList.remove('burst'), 400); };
   $('homeRecent').appendChild(renderRecent(recent));
+  const seeAllEl = $('homeSeeAll'); if (seeAllEl) seeAllEl.onclick = () => { state.tlFilter = 'all'; goView('timeline'); };
   const qtEl = $('qotdText');
   if (qtEl && qDraft !== null) qtEl.value = qDraft;
   const qsBtn = $('qotdSave');
   if (qsBtn) qsBtn.onclick = () => saveQotdAnswer();
   const qaBtn = $('qotdAsk');
   if (qaBtn) qaBtn.onclick = () => askQotd();
+  const qSurprise = $('qotdSurprise'); if (qSurprise) qSurprise.onclick = () => askQotd();
   const strip = $('homeStrip'), ringEl = v.querySelector('.ring-wrap');
   if (strip && ringEl) {
     const hdr = document.querySelector('header.topbar');
@@ -1675,21 +1683,17 @@ function renderHome() {
 const num = n => new Intl.NumberFormat('en-US').format(n);
 function renderRecent(items) {
   if (!items.length) return elFrom(`<div class="empty"><span class="e">${stickerSVG('heart', 'empty-art')}</span>Your story starts with the first thing you add.</div>`);
-  const wrap = elFrom(`<div class="list"></div>`);
-  items.forEach(it => {
-    let thumb = '';
-    if (it.type === 'photo') thumb = `<img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" loading="lazy" decoding="async" style="width:46px;height:46px;border-radius:12px;object-fit:cover;background:#ffe0ec" alt="">`;
-    else if (it.type === 'video') thumb = it.thumb ? `<img src="${esc(mediaUrlOf(it.thumb))}" data-mp="${esc(it.thumb)}" loading="lazy" decoding="async" style="width:46px;height:46px;border-radius:12px;object-fit:cover;background:#ffe0ec" alt="">` : `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('video', 'thumb-ic')}</div>`;
-    else if (it.type === 'voice') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('mic', 'thumb-ic')}</div>`;
-    else if (it.type === 'note') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('mail', 'thumb-ic')}</div>`;
-    else thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('chat', 'thumb-ic')}</div>`;
-    const txt = (it.text || it.caption || (it.type === 'voice' ? 'Voice note' : it.type === 'note' ? 'Love note' : 'Message'));
-    wrap.appendChild(elFrom(`
-      <div class="row" data-open="${it.id}">
-        ${thumb}
-        <div class="body"><div class="t">${esc(NAME(it.from))}</div><div class="s">${esc(txt.slice(0, 60))}</div></div>
-        <div class="chev">${fmtDay(it.created_at)}</div>
-      </div>`));
+  const wrap = elFrom(`<div class="recent-rail"></div>`);
+  const rots = [-2.2, 1.6, -1.1];
+  items.forEach((it, idx) => {
+    let art = '';
+    if (it.type === 'photo') art = `<img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" loading="lazy" decoding="async" alt="">`;
+    else if (it.type === 'video') art = it.thumb ? `<img src="${esc(mediaUrlOf(it.thumb))}" data-mp="${esc(it.thumb)}" loading="lazy" decoding="async" alt="">` : `<div class="rp-ph">${ic('video', 'thumb-ic')}</div>`;
+    else if (it.type === 'voice') art = `<div class="rp-ph">${ic('mic', 'thumb-ic')}</div>`;
+    else if (it.type === 'note') art = `<div class="rp-ph">${ic('mail', 'thumb-ic')}</div>`;
+    else art = `<div class="rp-ph">${ic('chat', 'thumb-ic')}</div>`;
+    const txt = (it.caption || it.text || (it.type === 'voice' ? 'Voice note' : it.type === 'note' ? 'Love note' : it.type === 'photo' ? 'Photo' : it.type === 'video' ? 'Video' : 'Message'));
+    wrap.appendChild(elFrom(`<figure class="rp-card" data-open="${it.id}" style="--rot:${rots[idx % 3]}deg"><span class="rp-clip" aria-hidden="true"></span>${art}<figcaption>${esc(txt.slice(0, 42))}<span class="rp-meta">${esc(NAME(it.from))} · ${fmtDay(it.created_at)}</span></figcaption></figure>`));
   });
   wrap.addEventListener('click', e => {
     const r = e.target.closest('[data-open]'); if (r) openViewerById(r.dataset.open, r.querySelector('img'));
@@ -1805,6 +1809,7 @@ function renderTimeline() {
     let itemsHtml = '';
     list.forEach(it => { itemsHtml += timelineItem(it); });
     html += `<div class="tl-group" id="tlg-${k}">
+      <div class="tl-monthhead">${esc(new Date((start ? addMonthsStr(start, k) : todayStr()) + 'T00:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}</div>
       <div class="tl-badge ${meta.anni ? 'anni' : ''} tl-reveal">
         <span class="ic">${meta.icon === 'sprout' ? ic('sprout', 'group-ic') : stickerSVG(meta.icon === 'party' ? 'star' : meta.icon, 'group-ic')}</span>
         <span class="t">${esc(meta.title)}</span>
@@ -1835,6 +1840,15 @@ function renderTimeline() {
   }
   const jumpsEl = $('tlJumps');
   if (jumpsEl) jumpsEl.onclick = e => { const b = e.target.closest('[data-jumpm]'); if (!b) return; const gEl = document.getElementById('tlg-' + b.dataset.jumpm); if (gEl) gEl.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); };
+  if (keys.length > 1 && start) {
+    const jFab = document.createElement('button');
+    jFab.type = 'button'; jFab.className = 'tl-jump-fab'; jFab.id = 'tlJumpFab';
+    jFab.setAttribute('aria-label', 'Jump to an older month');
+    const nk = keys[1];
+    jFab.innerHTML = `<span class="tlf-m">${esc(new Date(addMonthsStr(start, nk) + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', year: '2-digit' }))}</span><span class="tlf-s">older</span>`;
+    jFab.onclick = () => { const gEl = document.getElementById('tlg-' + nk); if (gEl) gEl.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); buzz(8); };
+    v.appendChild(jFab);
+  }
   const gridBtn = $('tlGridBtn');
   if (gridBtn) gridBtn.onclick = () => {
     const onEl = localStorage.getItem('lh.tlGrid') !== '1';
@@ -1868,13 +1882,21 @@ function timelineItem(it) {
   else if (it.type === 'voice') media = `<div class="voice-row">${waveHtml(it)}<button type="button" class="voice-speed" data-vspeed aria-label="Voice playback speed">${rateLabel(voiceRate())}</button><button type="button" class="voice-stt" data-stt="${it.id}" aria-label="Turn this voice note into text">${ic('pen', 'ic-sm')}</button></div>`;
   const cap = it.caption || it.text || '';
   const label = { message: 'Message', photo: 'Photo', video: 'Video', voice: 'Voice note', note: 'Love note' }[it.type] || '';
-  return `<div class="tl-item${tlBatch.has(it.id) ? ' tl-sel' : ''}" data-mid="${it.id}">
+  const isPhoto = it.type === 'photo';
+  const acts = `${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" class="tl-act" data-editcap="${it.id}" aria-label="Edit caption">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() && it.type === 'message' ? `<button type="button" class="tl-act" data-editmsg="${it.id}" aria-label="Edit message">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() && it.type === 'note' && !isGhost(it) ? `<button type="button" class="tl-act" data-editnote="${it.id}" aria-label="Edit love note">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() ? `<button type="button" class="tl-act" data-delitem="${it.id}" aria-label="Unsend / delete this">${ic('trash', 'ic-sm')}</button>` : ''}<button type="button" class="tl-act ${it.fav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${starHtml(it.fav, 'ic-sm')}</button>`;
+  const meta = `<div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span>${date === todayStr() ? '<span class="tl-today">today</span>' : '<span>·</span><span class="tl-type">' + esc(label) + '</span>'}<span class="tl-acts">${acts}</span></div>`;
+  const placeHtml = it.place ? `<div class="tl-place">${PIN_SVG}<span>${esc(it.place)}</span></div>` : '';
+  const tagsHtml = itemTags(it).length ? `<div class="tl-item-tags">${itemTags(it).map(t => `<button type="button" data-tag="${esc(t)}" class="${state.tlTag === t ? 'on' : ''}">#${esc(t)}</button>`).join('')}</div>` : '';
+  const favBadge = it.fav ? `<span class="tl-fav-badge" aria-hidden="true">${ic('heart', 'ic-sm', true)}</span>` : '';
+  const body = isPhoto
+    ? `<div class="tl-pol-media">${media}${favBadge}</div>${cap ? `<div class="tl-pol-cap">${esc(cap)}</div>` : ''}${placeHtml}${tagsHtml}`
+    : `${cap ? `<div class="txt">${esc(cap)}</div>` : ''}${media}${placeHtml}${tagsHtml}`;
+  return `<div class="tl-item${tlBatch.has(it.id) ? ' tl-sel' : ''}${isPhoto ? ' tl-photo-item' : ''}" data-mid="${it.id}">
     <div class="tl-rail"><div class="tl-dot"></div></div>
-    <div class="tl-card">
+    <div class="tl-card${isPhoto ? ' tl-polaroid' : ''}">
       ${tlBatchOn ? `<span class="tl-batch-badge">${tlBatch.has(it.id) ? '✓' : ''}</span>` : ''}
-      <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span><span class="tl-acts">${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" class="tl-act" data-editcap="${it.id}" aria-label="Edit caption">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() && it.type === 'message' ? `<button type="button" class="tl-act" data-editmsg="${it.id}" aria-label="Edit message">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() && it.type === 'note' && !isGhost(it) ? `<button type="button" class="tl-act" data-editnote="${it.id}" aria-label="Edit love note">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() ? `<button type="button" class="tl-act" data-delitem="${it.id}" aria-label="Unsend / delete this">${ic('trash', 'ic-sm')}</button>` : ''}<button type="button" class="tl-act ${it.fav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${starHtml(it.fav, 'ic-sm')}</button></span></div>
-      ${cap ? `<div class="txt">${esc(cap)}</div>` : ''}
-      ${media}
+      ${meta}
+      ${body}
     </div>
   </div>`;
 }
@@ -2057,6 +2079,7 @@ function wireChatShell() {
   const scroll = $('chatScroll');
   $('chatAttach').addEventListener('click', () => openCompose('photo', true));
   $('chatVoice').addEventListener('click', () => openCompose('voice'));
+  const chs = $('chatHeadSearch'); if (chs) chs.addEventListener('click', () => { const sb = $('searchBtn'); if (sb) sb.click(); });
   const ta = $('chatText');
   const paintSend = () => $('chatSend').classList.toggle('ready', ta.value.trim().length > 0);
   ta.addEventListener('input', () => {
@@ -2208,14 +2231,16 @@ function renderChat() {
   // reconcile bubble rows — sends/uploads/polls no longer rebuild (blink)
   // the whole chat or reload every photo in it.
   if (!(prevScrollEl && $('chatText') && $('chatSend'))) {
-    v.innerHTML = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
+    v.innerHTML = `<div class="chat-wrap">
+    <div class="chat-head2"><div class="ch2-avas"><span class="avatar av-him">${avatarHtml('him')}</span><span class="avatar av-her">${avatarHtml('her')}</span><span class="ch2-heart">${ic('heart', '', true)}</span></div><div class="ch2-meta"><div class="ch2-name">${esc(NAME('him'))} & ${esc(NAME('her'))}</div><div class="ch2-sub" id="chatHeadSub"></div></div><button type="button" class="ch2-btn" id="chatHeadSearch" aria-label="Search messages">${ic('search', 'ic-sm')}</button></div>
+    <div class="chat-scroll" id="chatScroll"></div><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
     <div class="reply-bar" id="replyBar" hidden><span>↩</span><span class="rb-txt" id="replyBarText"></span><button type="button" id="replyCancel" aria-label="Cancel reply">✕</button></div>
     <div class="outbox-pill" id="outboxPill" hidden></div>
     <div class="chat-input">
-      <button class="oi" id="chatAttach" aria-label="Send a photo or video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
-      <button class="oi" id="chatVoice" aria-label="Send a voice note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <div class="pill">
+        <button type="button" class="oi-in" id="chatAttach" aria-label="Send a photo or video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
         <textarea id="chatText" rows="1" placeholder="Message ${esc(NAME(OTHER(ME())))}…"></textarea>
+        <button type="button" class="oi-in" id="chatVoice" aria-label="Send a voice note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="send" id="chatSend" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6z"/></svg></button>
       </div>
     </div></div>`;
@@ -2225,6 +2250,7 @@ function renderChat() {
     if (prevFocus) { try { ta.focus({ preventScroll: true }); } catch { ta.focus(); } }
   }
   syncChatRows($('chatScroll'), chat);
+  paintPresence();
   refreshOutboxPill();
   restoreChatDraft();
   paintChatReplyBar();
@@ -2403,22 +2429,31 @@ document.addEventListener('loadedmetadata', e => { const t = e.target; if (t && 
 document.addEventListener('play', e => { const t = e.target; if (t && t.dataset && t.dataset.waveaudio) paintWave(t); }, true);
 document.addEventListener('pause', e => { const t = e.target; if (t && t.dataset && t.dataset.waveaudio) paintWave(t); }, true);
 document.addEventListener('ended', e => { const t = e.target; if (t && t.dataset && t.dataset.waveaudio) { try { t.currentTime = 0; } catch {} paintWave(t); } }, true);
+function schedChipHtml(it) {
+  const cap = (it && it.caption) || '';
+  if (!cap.startsWith(SCHED_MARK)) return '';
+  const due = new Date(cap.slice(SCHED_MARK.length).split('::')[0]).getTime();
+  if (!due || due <= Date.now()) return '';
+  const mins = Math.round((due - Date.now()) / 60000);
+  const label = mins < 60 ? 'in ' + Math.max(1, mins) + ' min' : mins < 1440 ? 'in ' + Math.max(1, Math.round(mins / 60)) + ' hr' : new Date(due).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return `<span class="sched-chip">${ic('bell', 'ic-sm')} scheduled · ${esc(label)}</span>`;
+}
 function chatBubble(it, grp = {}) {
   const me = it.from === ME();
-  let main = '', cap = '';
-  if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" data-open="${it.id}" loading="lazy" decoding="async" alt=""></div>`;
-  else if (it.type === 'video') main = `<div class="bubble media">${vidTileHtml(it)}</div>`;
-  else if (it.type === 'voice') main = `<div class="bubble voice-bubble">${waveHtml(it)}<button type="button" class="voice-speed" data-vspeed aria-label="Voice playback speed">${rateLabel(voiceRate())}</button><button type="button" class="voice-stt" data-stt="${it.id}" aria-label="Turn this voice note into text">${ic('pen', 'ic-sm')}</button></div>`;
+  let main = '';
+  const quote = it.reply ? `<div class="quote quote-in"><div class="q-from">${esc(NAME(it.reply.from))}</div><div class="q-text">${esc(it.reply.text || '')}</div></div>` : '';
+  const capIn = (it.type === 'photo' || it.type === 'video') && it.caption ? `<div class="cap-in">${linkify(it.caption)}</div>` : '';
+  if (it.type === 'photo') main = `<div class="bubble media media-card">${quote}<img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" data-open="${it.id}" loading="lazy" decoding="async" alt="">${capIn}</div>`;
+  else if (it.type === 'video') main = `<div class="bubble media media-card">${quote}${vidTileHtml(it)}${capIn}</div>`;
+  else if (it.type === 'voice') main = `<div class="bubble voice-bubble">${quote}${waveHtml(it)}<span class="voice-tools"><button type="button" class="voice-speed" data-vspeed aria-label="Voice playback speed">${rateLabel(voiceRate())}</button><button type="button" class="voice-stt" data-stt="${it.id}" aria-label="Turn this voice note into text">${ic('pen', 'ic-sm')}</button></span></div>`;
   else if (it.type === 'poll') main = pollBubbleHtml(it);
-  else main = `<div class="bubble">${linkify(it.text || '')}</div>`;
-  const quote = it.reply ? `<div class="quote"><div class="q-from">${esc(NAME(it.reply.from))}</div><div class="q-text">${esc(it.reply.text || '')}</div></div>` : '';
-  if ((it.type === 'photo' || it.type === 'video') && it.caption) cap = `<div class="cap-bubble">${linkify(it.caption)}</div>`;
+  else main = `<div class="bubble">${quote}${linkify(it.text || '')}</div>`;
   const rx = it.reaction || {};
   const rxHtml = Object.keys(rx).length ? `<div class="rx-row">${Object.entries(rx).map(([w, e]) => `<span class="rx-badge" title="${esc(NAME(w))}">${reactionHtml(e)}</span>`).join('')}</div>` : '';
   const time = grp.last ? `<span class="msg-time">${fmtTime(it.created_at)}</span>` : '';
   return elFrom(`<div class="bubble-row ${me ? 'me' : 'them'}${grp.first ? ' first' : ''}${grp.last ? ' last' : ''}" data-react="${it.id}">
     <div class="avatar ${it.from === 'him' ? 'av-him' : 'av-her'}">${avatarHtml(it.from)}</div>
-    <div class="bubble-col">${quote}${main}${cap}${rxHtml}${time}</div>
+    <div class="bubble-col">${it.type === 'poll' ? quote : ''}${main}${schedChipHtml(it)}${rxHtml}${time}</div>
   </div>`);
 }
 document.addEventListener('input', e => {
