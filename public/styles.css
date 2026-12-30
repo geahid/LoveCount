@@ -891,3 +891,14 @@ h2.sec { margin: 11px 2px 6px; }
 @media (prefers-reduced-motion: reduce) {
   .media-pick .mp-art svg.mp-big, #recBtn.recording, .mp-big.flash { animation: none !important; }
 }
+
+/* ── v34: video poster tiles + upload progress ── */
+.vid-tile { position: relative; width: min(240px, 62vw); aspect-ratio: 4/3; border-radius: 18px; overflow: hidden; background: linear-gradient(135deg, #ff8fb8, #e91e63); display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow); }
+.vid-tile.tl-vid { width: 100%; aspect-ratio: 16/9; margin-top: 7px; }
+.vid-poster { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.vid-play { position: relative; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; color: #d81b60; box-shadow: 0 4px 14px rgba(0,0,0,.25); transition: transform .12s ease; }
+.vid-play svg { width: 20px; height: 20px; margin-left: 2px; display: block; }
+.vid-tile:active .vid-play { transform: scale(.88); }
+.up-wrap { height: 8px; border-radius: 99px; background: #ffe3ef; overflow: hidden; margin: 10px 0 4px; }
+.up-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #ff5c93, #d0125a); transition: width .2s ease; }
+.up-pct { text-align: center; font-size: 12px; font-weight: 700; color: var(--pink-deep); margin-bottom: 8px; }
