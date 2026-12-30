@@ -1,4 +1,4 @@
-name: LoveHub monthsary reminder
+name: Babiii monthsary reminder
 
 # The notify Edge Function only actually sends anything when today
 # (Asia/Manila) is the couple's monthsary, so this cheap daily check is
@@ -12,7 +12,7 @@ jobs:
   remind:
     runs-on: ubuntu-latest
     steps:
-      - name: Ask LoveHub notify to check for a monthsary
+      - name: Ask Babiii notify to check for a monthsary
         run: |
           curl -sS --fail -X POST 'https://oxmuavutjjetdafgqowc.supabase.co/functions/v1/notify' \
             -H 'Content-Type: application/json' \
