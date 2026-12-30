@@ -700,3 +700,6 @@ h2.sec::before { content: ''; width: 4px; height: 16px; border-radius: 99px; bac
 .cap-bubble, .viewer-cap { overflow-wrap: anywhere; }
 .plan .pt, .plan .pn { overflow-wrap: anywhere; }
 .mood-log .m .t { min-width: 0; overflow-wrap: anywhere; }
+
+/* ── Avatar initial fallback (v25) ── */
+.avatar .av-init { position: absolute; inset: 0; display: grid; place-items: center; }

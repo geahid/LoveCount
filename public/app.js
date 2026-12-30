@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v24';
+const APP_VERSION = 'v25';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -232,6 +232,14 @@ document.addEventListener('error', e => {
   let p = null;
   try { p = decodeURIComponent(src.slice(i + '/lovecount-media/'.length).split('?')[0]); } catch { p = null; }
   if (!p) return;
+  const avBox = t.closest && t.closest('.avatar');
+  if (avBox) {
+    if (src.indexOf('/object/sign/') >= 0 && !t.dataset.pubFbk) { t.dataset.pubFbk = '1'; t.src = publicObjectUrl(p); return; }
+    if (src.indexOf('/object/public/') >= 0 && signedMap[p] && !t.dataset.signFbk) { t.dataset.signFbk = '1'; t.src = signedMap[p]; return; }
+    t.remove(); // reveal the initial-letter fallback behind the photo
+    logErr('avatar load failed: ' + p);
+    return;
+  }
   if (src.indexOf('/object/sign/') >= 0 && !t.dataset.pubFbk) {
     t.dataset.pubFbk = '1';
     t.src = publicObjectUrl(p);
@@ -1541,10 +1549,13 @@ const replyLabel = it => `${NAME(it.from)}: ${previewOf(it)}`;
 const avatarOf = who => who === 'him' ? (state.roomObj && state.roomObj.avatarHim) : (state.roomObj && state.roomObj.avatarHer);
 function avatarHtml(who) {
   const a = avatarOf(who);
-  if (!a) return esc(NAME(who).charAt(0));
+  const initial = esc(NAME(who).charAt(0));
+  if (!a) return initial;
   const pth = mediaPathOf(a);
   const mp = pth && !/^https?:\/\//i.test(String(pth)) && !String(pth).startsWith('blob:') && !String(pth).startsWith('data:') ? ` data-mp="${esc(pth)}"` : '';
-  return `<img src="${esc(mediaUrlOf(a))}"${mp} loading="lazy" decoding="async" alt="">`;
+  // The initial sits behind the photo: if the photo ever fails to load, the
+  // watchdog drops the <img> and the letter shows instead of a broken icon.
+  return `<span class="av-init">${initial}</span><img src="${esc(mediaUrlOf(a))}"${mp} loading="lazy" decoding="async" alt="">`;
 }
 function setReply(it) {
   state.replyTo = it; buzz(10);
@@ -1925,6 +1936,20 @@ async function sbStoragePut(path, blob, type) {
     throw new Error(msg);
   }
 }
+async function rasterizeImage(file, maxPx) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    if (!img.naturalWidth) return null;
+    const sc = Math.min(1, maxPx / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(img.naturalWidth * sc));
+    cv.height = Math.max(1, Math.round(img.naturalHeight * sc));
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    return await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
 async function sbUpload(file) {
   // Local-dev backend: the Express server stores the file.
   if (!useSupabase) {
@@ -1955,7 +1980,18 @@ async function sbUpload(file) {
       };
       mainBlob = await mk(1600); thumbBlob = await mk(480); ext = 'jpg';
       if (bmp.close) bmp.close();
-    } catch { mainBlob = file; thumbBlob = null; }
+    } catch {
+      // Some formats (e.g. HEIC from a camera) fail createImageBitmap in
+      // Chrome. Fall back to the <img> decoder (works in Safari); if that
+      // also fails, refuse politely instead of storing a photo nobody on
+      // the other phone can see (the blue broken-image icon bug).
+      try {
+        mainBlob = await rasterizeImage(file, 1600);
+        thumbBlob = await rasterizeImage(file, 480);
+        if (!mainBlob) throw new Error('unreadable photo');
+        ext = 'jpg';
+      } catch { throw new Error('That photo format cannot be shown in LoveHub yet — please pick a JPG or PNG photo 💗'); }
+    }
   }
   const path = `${safeRoom}/${id}.${ext}`;
   const thumb = thumbBlob ? `${safeRoom}/thumbs/${id}.jpg` : null;
