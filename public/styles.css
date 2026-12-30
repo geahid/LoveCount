@@ -1177,3 +1177,143 @@ h2.sec { text-decoration: underline wavy rgba(232,80,122,.55); text-decoration-t
   background: repeating-linear-gradient(45deg, rgba(255,255,255,.45) 0 5px, rgba(255,255,255,0) 5px 10px), #f9b8c8;
   box-shadow: 0 1px 2px rgba(122,74,42,.15);
 }
+
+/* ═══════════ v42: Pressed Flower Keepsake skin ═══════════
+   Aged blush-cream paper, lace scallops, pressed flowers instead of
+   tape, wax-seal stamps, dusty rose + silk ribbon, elegant serif
+   titles with handwritten photo captions. Reskin only. */
+:root {
+  --pink: #dd7f95;
+  --pink-2: #e8a0b2;
+  --pink-deep: #b04a63;
+  --bg: #fbf3e7;
+  --card: #fffdf8;
+  --ink: #5d4033;
+  --ink-2: #7d5a44;
+  --muted: #a67f5e;
+  --line: #f0dfc9;
+  --line-2: #e9d3b3;
+  --shadow: 3px 4px 0 rgba(140,100,60,.13), 0 10px 22px -14px rgba(140,100,60,.35);
+  --shadow-2: 5px 8px 0 rgba(140,100,60,.15), 0 18px 34px -18px rgba(140,100,60,.4);
+  --me: linear-gradient(135deg,#e79cae,#d4687f);
+  --them: #fffdf8;
+  --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23b58a5e' d='M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z'/%3E%3C/svg%3E");
+}
+body {
+  background-color: #fbf3e7;
+  background-image:
+    radial-gradient(60% 40% at 20% 0%, rgba(255,255,255,.7), transparent 60%),
+    radial-gradient(rgba(190,150,105,.13) 1.2px, transparent 1.3px),
+    radial-gradient(45% 26% at 85% 70%, rgba(214,178,128,.14), transparent 65%),
+    radial-gradient(38% 22% at 8% 88%, rgba(214,178,128,.12), transparent 65%),
+    linear-gradient(180deg,#fdf8ef,#fbf3e7 55%,#f8ecd9);
+  background-size: 100% 100%, 26px 26px, 100% 100%, 100% 100%, 100% 100%;
+}
+body::before { opacity: .04; }
+/* pressed-flower sprigs resting at the page corners */
+body::after {
+  opacity: .55;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 62C30 46 30 36 32 26' stroke='%2383946a' stroke-width='2.5' fill='none'/%3E%3Cpath d='M32 44C24 42 20 36 20 29c7 2 11 7 12 15z' fill='%239db08a'/%3E%3Cpath d='M32 40c8-2 12-8 12-15-7 2-11 7-12 15z' fill='%23aebf9d'/%3E%3Cg fill='%23dda3ae'%3E%3Ccircle cx='32' cy='9' r='6'/%3E%3Ccircle cx='22' cy='15' r='5.5'/%3E%3Ccircle cx='42' cy='15' r='5.5'/%3E%3Ccircle cx='25' cy='21' r='5'/%3E%3Ccircle cx='39' cy='21' r='5'/%3E%3C/g%3E%3Ccircle cx='32' cy='16' r='4' fill='%23e8b34b'/%3E%3C/svg%3E") left -18px top -12px / 125px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 62C30 46 30 36 32 26' stroke='%2383946a' stroke-width='2.5' fill='none'/%3E%3Cpath d='M32 44C24 42 20 36 20 29c7 2 11 7 12 15z' fill='%239db08a'/%3E%3Cpath d='M32 40c8-2 12-8 12-15-7 2-11 7-12 15z' fill='%23aebf9d'/%3E%3Cg fill='%23dda3ae'%3E%3Ccircle cx='32' cy='9' r='6'/%3E%3Ccircle cx='22' cy='15' r='5.5'/%3E%3Ccircle cx='42' cy='15' r='5.5'/%3E%3Ccircle cx='25' cy='21' r='5'/%3E%3Ccircle cx='39' cy='21' r='5'/%3E%3C/g%3E%3Ccircle cx='32' cy='16' r='4' fill='%23e8b34b'/%3E%3C/svg%3E") right -22px top 38% / 92px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 62C30 46 30 36 32 26' stroke='%2383946a' stroke-width='2.5' fill='none'/%3E%3Cpath d='M32 44C24 42 20 36 20 29c7 2 11 7 12 15z' fill='%239db08a'/%3E%3Cpath d='M32 40c8-2 12-8 12-15-7 2-11 7-12 15z' fill='%23aebf9d'/%3E%3Cg fill='%23dda3ae'%3E%3Ccircle cx='32' cy='9' r='6'/%3E%3Ccircle cx='22' cy='15' r='5.5'/%3E%3Ccircle cx='42' cy='15' r='5.5'/%3E%3Ccircle cx='25' cy='21' r='5'/%3E%3Ccircle cx='39' cy='21' r='5'/%3E%3C/g%3E%3Ccircle cx='32' cy='16' r='4' fill='%23e8b34b'/%3E%3C/svg%3E") left -14px bottom 9% / 78px no-repeat;
+}
+::selection { background: #f3c3cd; }
+
+/* elegant serif titles, handwritten captions stay Caveat */
+.ring-days { font-family: 'Cormorant Garamond', serif; font-weight: 700; }
+.ms .n { font-family: 'Cormorant Garamond', serif; font-weight: 700; }
+.ms .d { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 16px; }
+h2.sec { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 20px; letter-spacing: .03em; text-decoration: none; border-bottom: 1px solid var(--line-2); padding-bottom: 5px; }
+.day-sep span { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 16px; }
+.tl-badge .t { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 17px; }
+.qotd-q { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 20px; }
+.qotd-head { font-family: 'Cormorant Garamond', serif; }
+.lh-dlg-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; }
+.sheet-head h2 { font-family: 'Cormorant Garamond', serif; font-size: 21px; }
+.modal-title { font-family: 'Cormorant Garamond', serif; font-size: 20px; }
+.mp-label { font-family: 'Cormorant Garamond', serif; font-size: 19px; }
+.empty { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 18px; }
+
+/* dusty rose brand gradients */
+.brand-name { background: linear-gradient(120deg, #b04a63, #e39aa9 60%, #b04a63); -webkit-background-clip: text; background-clip: text; }
+.hero .who { background: linear-gradient(120deg, #b04a63, #e39aa9 60%, #b04a63); -webkit-background-clip: text; background-clip: text; }
+.topbar { background: linear-gradient(180deg, rgba(251,243,231,.95), rgba(251,243,231,0)); }
+
+/* hero: lace trim + hearts, wax seal, pressed flower */
+.home-hero {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23a63a4a'/%3E%3Ccircle cx='32' cy='32' r='23.5' fill='none' stroke='%238c2f3e' stroke-width='2'/%3E%3Cpath d='M32 45C24.5 39.7 19.5 35.3 19.5 30.2c0-3.4 2.6-6 5.9-6 2.1 0 4 1.1 5 2.8h3.2c1-1.7 2.9-2.8 5-2.8 3.3 0 5.9 2.6 5.9 6 0 5.1-5 9.5-12.5 14.8z' fill='%23f7ead9'/%3E%3C/svg%3E"), linear-gradient(135deg,#fdeedd,#f6d9de);
+  background-repeat: no-repeat;
+  background-position: 94% 10px, 0 0;
+  background-size: 50px 50px, 100% 100%;
+}
+.home-hero::before {
+  background-image:
+    radial-gradient(circle at 6px 1px, rgba(190,150,105,.5) 4.5px, transparent 5.5px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c99a63' fill-opacity='.4' d='M12 20.6C7.4 17.2 3.4 13.7 3.4 9.6c0-2.8 2.1-5 4.8-5 1.7 0 3.2.9 4 2.4.8-1.5 2.3-2.4 4-2.4 2.7 0 4.8 2.2 4.8 5 0 4-4 7.6-8.6 11z'/%3E%3C/svg%3E");
+  background-size: 14px 7px, 64px 64px;
+  background-repeat: repeat-x, repeat;
+  background-position: top center, 0 0;
+  opacity: 1;
+}
+.home-hero::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 62C30 46 30 36 32 26' stroke='%2383946a' stroke-width='2.5' fill='none'/%3E%3Cpath d='M32 44C24 42 20 36 20 29c7 2 11 7 12 15z' fill='%239db08a'/%3E%3Cpath d='M32 40c8-2 12-8 12-15-7 2-11 7-12 15z' fill='%23aebf9d'/%3E%3Cg fill='%23dda3ae'%3E%3Ccircle cx='32' cy='9' r='6'/%3E%3Ccircle cx='22' cy='15' r='5.5'/%3E%3Ccircle cx='42' cy='15' r='5.5'/%3E%3Ccircle cx='25' cy='21' r='5'/%3E%3Ccircle cx='39' cy='21' r='5'/%3E%3C/g%3E%3Ccircle cx='32' cy='16' r='4' fill='%23e8b34b'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 58px; height: 58px; top: -19px; border-radius: 0; box-shadow: none; transform: translateX(-50%) rotate(-6deg);
+}
+/* milestones: dusty rose + sage, ribbon tape */
+.ms.m { background: linear-gradient(135deg,#e79cae,#d4687f); }
+.ms.a, .milestones .ms.a { background: linear-gradient(150deg,#8fae87,#5f7f5c); }
+.ms::before { background: linear-gradient(90deg, rgba(255,255,255,.4), rgba(255,255,255,0) 35%, rgba(120,70,60,.08) 70%, rgba(255,255,255,.3)), rgba(240,200,205,.8); }
+
+/* timeline & chat: pressed flowers replace the tape */
+.tl-group .tl-item .tl-card::before, .tl-group .tl-item:nth-child(3n) .tl-card::before, .tl-group .tl-item:nth-child(4n) .tl-card::before, .tl-group .tl-item:nth-child(5n) .tl-card::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 62C30 46 30 36 32 26' stroke='%2383946a' stroke-width='2.5' fill='none'/%3E%3Cpath d='M32 44C24 42 20 36 20 29c7 2 11 7 12 15z' fill='%239db08a'/%3E%3Cpath d='M32 40c8-2 12-8 12-15-7 2-11 7-12 15z' fill='%23aebf9d'/%3E%3Cg fill='%23dda3ae'%3E%3Ccircle cx='32' cy='9' r='6'/%3E%3Ccircle cx='22' cy='15' r='5.5'/%3E%3Ccircle cx='42' cy='15' r='5.5'/%3E%3Ccircle cx='25' cy='21' r='5'/%3E%3Ccircle cx='39' cy='21' r='5'/%3E%3C/g%3E%3Ccircle cx='32' cy='16' r='4' fill='%23e8b34b'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 46px; height: 46px; top: -17px; border-radius: 0; box-shadow: none;
+}
+.tl-group .tl-item .tl-card::before { transform: translateX(-50%) rotate(-8deg); }
+.tl-group .tl-item:nth-child(3n) .tl-card::before { transform: translateX(-50%) rotate(7deg) scaleX(-1); }
+.tl-group .tl-item:nth-child(4n) .tl-card::before { transform: translateX(-50%) rotate(-14deg); }
+.tl-group .tl-item:nth-child(5n) .tl-card::before { transform: translateX(-50%) rotate(12deg) scaleX(-1); }
+.bubble.media::before, .bubble-row.me .bubble.media::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 62C30 46 30 36 32 26' stroke='%2383946a' stroke-width='2.5' fill='none'/%3E%3Cpath d='M32 44C24 42 20 36 20 29c7 2 11 7 12 15z' fill='%239db08a'/%3E%3Cpath d='M32 40c8-2 12-8 12-15-7 2-11 7-12 15z' fill='%23aebf9d'/%3E%3Cg fill='%23dda3ae'%3E%3Ccircle cx='32' cy='9' r='6'/%3E%3Ccircle cx='22' cy='15' r='5.5'/%3E%3Ccircle cx='42' cy='15' r='5.5'/%3E%3Ccircle cx='25' cy='21' r='5'/%3E%3Ccircle cx='39' cy='21' r='5'/%3E%3C/g%3E%3Ccircle cx='32' cy='16' r='4' fill='%23e8b34b'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 44px; height: 44px; top: -15px; border-radius: 0; box-shadow: none;
+}
+.bubble.media::before { transform: translateX(-50%) rotate(-8deg); }
+.bubble-row.me .bubble.media::before { transform: translateX(-50%) rotate(9deg) scaleX(-1); }
+.bubble.media img:not(.vid-poster), .bubble.media video { border-color: #fffdf8; box-shadow: 3px 4px 0 rgba(140,100,60,.16); background: #f9ead2; }
+.tl-media { border-color: #fffdf8; background: #f9ead2; }
+.bubble-row.me .bubble { box-shadow: 3px 4px 0 rgba(160,90,100,.22); }
+
+/* silk ribbon replaces tape on mood card, dialog, sheet handle */
+.mood-card::before, .lh-dlg::before { background: linear-gradient(90deg, rgba(255,255,255,.35), rgba(255,255,255,0) 35%, rgba(120,70,60,.08) 70%, rgba(255,255,255,.25)), #e3a6b0; }
+.sheet-head::before { background: linear-gradient(90deg, rgba(255,255,255,.35), rgba(255,255,255,0) 35%, rgba(120,70,60,.08) 70%, rgba(255,255,255,.25)), #e3a6b0; }
+
+/* wax seal on the QOTD card (replaces the fold) */
+.qotd-card::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23a63a4a'/%3E%3Ccircle cx='32' cy='32' r='23.5' fill='none' stroke='%238c2f3e' stroke-width='2'/%3E%3Cpath d='M32 45C24.5 39.7 19.5 35.3 19.5 30.2c0-3.4 2.6-6 5.9-6 2.1 0 4 1.1 5 2.8h3.2c1-1.7 2.9-2.8 5-2.8 3.3 0 5.9 2.6 5.9 6 0 5.1-5 9.5-12.5 14.8z' fill='%23f7ead9'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 46px; height: 46px; right: 8px; bottom: 6px; border-radius: 0;
+}
+
+/* dusty border trims + blush sticky toast */
+.lh-dlg, .qotd-card, .install-bar, .tl-chips button, .day-sep span, .rx-badge, .reply-bar, .load-older, .btn.ghost, .mp-btn, .tl-badge { border-color: #dfa0ae; }
+.toast { background: #fbe3e6; color: #7a4a3a; border-color: #d98a9c; }
+.sheet { background: #fffaf3; }
+.compose-tabs button { background: #f9edda; }
+.img-ph { background: #fbefe4; color: #c08552; border-color: #e3c39a; }
+
+/* nav: cream pill with a punched-lace trim line */
+.navbar { background: #fffaf0; border-color: var(--line-2); }
+.navbar::before {
+  content: ''; position: absolute; top: 5px; left: 22px; right: 22px; height: 6px; pointer-events: none;
+  background-image: radial-gradient(circle at 6px 3px, rgba(201,154,99,.45) 2.6px, transparent 3.2px);
+  background-size: 14px 6px; background-repeat: repeat-x;
+}
+.nav-btn.on { background: #f9e3e3; }
+
+/* media bits in dusty tones */
+.vid-tile { background: linear-gradient(135deg,#e8a7b5,#d4687f); }
+.up-fill { background: linear-gradient(90deg,#e79cae,#d4687f); }
+.ms-banner { background: linear-gradient(135deg,#e79cae,#d4687f); }
+#bootSplash { background: #fbf3e7; }
+.onboard { background: #fbf3e7; }
+.who-card { border-color: #e8c39a; }
