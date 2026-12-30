@@ -22,9 +22,12 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /object\/sign\/lovecount-media/);
   assert.match(app, /lh\.outbox/);
   assert.match(app, /loadOlderItems/);
+  assert.match(app, /fetchTimeout\(/, 'requests must be time-boxed');
+  assert.match(app, /armSplashFailsafe/, 'boot splash needs a failsafe');
+  assert.match(app, /collectAndSign\(\)\.then/, 'media signing must not block first render');
 
   const sw = read('public/sw.js');
-  assert.match(sw, /lovehub-v11/);
+  assert.match(sw, /lovehub-v12/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 

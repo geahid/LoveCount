@@ -95,6 +95,14 @@ const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // p
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
+/* Every request is time-boxed so a stalled network can never trap the app
+   on the boot splash — failures become catchable errors instead. */
+async function fetchTimeout(url, opt = {}, ms = 15000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, { ...opt, signal: ctrl.signal }); }
+  finally { clearTimeout(timer); }
+}
 
 async function api(method, path, body, form = false) {
   if (useSupabase && path.startsWith('/api/')) return sbApi(method, path, body);
@@ -102,7 +110,7 @@ async function api(method, path, body, form = false) {
   const opt = { method, headers: {} };
   if (form) opt.body = body;
   else if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
-  const r = await fetch(url, opt);
+  const r = await fetchTimeout(url, opt, 20000);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
   return data;
@@ -116,7 +124,7 @@ const sbBearer = () => { const t = getTokens(); return t && t.access_token ? t.a
 async function sbRefresh() {
   const t = getTokens(); if (!t || !t.refresh_token) return false;
   try {
-    const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: t.refresh_token }) });
+    const r = await fetchTimeout(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: t.refresh_token }) }, 10000);
     if (!r.ok) return false;
     const d = await r.json();
     setTokens({ access_token: d.access_token, refresh_token: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000 });
@@ -126,17 +134,17 @@ async function sbRefresh() {
 async function sbUnlock(who, pin) {
   const enteredPin = String(pin || '').trim();
   if (!enteredPin) throw new Error('unlock 400');
-  const r = await fetch(SUPABASE_URL + '/functions/v1/unlock', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: enteredPin, room: OUR_ROOM, who }) });
+  const r = await fetchTimeout(SUPABASE_URL + '/functions/v1/unlock', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: enteredPin, room: OUR_ROOM, who }) }, 15000);
   if (!r.ok) throw new Error('unlock ' + r.status);
   const d = await r.json();
   setTokens({ access_token: d.access_token, refresh_token: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000 });
 }
 function notifyPush(kind) {
   if (!useSupabase || !state.room || !state.who) return;
-  fetch(SUPABASE_URL + '/functions/v1/notify', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer(), 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, from: state.who, room: state.room }) }).catch(() => {});
+  fetchTimeout(SUPABASE_URL + '/functions/v1/notify', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer(), 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, from: state.who, room: state.room }) }, 10000).catch(() => {});
 }
 async function sbFetch(path, opt = {}, _retried = false) {
-  const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+  const r = await fetchTimeout(SUPABASE_URL + '/rest/v1/' + path, {
     method: opt.method || 'GET',
     headers: {
       apikey: SUPABASE_ANON_KEY,
@@ -145,7 +153,7 @@ async function sbFetch(path, opt = {}, _retried = false) {
       ...(opt.prefer ? { Prefer: opt.prefer } : {})
     },
     body: opt.body === undefined ? undefined : JSON.stringify(opt.body)
-  });
+  }, 15000);
   if (r.status === 401 && !_retried && getTokens()) {
     if (await sbRefresh()) return sbFetch(path, opt, true);
     setTokens(null);
@@ -176,11 +184,11 @@ async function signMediaPaths(paths) {
   const need = [...new Set((paths || []).filter(p => p && useSupabase && !signedMap[p] && !String(p).startsWith('http') && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')))];
   for (let i = 0; i < need.length; i += 200) {
     try {
-      const r = await fetch(SUPABASE_URL + '/storage/v1/object/sign/lovecount-media', {
+      const r = await fetchTimeout(SUPABASE_URL + '/storage/v1/object/sign/lovecount-media', {
         method: 'POST',
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ paths: need.slice(i, i + 200), expiresIn: 604800 })
-      });
+      }, 10000);
       if (!r.ok) return;
       const d = await r.json();
       (Array.isArray(d) ? d : []).forEach(o => { if (o && o.signedURL) signedMap[o.path] = o.signedURL.startsWith('http') ? o.signedURL : SUPABASE_URL + o.signedURL; });
@@ -491,12 +499,12 @@ async function pollOnce() {
         }
       });
       knownItemIds = new Set(state.items.map(i => i.id));
-      await collectAndSign();
       renderCurrent();
       saveCache();
+      collectAndSign().then(() => renderCurrent()).catch(() => {});
     } else if (!fullSync && itemsR.items.length) {
-      await collectAndSign();
       renderCurrent();
+      collectAndSign().then(() => renderCurrent()).catch(() => {});
     }
     if (JSON.stringify(moodsR.moods) !== JSON.stringify(state.moods)) {
       state.moods = moodsR.moods;
@@ -582,12 +590,31 @@ const OUR_ROOM = 'geahid-sheamir';
 const OUR_START = '2025-05-10'; // 05/10/2025 — the day we became us
 const OUR_NAMES = { him: 'Geahid', her: 'Sheamir' };
 
+let splashFailsafe = null;
+/* The boot splash must never trap anyone: if the first load takes too long,
+   reveal the app (phone cache or built-in defaults) and say so. The pending
+   loadAll/poll will repaint with fresh data when it lands. */
+function armSplashFailsafe() {
+  if (splashFailsafe) clearTimeout(splashFailsafe);
+  splashFailsafe = setTimeout(() => {
+    const bs = $('bootSplash');
+    if (!bs || bs.hidden) return;
+    if (!state.roomObj && state.room) {
+      state.roomObj = { code: state.room, start: OUR_START, nameHim: OUR_NAMES.him, nameHer: OUR_NAMES.her, createdBy: state.who };
+    }
+    errbar('Still loading… check your connection 💔');
+    try { renderAll(); } catch {}
+  }, 9000);
+}
+
 function boot() {
   const unlocked = localStorage.getItem('lh.unlocked') === '1';
   if (!state.room || !state.who || !unlocked) { showOnboard(); return; }
   if (useSupabase && !getTokens()) { showOnboard(); return; } // session needed after the security update
   $('onboardCard').style.display = 'none'; // lock screen must never cover the app for returning users
   $('app').hidden = false;
+  armSplashFailsafe();
+  if (hydrateCache()) renderAll(); // instant open from the phone cache; connect() refreshes behind it
   connect();
 }
 
@@ -624,7 +651,7 @@ async function tryUnlock() {
     if (useSupabase) {
       await sbUnlock(who, enteredPin);
     } else {
-      const r = await fetch('/api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: enteredPin, who, room: OUR_ROOM }) });
+      const r = await fetchTimeout('/api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: enteredPin, who, room: OUR_ROOM }) }, 10000);
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.ok) { const err = new Error(d.error || 'Wrong passcode'); err.status = r.status; throw err; }
     }
@@ -663,6 +690,7 @@ async function enterAs(who, opt = {}) {
     }
     if (t.exp && Date.now() > t.exp - 60000) await sbRefresh();
   }
+  armSplashFailsafe();
   if (hydrateCache()) renderAll();
   try {
     const { room } = await api('POST', '/api/room', {
@@ -712,8 +740,9 @@ function applyDeepLink() {
   if (['home', 'timeline', 'chat', 'more'].includes(h) && h !== state.view) goView(h);
 }
 async function connect() {
-  await loadAll();
-  renderAll();
+  armSplashFailsafe();
+  try { await loadAll(); }
+  finally { renderAll(); }
   connectLive();
   applyDeepLink();
   startAmbientHearts();
@@ -823,8 +852,10 @@ async function loadAll() {
     state.moods = moods.moods;
     state.pings = pings.pings;
     state.plans = plans.plans;
-    await collectAndSign();
     saveCache();
+    // Sign photo URLs in the background — the app must render immediately,
+    // even on a slow connection. A second render follows once signed.
+    collectAndSign().then(() => renderCurrent()).catch(() => {});
   } catch (e) { errbar('Could not reach LoveHub: ' + e.message); }
 }
 
@@ -871,7 +902,12 @@ function onPing(p) {
 /* ══════════════════════════════════════════════════════════
    RENDER
    ══════════════════════════════════════════════════════════ */
-function renderAll() { const bs = $('bootSplash'); if (bs) bs.hidden = true; paintPresence(); renderCurrent(); paintBrand(); }
+function renderAll() {
+  const bs = $('bootSplash'); if (bs) bs.hidden = true;
+  if (splashFailsafe) { clearTimeout(splashFailsafe); splashFailsafe = null; }
+  try { paintPresence(); renderCurrent(); paintBrand(); }
+  catch (e) { logErr(e); }
+}
 function paintBrand() {
   if (!state.roomObj) return;
   $('brandSub').textContent = NAME('him') + ' & ' + NAME('her');
