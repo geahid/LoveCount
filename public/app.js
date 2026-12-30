@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v33';
+const APP_VERSION = 'v34';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -1271,7 +1271,7 @@ function renderRecent(items) {
   items.forEach(it => {
     let thumb = '';
     if (it.type === 'photo') thumb = `<img src="${esc(mediaUrlOf(it.thumb || it.media))}" loading="lazy" decoding="async" style="width:46px;height:46px;border-radius:12px;object-fit:cover" alt="">`;
-    else if (it.type === 'video') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('video', 'thumb-ic')}</div>`;
+    else if (it.type === 'video') thumb = it.thumb ? `<img src="${esc(mediaUrlOf(it.thumb))}" loading="lazy" decoding="async" style="width:46px;height:46px;border-radius:12px;object-fit:cover" alt="">` : `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('video', 'thumb-ic')}</div>`;
     else if (it.type === 'voice') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('mic', 'thumb-ic')}</div>`;
     else if (it.type === 'note') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('mail', 'thumb-ic')}</div>`;
     else thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('chat', 'thumb-ic')}</div>`;
@@ -1372,7 +1372,7 @@ function timelineItem(it) {
   const date = it.happened_on || todayStr();
   let media = '';
   if (it.type === 'photo') media = `<img class="tl-media" src="${esc(mediaUrlOf(it.thumb || it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt="">`;
-  else if (it.type === 'video') media = `<video class="tl-media" src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" controls preload="metadata"></video>`;
+  else if (it.type === 'video') media = vidTileHtml(it, 'tl-vid');
   else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur"> ${fmtClock(it.duration)}</div>` : ''}`;
   const cap = it.caption || it.text || '';
   const label = { message: 'Message', photo: 'Photo', video: 'Video', voice: 'Voice note', note: 'Love note' }[it.type] || '';
@@ -1438,8 +1438,15 @@ function refreshChatMediaSrcs() {
   const scroll = $('chatScroll'); if (!scroll) return;
   scroll.querySelectorAll('[data-open]').forEach(el => {
     const it = state.items.find(x => x.id === el.dataset.open);
-    if (!it || !it.media) return;
-    const url = mediaUrlOf(it.media);
+    if (!it) return;
+    if (el.classList.contains('vid-tile')) {
+      const img = el.querySelector('img.vid-poster');
+      if (img && it.thumb) { const u = mediaUrlOf(it.thumb); if (u && img.getAttribute('src') !== u) img.src = u; }
+      return;
+    }
+    const pth = it.type === 'photo' ? (it.thumb || it.media) : it.media;
+    if (!pth) return;
+    const url = mediaUrlOf(pth);
     if (url && el.getAttribute('src') !== url) {
       el.src = url;
       if (url.indexOf('/object/sign/') >= 0) delete el.dataset.pubFbk;
@@ -1560,6 +1567,12 @@ function wireChatShell() {
   /* long-press a bubble → reactions / reply / delete */
   let lpTimer = null, lpFiredAt = 0;
   const closeActions = () => { const b = $('chatActions'); if (b) b.remove(); };
+  scroll.addEventListener('click', e => {
+    if (Date.now() - lpFiredAt < 600) return; // long-press just fired: eat this tap
+    if (document.getElementById('chatActions')) return; // action bar open: not a viewer tap
+    const o = e.target.closest('[data-open]');
+    if (o && !e.target.closest('button') && !e.target.closest('a')) openViewerById(o.dataset.open);
+  });
   scroll.addEventListener('pointerdown', e => {
     const row = e.target.closest('[data-react]');
     if (!row || e.target.closest('a') || e.target.closest('button') || e.target.closest('audio') || e.target.closest('video')) return;
@@ -1757,11 +1770,18 @@ function setReply(it) {
   if (bar) { bar.hidden = false; const t = $('replyBarText'); if (t) t.textContent = replyLabel(it); }
   const ta = $('chatText'); if (ta) ta.focus();
 }
+/* Videos render as a poster tile (never an inline <video>): no metadata
+   preload storm in the list, instant paint even on slow networks, and
+   no broken-player tiles for clips still downloading. Tap opens viewer. */
+function vidTileHtml(it, cls) {
+  const poster = it.thumb ? `<img class="vid-poster" src="${esc(mediaUrlOf(it.thumb))}" loading="lazy" decoding="async" alt="">` : '';
+  return `<div class="vid-tile ${cls || ''}" data-open="${it.id}" role="button" aria-label="Play video">${poster}<span class="vid-play">${ic('play', '', true)}</span></div>`;
+}
 function chatBubble(it, grp = {}) {
   const me = it.from === ME();
   let main = '', cap = '';
-  if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt=""></div>`;
-  else if (it.type === 'video') main = `<div class="bubble media"><video src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" controls preload="metadata"></video></div>`;
+  if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt=""></div>`;
+  else if (it.type === 'video') main = `<div class="bubble media">${vidTileHtml(it)}</div>`;
   else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur"> ${fmtClock(it.duration)}</div>` : ''}</div>`;
   else main = `<div class="bubble">${linkify(it.text || '')}</div>`;
   const quote = it.reply ? `<div class="quote"><div class="q-from">${esc(NAME(it.reply.from))}</div><div class="q-text">${esc(it.reply.text || '')}</div></div>` : '';
@@ -2124,6 +2144,8 @@ function paintCompose() {
     const ab = $('pickAudio');
     if (ab) ab.onclick = () => $('cFileAudio').click();
   }
+  const sendBtn = $('cSend');
+  if (sendBtn && c.uploading) { sendBtn.disabled = true; sendBtn.textContent = 'Uploading…'; }
   $('cSend').onclick = () => submitCompose();
 }
 function mediaPicker(tab) {
@@ -2176,38 +2198,87 @@ function wireMediaInput(tab) {
     $('cFileGallery').click();
   };
 }
-async function sbStoragePut(path, blob, type) {
-  const r = await fetchTimeout(`${SUPABASE_URL}/storage/v1/object/${MEDIA_BUCKET}/${path}`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: 'Bearer ' + sbBearer(),
-      'Content-Type': type || 'application/octet-stream',
-      'x-upsert': 'true'
-    },
-    body: blob
-  }, 120000);
-  if (!r.ok) {
-    let msg = 'HTTP ' + r.status;
-    try { const d = await r.json(); msg = d.message || d.error || msg; } catch {}
-    throw new Error(msg);
-  }
-}
-async function rasterizeImage(file, maxPx) {
-  const url = URL.createObjectURL(file);
+async function videoPosterBlob(file) {
+  let url = null;
   try {
-    const img = new Image();
-    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-    if (!img.naturalWidth) return null;
-    const sc = Math.min(1, maxPx / Math.max(img.naturalWidth, img.naturalHeight));
+    url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'metadata';
+    await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('poster timeout')), 8000);
+      v.onloadedmetadata = () => { clearTimeout(t); res(); };
+      v.onerror = () => { clearTimeout(t); rej(new Error('poster load failed')); };
+      v.src = url;
+    });
+    const dur = v.duration;
+    if (Number.isFinite(dur) && dur > 1.2) {
+      await new Promise(res => {
+        const t = setTimeout(res, 3000);
+        v.onseeked = () => { clearTimeout(t); res(); };
+        v.onerror = () => { clearTimeout(t); res(); };
+        try { v.currentTime = Math.min(1, dur * 0.1 + 0.1); } catch { clearTimeout(t); res(); }
+      });
+    }
+    if (!v.videoWidth || !v.videoHeight) return null;
+    const sc = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight));
     const cv = document.createElement('canvas');
-    cv.width = Math.max(1, Math.round(img.naturalWidth * sc));
-    cv.height = Math.max(1, Math.round(img.naturalHeight * sc));
-    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    return await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.85));
-  } finally { URL.revokeObjectURL(url); }
+    cv.width = Math.max(1, Math.round(v.videoWidth * sc));
+    cv.height = Math.max(1, Math.round(v.videoHeight * sc));
+    const ctx = cv.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(v, 0, 0, cv.width, cv.height);
+    return await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82));
+  } catch { return null; }
+  finally { if (url) { try { URL.revokeObjectURL(url); } catch {} } }
 }
-async function sbUpload(file) {
+/* XHR upload with progress (fetch cannot report upload progress, which made
+   slow-network uploads look hung). Generous ceiling for big clips. */
+function sbStoragePut(path, blob, type, onProg) {
+  return new Promise((resolve, reject) => {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${SUPABASE_URL}/storage/v1/object/${MEDIA_BUCKET}/${path}`, true);
+      xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
+      xhr.setRequestHeader('Authorization', 'Bearer ' + sbBearer());
+      xhr.setRequestHeader('Content-Type', type || 'application/octet-stream');
+      xhr.setRequestHeader('x-upsert', 'true');
+      if (onProg && xhr.upload) xhr.upload.onprogress = e => { if (e.lengthComputable) onProg(e.loaded / e.total); };
+      xhr.timeout = 600000;
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve();
+        else {
+          let msg = 'HTTP ' + xhr.status;
+          try { const d = JSON.parse(xhr.responseText); msg = d.message || d.error || msg; } catch {}
+          reject(new Error(msg));
+        }
+      };
+      xhr.onerror = () => reject(new Error('network error during upload'));
+      xhr.ontimeout = () => reject(new Error('upload timed out — try a faster connection'));
+      xhr.send(blob);
+    } catch (e) { reject(e); }
+  });
+}
+function rasterizeBoth(file) {
+  const url = URL.createObjectURL(file);
+  return (async () => {
+    try {
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      if (!img.naturalWidth) return null;
+      const mk = max => {
+        const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.naturalWidth * sc));
+        cv.height = Math.max(1, Math.round(img.naturalHeight * sc));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        return new Promise(res => cv.toBlob(res, 'image/jpeg', 0.85));
+      };
+      return { main: await mk(1600), thumb: await mk(480) };
+    } finally { URL.revokeObjectURL(url); }
+  })();
+}
+
+async function sbUpload(file, onProg) {
   // Local-dev backend: the Express server stores the file.
   if (!useSupabase) {
     const fd = new FormData(); fd.append('file', file);
@@ -2243,26 +2314,51 @@ async function sbUpload(file) {
       // also fails, refuse politely instead of storing a photo nobody on
       // the other phone can see (the blue broken-image icon bug).
       try {
-        mainBlob = await rasterizeImage(file, 1600);
-        thumbBlob = await rasterizeImage(file, 480);
-        if (!mainBlob) throw new Error('unreadable photo');
+        const both = await rasterizeBoth(file);
+        if (!both || !both.main) throw new Error('unreadable photo');
+        mainBlob = both.main; thumbBlob = both.thumb;
         ext = 'jpg';
       } catch { throw new Error('That photo format cannot be shown in Babiii yet — please pick a JPG or PNG photo '); }
     }
   }
   const path = `${safeRoom}/${id}.${ext}`;
-  const thumb = thumbBlob ? `${safeRoom}/thumbs/${id}.jpg` : null;
-  await Promise.all([
-    sbStoragePut(path, mainBlob, String(mainBlob.type || file.type || '').split(';')[0].trim() || undefined),
-    thumb ? sbStoragePut(thumb, thumbBlob, 'image/jpeg') : Promise.resolve()
-  ]);
-  return { url: path, thumb, mime: file.type, size: file.size };
+  const thumbPath = `${safeRoom}/thumbs/${id}.jpg`;
+  const posterP = file.type && file.type.startsWith('video/') ? videoPosterBlob(file).catch(() => null) : Promise.resolve(null);
+  const jobs = [sbStoragePut(path, mainBlob, String(mainBlob.type || file.type || '').split(';')[0].trim() || undefined, onProg)];
+  if (thumbBlob) jobs.push(sbStoragePut(thumbPath, thumbBlob, 'image/jpeg').then(() => thumbPath));
+  else jobs.push(posterP.then(b => b ? sbStoragePut(thumbPath, b, 'image/jpeg').then(() => thumbPath) : null).catch(() => null));
+  const res = await Promise.all(jobs);
+  return { url: path, thumb: res[1] || null, mime: file.type, size: file.size };
 }
 async function uploadPending(file, type) {
   if (!state.compose) return;
+  // Big videos are the top cause of "stuck" uploads: warn before starting.
+  if (type === 'video' && file.size > 40 * 1024 * 1024) {
+    const mb = Math.round(file.size / (1024 * 1024));
+    const ok = await lhConfirm(`This video is ${mb} MB. Big videos upload slowly and may not finish on mobile data. Share it anyway?`, { okText: 'Share anyway' });
+    if (!ok || !state.compose) return;
+  }
   if (state.compose.preview) { try { URL.revokeObjectURL(state.compose.preview); } catch {} }
   state.compose.preview = URL.createObjectURL(file);
+  state.compose.uploading = true;
+  state.compose.media = null; state.compose.mediaThumb = null;
   paintCompose(); // instant local preview while the upload runs in the background
+  const showBar = () => {
+    const bodyEl = $('composeBody'); if (!bodyEl) return;
+    if (document.getElementById('upBar')) return;
+    const html = `<div class="up-wrap"><div class="up-fill" id="upBar"></div></div><div class="up-pct" id="upPct">Uploading… 0%</div>`;
+    const prev = bodyEl.querySelector('.media-preview');
+    if (prev) prev.insertAdjacentHTML('afterend', html);
+    else { const b = $('cSend'); if (b) b.insertAdjacentHTML('beforebegin', html); }
+  };
+  const setProg = p => {
+    showBar();
+    const pc = Math.max(0, Math.min(100, Math.round((p || 0) * 100)));
+    const bar = document.getElementById('upBar'); if (bar) bar.style.width = pc + '%';
+    const pct = document.getElementById('upPct'); if (pct) pct.textContent = 'Uploading… ' + pc + '%';
+    const b = $('cSend'); if (b) b.textContent = 'Uploading… ' + pc + '%';
+  };
+  showBar();
   if (type === 'voice' && !state.compose.duration) {
     const m = await measureAudioSeconds(file).catch(() => null);
     if (m && state.compose) state.compose.duration = Math.max(1, Math.round(m));
@@ -2270,7 +2366,7 @@ async function uploadPending(file, type) {
   try {
     let d;
     if (useSupabase) {
-      d = await sbUpload(file);
+      d = await sbUpload(file, setProg);
     } else {
       const fd = new FormData(); fd.append('file', file);
       const r = await fetch('/api/upload?room=' + encodeURIComponent(state.room), { method: 'POST', body: fd });
@@ -2279,10 +2375,14 @@ async function uploadPending(file, type) {
     }
     const mediaType = type === 'voice' ? 'audio' : type === 'video' ? 'video' : 'image';
     if (!state.compose) return;
+    state.compose.uploading = false;
     state.compose.media = d.url; state.compose.mediaThumb = d.thumb || null; state.compose.mediaType = mediaType; state.compose.mime = d.mime;
     paintCompose();
     toast('Uploaded ');
-  } catch (e) { errbar('Upload failed: ' + e.message); }
+  } catch (e) {
+    if (state.compose) { state.compose.uploading = false; paintCompose(); }
+    errbar('Upload failed: ' + e.message);
+  }
 }
 
 /* voice recording */
@@ -2357,6 +2457,7 @@ async function submitCompose() {
     try { const res = await api('POST', '/api/items', payload); if (res && res.item) mergeItems([res.item], 'merge'); saveCache(); closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast('Saved '); if (c.tab === 'message') notifyPush('message'); }
     catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will save when you are back '); }
   } else {
+    if (c.uploading) { errbar('Still uploading — give it a moment'); return; }
     if (!c.media) { errbar('Add a ' + c.tab + ' first'); return; }
     const caption = (($('cCap') && $('cCap').value) || '').trim();
     const payload = {
@@ -2380,7 +2481,7 @@ function openViewer(it) {
   viewerItem = it;
   const stage = $('viewerStage'); stage.innerHTML = '';
   const wrap = elFrom(`<div style="display:flex;flex-direction:column;align-items:center;gap:12px"></div>`);
-  if (it.type === 'video') wrap.appendChild(elFrom(`<video src="${esc(mediaUrlOf(it.media))}" controls autoplay style="max-width:100%"></video>`));
+  if (it.type === 'video') wrap.appendChild(elFrom(`<video src="${esc(mediaUrlOf(it.media))}"${it.thumb ? ` poster="${esc(mediaUrlOf(it.thumb))}"` : ''} controls autoplay style="max-width:100%"></video>`));
   else if (it.type === 'voice') wrap.appendChild(elFrom(`<audio src="${esc(mediaUrlOf(it.media))}" controls autoplay preload="metadata" style="width:min(90vw,420px)"></audio>`));
   else if (it.type === 'photo') wrap.appendChild(elFrom(`<img src="${esc(mediaUrlOf(it.media))}" alt="">`));
   else wrap.appendChild(elFrom(`<div class="card" style="max-width:420px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(it.text || it.caption || '')}</div>`));
@@ -2889,6 +2990,7 @@ ICON_PATHS.activity = '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>';
 ICON_PATHS.image = '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>';
 ICON_PATHS.music = '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>';
 ICON_PATHS.stop = '<rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/>';
+ICON_PATHS.play = '<polygon points="6 3 20 12 6 21 6 3"/>';
 function ic(name, cls, filled) {
   return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
 }
