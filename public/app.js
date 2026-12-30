@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v28';
+const APP_VERSION = 'v29';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -2363,7 +2363,7 @@ function lhDialog(opts) {
     dlgUnderlay = (lhOverlayKind && lhOverlayKind !== 'dlg') ? lhOverlayKind : null;
     mask.hidden = false; box.hidden = false;
     lhPushOverlay('dlg');
-    if (opts.input) { try { inp.focus({ preventScroll: true }); inp.select(); } catch { inp.focus(); } }
+    if (opts.input) { try { inp.focus({ preventScroll: true }); inp.select(); } catch { inp.focus(); } setTimeout(syncKbVar, 350); }
     else cancel.focus();
   });
 }
@@ -2717,6 +2717,19 @@ if ('serviceWorker' in navigator) {
 /* ── go ─────────────────────────────────────────────────── */
 /* ── system back button: seed the first entry (keeps any deep-link hash),
       then let Android/desktop Back walk views, sub-screens and sheets ── */
+/* keyboard inset: Android keeps the layout viewport full-height when the
+   keyboard opens, so bottom-anchored sheets/dialogs would hide UNDER it.
+   Publish the keyboard height as --kb and lift those sheets by it. */
+function syncKbVar() {
+  const vv = window.visualViewport;
+  const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+  document.documentElement.style.setProperty('--kb', kb + 'px');
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncKbVar);
+  window.visualViewport.addEventListener('scroll', syncKbVar);
+}
+syncKbVar();
 try {
   const h0 = (location.hash || '').slice(1);
   const v0 = ['home', 'timeline', 'chat', 'more'].includes(h0) ? h0 : (state.view || 'home');
