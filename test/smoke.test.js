@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v56'/);
+  assert.match(app, /APP_VERSION = 'v57'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -140,6 +140,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /printYearbook/, 'print yearbook must exist');
   assert.match(app, /sanitizeRepeat/, 'recurring plans must exist');
   assert.match(app, /isOwLetter/, 'open-when letters must exist');
+  assert.match(app, /liveSub/, 'push must re-link stale subscriptions');
   assert.match(app, /data-pollvote/, 'chat polls must exist');
   assert.match(app, /renderGamesPage/, 'games page must exist');
   assert.match(app, /data-delitem/, 'timeline unsend must exist');
@@ -154,7 +155,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v56/);
+  assert.match(sw, /babiii-v57/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
