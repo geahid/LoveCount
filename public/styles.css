@@ -1390,3 +1390,17 @@ h2.sec { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 
   .qotd-ask { transition: none; }
   .qotd-ask:hover, .qotd-ask:active { transform: none; }
 }
+
+/* ── v46: dashboard top — days ring beside the names card ────────────── */
+.dash-top { display: flex; align-items: stretch; gap: 12px; margin: 2px 0 6px; }
+.dash-top .ring-wrap { flex: 0 0 auto; margin: 0; align-self: center; }
+.dash-top .home-hero {
+  flex: 1 1 auto; min-width: 0; margin: 0;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.dash-top .home-hero .who { font-size: 21px; line-height: 1.15; }
+@media (max-width: 360px) {
+  .dash-top { gap: 10px; }
+  .dash-top .home-hero { padding: 14px 10px 16px; }
+  .dash-top .home-hero .who { font-size: 18px; }
+}
