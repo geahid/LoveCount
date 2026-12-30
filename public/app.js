@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v38';
+const APP_VERSION = 'v39';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -206,10 +206,9 @@ const publicObjectUrl = p => SUPABASE_URL + '/storage/v1/object/public/' + MEDIA
 const mediaUrlOf = m => {
   if (!m) return m;
   const p = mediaPathOf(m);
-  if (signedMap[p]) return signedMap[p];
-  // Not signed (yet): fall back to the public object URL for storage paths so
-  // photos never render as broken icons while signing is in flight/failed.
-  // Once signing lands, every render swaps in the short-lived signed URL.
+  // The media bucket is public (exact-path access), so storage paths
+  // load directly. Signed URLs are retired: bucket policy rejected
+  // their loads, which stranded photos as tiles (see v39).
   if (useSupabase && p && !/^https?:\/\//i.test(String(p)) && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')) {
     return publicObjectUrl(p);
   }
@@ -228,8 +227,6 @@ document.addEventListener('error', e => {
     let mp = null;
     try { mp = decodeURIComponent(msrc.slice(mi + '/lovecount-media/'.length).split('?')[0]); } catch { mp = null; }
     if (!mp) return;
-    if (msrc.indexOf('/object/sign/') >= 0 && !t.dataset.pubFbk) { t.dataset.pubFbk = '1'; t.src = publicObjectUrl(mp); return; }
-    if (msrc.indexOf('/object/public/') >= 0 && signedMap[mp] && !t.dataset.signFbk) { t.dataset.signFbk = '1'; t.src = signedMap[mp]; return; }
     logErr('media load failed: ' + mp);
     return;
   }
@@ -242,27 +239,15 @@ document.addEventListener('error', e => {
   if (!p) return;
   const avBox = t.closest && t.closest('.avatar');
   if (avBox) {
-    if (src.indexOf('/object/sign/') >= 0 && !t.dataset.pubFbk) { t.dataset.pubFbk = '1'; t.src = publicObjectUrl(p); return; }
-    if (src.indexOf('/object/public/') >= 0 && signedMap[p] && !t.dataset.signFbk) { t.dataset.signFbk = '1'; t.src = signedMap[p]; return; }
     t.remove(); // reveal the initial-letter fallback behind the photo
     logErr('avatar load failed: ' + p);
-    return;
-  }
-  if (src.indexOf('/object/sign/') >= 0 && !t.dataset.pubFbk) {
-    t.dataset.pubFbk = '1';
-    t.src = publicObjectUrl(p);
-    return;
-  }
-  if (src.indexOf('/object/public/') >= 0 && signedMap[p] && !t.dataset.signFbk) {
-    t.dataset.signFbk = '1';
-    t.src = signedMap[p];
     return;
   }
   delete signedMap[p];
   saveSignedMap();
   imgPlaceholder(t, p);
   scheduleSignRetry();
-  logErr('img load failed: ' + p + ' (' + (src.indexOf('/object/sign/') >= 0 ? 'signed' : 'public') + ')');
+  logErr('img load failed: ' + p);
 }, true);
 /* MediaRecorder WebM files often report duration=Infinity (player stuck at
    0:00 / bogus totals like 1:00:00). Seeking far past the end forces the
@@ -302,53 +287,35 @@ function scheduleSignRetry() {
   fixBrokenImgs();
   repairPlaceholders();
 }
-/* Self-healing sweeper: force re-signs the exact paths still stuck as
-   placeholder tiles (or stranded on a failed public fallback) and swaps
-   the real photos in. Runs on every poll tick, on tab return, and from
-   the image watchdog — so a photo can never stay a tile just because
-   one retry raced a network dip or a signed link went stale. A link
-   that fails in an <img> is evicted from signedMap by the watchdog, and
-   force signMediaPaths re-signs regardless of cached entries. */
+/* Self-healing sweeper: converts placeholder tiles back into real
+   photos at their direct public URLs whenever a load failure strands
+   one. Runs on every poll tick, on tab return, and from the image
+   watchdog, throttled per path so a genuinely offline/missing photo
+   retries at most every 30s instead of hammering. */
 let __phTryAt = {};
 function repairPlaceholders() {
-  const stuck = new Set();
-  document.querySelectorAll('.img-ph[data-mp]').forEach(el => { if (el.dataset.mp) stuck.add(el.dataset.mp); });
-  document.querySelectorAll('img[data-mp]').forEach(el => {
-    const s = el.getAttribute('src') || '';
-    if (s.indexOf('/object/public/') >= 0 && el.dataset.mp) stuck.add(el.dataset.mp);
-  });
+  const tiles = [...document.querySelectorAll('.img-ph[data-mp]')];
+  if (!tiles.length) return;
   const now = Date.now();
-  const due = [...stuck].filter(p => now - (__phTryAt[p] || 0) >= 30000);
-  // Nothing due: just swap in whatever is already signed. When paths ARE
-  // due, wait for the forced re-sign instead of converting tiles with a
-  // possibly-stale cached link — signMediaPaths runs fixBrokenImgs itself.
-  if (!due.length) { fixBrokenImgs(); return; }
-  due.forEach(p => { __phTryAt[p] = now; });
-  signMediaPaths(due, false, true).then(() => fixBrokenImgs()).catch(() => {});
+  const due = tiles.filter(el => now - (__phTryAt[el.dataset.mp] || 0) >= 30000);
+  if (!due.length) return;
+  due.forEach(el => { __phTryAt[el.dataset.mp] = now; });
+  fixBrokenImgs();
 }
-/* When signing lands, swap signed URLs into any image still showing a
-   failed public fallback (home recent, timeline, chat — hidden views
-   included) instead of leaving the browser broken-image glyph. */
+/* Convert any placeholder tiles (home recent, timeline, chat, viewer —
+   hidden views included) back into real images at their direct public
+   URLs (the bucket is public; exact-path access). Live <img> elements
+   are never re-pointed: a working public load must stay working. */
 function fixBrokenImgs() {
   document.querySelectorAll('.img-ph[data-mp]').forEach(el => {
-    const url = signedMap[el.dataset.mp];
-    if (!url) return;
     const img = document.createElement('img');
     img.className = el.className.replace(' img-ph', '');
     if (el.getAttribute('style')) img.setAttribute('style', el.getAttribute('style'));
     if (el.dataset.open) img.dataset.open = el.dataset.open;
     img.dataset.mp = el.dataset.mp;
     img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
-    img.src = url;
+    img.src = publicObjectUrl(el.dataset.mp);
     el.replaceWith(img);
-  });
-  document.querySelectorAll('img[data-mp]').forEach(el => {
-    const url = signedMap[el.dataset.mp];
-    if (!url) return;
-    const cur = el.getAttribute('src') || '';
-    if (cur.indexOf('/object/sign/') >= 0) return;
-    el.dataset.signFbk = '1';
-    el.src = url;
   });
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) repairPlaceholders(); });
@@ -358,25 +325,11 @@ document.addEventListener('load', e => {
   if (t && t.tagName === 'IMG') t.classList.remove('img-dead');
 }, true);
 async function signMediaPaths(paths, _retried = false, force = false) {
-  let signedCount = 0;
-  const need = [...new Set((paths || []).filter(p => p && useSupabase && (force || !signedMap[p]) && !String(p).startsWith('http') && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')))];
-  for (let i = 0; i < need.length; i += 200) {
-    try {
-      const r = await fetchTimeout(SUPABASE_URL + '/storage/v1/object/sign/lovecount-media', {
-        method: 'POST',
-        headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paths: need.slice(i, i + 200), expiresIn: 604800 })
-      }, 10000);
-      if (r.status === 401 && !_retried && getTokens()) {
-        if (await sbRefresh()) return signMediaPaths(paths, true, force);
-      }
-      if (!r.ok) { logErr('media sign failed: HTTP ' + r.status); if (signedCount) fixBrokenImgs(); return signedCount; }
-      const d = await r.json();
-      (Array.isArray(d) ? d : []).forEach(o => { if (o && o.signedURL) { signedMap[o.path] = o.signedURL.startsWith('http') ? o.signedURL : SUPABASE_URL + o.signedURL; signedCount++; } });
-    } catch (e) { logErr('media sign failed: ' + ((e && e.message) || e)); if (signedCount) fixBrokenImgs(); return signedCount; }
-  }
-  if (signedCount) { saveSignedMap(); fixBrokenImgs(); }
-  return signedCount;
+  /* Retired (v39): the media bucket is public, so storage paths load
+     via direct public URLs (see mediaUrlOf). Signed-URL loads were
+     rejected by bucket policy and stranded photos as tiles. Kept as
+     a no-op so every existing caller stays untouched. */
+  return 0;
 }
 async function collectAndSign() {
   if (!useSupabase) return 0;
@@ -1542,10 +1495,6 @@ function refreshChatMediaSrcs() {
       el.src = url;
       if (url.indexOf('/object/sign/') >= 0) delete el.dataset.pubFbk;
     }
-  });
-  scroll.querySelectorAll('img[data-mp]').forEach(el => {
-    const pth = el.dataset.mp;
-    if (pth && signedMap[pth] && el.getAttribute('src') !== signedMap[pth]) el.src = signedMap[pth];
   });
 }
 const chatRowSig = (it, first, last) => [it.type, it.text || '', it.caption || '', it.media || '', it.thumb || '', it.duration || '', JSON.stringify(it.reaction || {}), JSON.stringify(it.reply || null), first ? 1 : 0, last ? 1 : 0].join('|');
