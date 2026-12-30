@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('syntax and shipped security contracts', () => {
-  for (const file of ['public/app.js', 'public/sw.js', 'server/index.js', 'server/db.js', 'server/live.js']) {
+  for (const file of ['public/app.js', 'public/boot-guard.js', 'public/sw.js', 'server/index.js', 'server/db.js', 'server/live.js']) {
     execFileSync(process.execPath, ['--check', path.join(ROOT, file)], { stdio: 'pipe' });
   }
 
@@ -25,9 +25,17 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /fetchTimeout\(/, 'requests must be time-boxed');
   assert.match(app, /armSplashFailsafe/, 'boot splash needs a failsafe');
   assert.match(app, /collectAndSign\(\)\.then/, 'media signing must not block first render');
+  assert.match(app, /setBootProgress\(/, 'splash progress milestones');
+  assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
+
+  const indexHtml = read('public/index.html');
+  assert.ok(indexHtml.indexOf('boot-guard.js') > -1 && indexHtml.indexOf('boot-guard.js') < indexHtml.indexOf('app.js'), 'boot-guard must load before app.js');
+  assert.match(indexHtml, /id="bsFill"/);
+  assert.match(indexHtml, /id="bsStatus"/);
+  assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /lovehub-v12/);
+  assert.match(sw, /lovehub-v13/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
