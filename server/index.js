@@ -171,6 +171,7 @@ app.post('/api/items', (req, res) => {
     mediaType: b.mediaType || (type === 'voice' ? 'audio' : type === 'video' ? 'video' : type === 'photo' ? 'image' : null),
     mime: b.mime || null,
     thumb: b.thumb ? String(b.thumb).slice(0, 500) : null,
+    fav: !!b.fav,
     duration: b.duration ? Number(b.duration) || null : null,
     reply: b.reply && typeof b.reply === 'object' ? { id: String(b.reply.id || '').slice(0, 64), from: b.reply.from === 'her' ? 'her' : 'him', text: String(b.reply.text || '').slice(0, 200) } : null,
     happened_on: b.happened_on && !isNaN(Date.parse(b.happened_on)) ? new Date(b.happened_on).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
@@ -195,6 +196,7 @@ app.patch('/api/items/:id', (req, res) => {
   }
   if (b.text !== undefined) patch.text = (b.text || '').toString().slice(0, 4000);
   if (b.caption !== undefined) patch.caption = (b.caption || '').toString().slice(0, 4000);
+  if (b.fav !== undefined) patch.fav = !!b.fav;
   patch.updated_at = Date.now();
   db.replaceItem(room, req.params.id, patch).then(item => {
     if (!item) return fail(res, 404, 'Not found.');

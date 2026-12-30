@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v25';
+const APP_VERSION = 'v26';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -154,9 +154,9 @@ async function sbUnlock(who, pin) {
   const d = await r.json();
   setTokens({ access_token: d.access_token, refresh_token: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000 });
 }
-function notifyPush(kind) {
+function notifyPush(kind, to) {
   if (!useSupabase || !state.room || !state.who) return;
-  fetchTimeout(SUPABASE_URL + '/functions/v1/notify', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer(), 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, from: state.who, room: state.room }) }, 10000).catch(() => {});
+  fetchTimeout(SUPABASE_URL + '/functions/v1/notify', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer(), 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, from: state.who, room: state.room, ...(to ? { to } : {}) }) }, 10000).catch(() => {});
 }
 async function sbFetch(path, opt = {}, _retried = false) {
   const r = await fetchTimeout(SUPABASE_URL + '/rest/v1/' + path, {
@@ -351,7 +351,7 @@ const sbTs = v => (v == null ? null : Date.parse(v) || null);
 const roomFromRow = r => ({ code: r.code, start: r.start, createdBy: r.created_by, createdAt: sbTs(r.created_at), nameHim: r.name_him, nameHer: r.name_her, avatarHim: r.avatar_him || null, avatarHer: r.avatar_her || null });
 const parseReaction = v => { if (!v) return {}; if (typeof v === 'object') return v; try { return JSON.parse(v) || {}; } catch { return {}; } };
 const parseReply = v => { if (!v) return null; if (typeof v === 'object') return v; try { return JSON.parse(v); } catch { return null; } };
-const itemFromRow = r => ({ id: r.id, room: r.room_code, type: r.type, from: r.from_who, text: r.text || '', caption: r.caption || '', media: r.media, mediaType: r.media_type, mime: r.mime, duration: r.duration, happened_on: r.happened_on, reaction: parseReaction(r.reaction), reply: parseReply(r.reply), thumb: r.thumb || null, updated_at: sbTs(r.updated_at), created_at: sbTs(r.created_at) });
+const itemFromRow = r => ({ id: r.id, room: r.room_code, type: r.type, from: r.from_who, text: r.text || '', caption: r.caption || '', media: r.media, mediaType: r.media_type, mime: r.mime, duration: r.duration, happened_on: r.happened_on, reaction: parseReaction(r.reaction), reply: parseReply(r.reply), thumb: r.thumb || null, fav: !!r.fav, updated_at: sbTs(r.updated_at), created_at: sbTs(r.created_at) });
 const moodFromRow = r => ({ id: r.id, who: r.who, emoji: r.emoji, note: r.note, at: sbTs(r.at) });
 const pingFromRow = r => ({ id: r.id, from: r.from_who, at: sbTs(r.at) });
 const planFromRow = r => ({ id: r.id, room: r.room_code, kind: r.kind, title: r.title, note: r.note, by: r.by_who, done: r.done, at: sbTs(r.at) });
@@ -424,6 +424,7 @@ async function sbApi(method, path, body) {
         duration: b.duration ? Number(b.duration) || null : null,
         reply: b.reply ? JSON.stringify(b.reply).slice(0, 600) : null,
         thumb: b.thumb || null,
+        fav: !!b.fav,
         happened_on: b.happened_on && !isNaN(Date.parse(b.happened_on)) ? new Date(b.happened_on).toISOString().slice(0, 10) : todayStr()
       };
       const rows = await sbFetch('items', { method: 'POST', body: row, prefer: RET });
@@ -435,6 +436,7 @@ async function sbApi(method, path, body) {
       if (b.reaction !== undefined) patch.reaction = b.reaction && Object.keys(b.reaction).length ? JSON.stringify(b.reaction) : null;
       if (b.text !== undefined) patch.text = (b.text || '').toString().slice(0, 4000);
       if (b.caption !== undefined) patch.caption = (b.caption || '').toString().slice(0, 4000);
+      if (b.fav !== undefined) patch.fav = !!b.fav;
       const rows = await sbFetch(`items?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, prefer: RET });
       return { item: itemFromRow(rows[0]) };
     }
@@ -561,6 +563,7 @@ function paintSeen() {
 }
 let lastSyncTs = 0, lastFullSync = 0;
 async function pollOnce() {
+  pageFetchStartedAt = Date.now();
   try {
     const fullSync = !lastSyncTs || Date.now() - lastFullSync > 300000;
     const since = fullSync ? null : new Date(lastSyncTs - 120000).toISOString();
@@ -574,7 +577,7 @@ async function pollOnce() {
     const knownBefore = new Set(knownItemIds);
     const prevById = new Map(state.items.map(i => [i.id, i]));
     const prevCount = state.items.length;
-    const sig = i => [i.type, i.text, i.caption, i.media, i.thumb, JSON.stringify(i.reaction || {}), JSON.stringify(i.reply || null)].join('|');
+    const sig = i => [i.type, i.text, i.caption, i.media, i.thumb, JSON.stringify(i.reaction || {}), JSON.stringify(i.reply || null), i.fav ? 1 : 0].join('|');
     let fresh = [];
     if (fullSync) {
       fresh = itemsR.items.filter(i => !knownBefore.has(i.id));
@@ -682,6 +685,90 @@ function nextAnniversary() {
   return at;
 }
 const daysUntil = at => Math.ceil((at - Date.now()) / 86400000);
+function isMonthsaryToday() {
+  const start = state.roomObj && state.roomObj.start;
+  if (!start) return false;
+  return addMonthsStr(start, monthsSince(start, todayStr())) === todayStr();
+}
+function monthsaryNumber() {
+  const start = state.roomObj && state.roomObj.start;
+  return start ? monthsSince(start, todayStr()) : 0;
+}
+async function checkMonthsaryLocal() {
+  try {
+    if (!isMonthsaryToday()) return false;
+    const key = 'lh.ms.' + todayStr();
+    if (localStorage.getItem(key)) return true;
+    localStorage.setItem(key, '1');
+    const msg = `Happy ${ord(monthsaryNumber())} monthsary, ${NAME(ME())} & ${NAME(OTHER(ME()))}! 💗`;
+    toast(msg); floatHearts();
+    if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification(msg, { body: 'Another month of us — tap to open LoveHub 💌', icon: '/icon-192.png', badge: '/icon-192.png', tag: 'lh-monthsary' });
+      } catch {}
+    }
+    return true;
+  } catch { return false; }
+}
+const QOTD_MARK = '❓ Question of the day';
+const QOTD_PROMPTS = [
+  'What\'s a tiny moment with me you never want to forget?',
+  'If we could teleport anywhere right now, where would you take me?',
+  'What\'s one thing I do that always makes you smile?',
+  'Describe our perfect slow Sunday.',
+  'What\'s a song that reminds you of us? Why?',
+  'If we had a whole day with no phones, how would we spend it?',
+  'What\'s something about me you noticed early on?',
+  'Which of our photos is your favorite? Why?',
+  'What small thing would make you feel extra loved this week?',
+  'If we could relive one day together, which would you pick?',
+  'What\'s a dream trip you\'d love us to take someday?',
+  'What made you laugh hardest with me this month?',
+  'If you could cook me anything, what would it be?',
+  'What\'s one thing you\'re proud of us for?',
+  'How did you know we were good together?',
+  'What\'s your favorite way we make up after a silly fight?',
+  'If we wrote a book about us, what would chapter one be called?',
+  'What\'s a little habit of mine you secretly love?',
+  'Which memory of us makes you tear up (in a good way)?',
+  'If money didn\'t matter, where would we live?',
+  'What\'s one new thing you\'d like us to try together?',
+  'What does "home" mean to you now?',
+  'What\'s the sweetest thing I\'ve ever said to you?',
+  'If we could have dinner with any couple, who would you pick?',
+  'What\'s a taste or smell that instantly reminds you of me?',
+  'How would you plan our next anniversary?',
+  'What\'s one promise you want us to keep this year?',
+  'When do you feel closest to me?',
+  'What\'s a compliment you\'ve been meaning to give me?',
+  'If today had a title in our story, what would it be?'
+];
+function qotdPromptText() {
+  const n = QOTD_PROMPTS.length;
+  return QOTD_PROMPTS[((daysTogether() % n) + n) % n];
+}
+async function saveQotdAnswer() {
+  const ta = $('qotdText'); if (!ta) return;
+  const ans = ta.value.trim().slice(0, 500);
+  if (!ans) { toast('Write a little answer first 💌'); return; }
+  const btn = $('qotdSave');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  try {
+    const mine = state.items.find(i => i.type === 'note' && i.from === ME() && i.happened_on === todayStr() && (i.caption || '').startsWith(QOTD_MARK));
+    if (mine) {
+      const old = mine.text; mine.text = ans;
+      const res = await api('PATCH', '/api/items/' + mine.id, { text: ans });
+      if (res && res.item) mine.text = res.item.text || ans;
+      toast('Answer updated 💗');
+    } else {
+      const res = await api('POST', '/api/items', { type: 'note', from: ME(), text: ans, caption: QOTD_MARK + ' — ' + qotdPromptText(), happened_on: todayStr() });
+      if (res && res.item) mergeItems([res.item], 'merge');
+      toast('Answer saved 💌');
+    }
+    saveCache(); renderHome();
+  } catch (e) { errbar(e.message); renderHome(); }
+}
 
 /* ══════════════════════════════════════════════════════════
    BOOT
@@ -859,16 +946,22 @@ async function connect() {
   finally { renderAll(); }
   connectLive();
   applyDeepLink();
+  checkMonthsaryLocal();
+  ensurePushQuiet();
   startAmbientHearts();
   setInterval(tickHome, 1000 * 30); // keep countdowns fresh
 }
 
 let loadingOlderItems = false;
 const sortItemsDesc = arr => arr.sort((a, b) => ((b.created_at || 0) - (a.created_at || 0)) || String(b.id).localeCompare(String(a.id)));
+// When a 'page' fetch began: items created after this moment must survive
+// the page merge even though the (older) snapshot doesn't contain them —
+// otherwise a save made during the initial load silently vanishes.
+let pageFetchStartedAt = 0;
 function mergeItems(incoming = [], mode = 'merge') {
   if (mode === 'page' && !incoming.length) {
-    state.items = [];
-    knownItemIds = new Set();
+    state.items = pageFetchStartedAt ? sortItemsDesc(state.items.filter(i => (i.created_at || 0) >= pageFetchStartedAt)) : [];
+    knownItemIds = new Set(state.items.map(i => i.id));
     return;
   }
   const byId = new Map(state.items.map(i => [i.id, i]));
@@ -879,7 +972,7 @@ function mergeItems(incoming = [], mode = 'merge') {
     const pageIds = new Set(incoming.map(i => i.id));
     // Drop cached rows inside the fetched newest window that no longer exist
     // (deleted on the other phone), but keep anything at/older than the edge.
-    merged = merged.filter(i => (i.created_at || 0) <= boundary || pageIds.has(i.id));
+    merged = merged.filter(i => (i.created_at || 0) <= boundary || pageIds.has(i.id) || (pageFetchStartedAt > 0 && (i.created_at || 0) >= pageFetchStartedAt));
   }
   state.items = sortItemsDesc(merged);
   knownItemIds = new Set(state.items.map(i => i.id));
@@ -936,6 +1029,7 @@ async function fetchItemById(id) {
 }
 
 async function loadAll() {
+  pageFetchStartedAt = Date.now();
   try {
     const [room, items, moods, pings, plans] = await Promise.all([
       api('GET', '/api/room/' + encodeURIComponent(state.room)),
@@ -1094,6 +1188,19 @@ function renderHome() {
   const recent = state.items.slice().sort((a, b) => b.created_at - a.created_at).slice(0, 4);
   const moodOf = w => state.moods.find(m => m.who === w);
   const himMood = moodOf('him'), herMood = moodOf('her');
+  const qDraftEl = $('qotdText');
+  const qDraft = qDraftEl ? qDraftEl.value : null;
+  const qToday = todayStr();
+  const qAnswer = w => state.items.find(i => i.type === 'note' && i.from === w && i.happened_on === qToday && (i.caption || '').startsWith(QOTD_MARK));
+  const myQ = qAnswer(ME()), partnerQ = qAnswer(OTHER(ME()));
+  const qotdCard = `<div class="qotd-card" id="qotdCard">
+      <div class="qotd-head">❓ Question of the day</div>
+      <div class="qotd-q">“${esc(qotdPromptText())}”</div>
+      ${partnerQ ? `<div class="qotd-ans"><div class="qa-who">${esc(NAME(OTHER(ME())))}</div><div class="qa-txt">“${esc(partnerQ.text || '')}”</div></div>` : `<div class="qotd-wait">${esc(NAME(OTHER(ME())))} hasn't answered yet — yours first? 💭</div>`}
+      <textarea id="qotdText" rows="2" maxlength="500" placeholder="${myQ ? 'Edit your answer…' : 'Your answer…'}" aria-label="Your answer to today's question">${esc(myQ ? (myQ.text || '') : '')}</textarea>
+      <button type="button" class="btn primary small" id="qotdSave">${myQ ? 'Update answer' : 'Save answer 💌'}</button>
+    </div>`;
+  const msBanner = isMonthsaryToday() ? `<div class="ms-banner">🎉 Happy ${ord(monthsaryNumber())} monthsary! 💗<div class="ms-banner-sub">${esc(NAME('him'))} & ${esc(NAME('her'))} — another beautiful month of us</div></div>` : '';
 
   v.innerHTML = `
     <div class="hero home-hero">
@@ -1101,6 +1208,7 @@ function renderHome() {
       <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
       <div class="hh-sub">our little corner of forever ✨</div>
     </div>
+    ${msBanner}
     <div class="ring-wrap">
       <svg viewBox="0 0 200 200">
         <defs><linearGradient id="rg" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9ec3"/><stop offset="1" stop-color="#d0125a"/></linearGradient></defs>
@@ -1127,6 +1235,7 @@ function renderHome() {
         </div>`).join('')}
       </div>
     </div>
+    ${qotdCard}
     <div class="quick">
       <div class="q" data-q="photo"><div class="e">📸</div><div class="c">${memories}${plus}</div><div class="l">memories</div></div>
       <div class="q" data-q="chat"><div class="e">💬</div><div class="c">${msgs}${plus}</div><div class="l">messages</div></div>
@@ -1142,6 +1251,10 @@ function renderHome() {
   }));
   $('homeMoods').addEventListener('click', () => { state.moreSub = 'moods'; goView('more'); });
   $('homeRecent').appendChild(renderRecent(recent));
+  const qtEl = $('qotdText');
+  if (qtEl && qDraft !== null) qtEl.value = qDraft;
+  const qsBtn = $('qotdSave');
+  if (qsBtn) qsBtn.onclick = () => saveQotdAnswer();
   countUpDays(days);
 }
 const num = n => new Intl.NumberFormat('en-US').format(n);
@@ -1186,7 +1299,7 @@ function renderTimeline() {
   }
   const start = state.roomObj && state.roomObj.start;
   const groups = {};
-  const tlItems = state.tlFilter === 'all' ? state.items : state.items.filter(i => i.type === state.tlFilter);
+  const tlItems = state.tlFilter === 'all' ? state.items : state.tlFilter === 'fav' ? state.items.filter(i => i.fav) : state.items.filter(i => i.type === state.tlFilter);
   tlItems.forEach(it => {
     const date = it.happened_on || todayStr();
     const k = start ? monthsSince(start, date) : 0;
@@ -1202,7 +1315,7 @@ function renderTimeline() {
       </div>
     </div>
     <div class="tl-chips" id="tlChips">
-      ${[['all', 'All ✨'], ['photo', '📷 Photos'], ['video', '🎬 Videos'], ['voice', '🎙️ Voice'], ['message', '💬 Messages'], ['note', '💌 Notes']].map(([k, l]) => `<button type="button" data-f="${k}" class="${state.tlFilter === k ? 'on' : ''}">${l}</button>`).join('')}
+      ${[['all', 'All ✨'], ['photo', '📷 Photos'], ['video', '🎬 Videos'], ['voice', '🎙️ Voice'], ['message', '💬 Messages'], ['note', '💌 Notes'], ['fav', '⭐ Favorites']].map(([k, l]) => `<button type="button" data-f="${k}" class="${state.tlFilter === k ? 'on' : ''}">${l}</button>`).join('')}
     </div>`;
 
   let html = head + (keys.length ? '' : `<div class="empty"><span class="e">🔍</span>Nothing in this filter yet — add one with the + button 💗</div>`);
@@ -1236,6 +1349,8 @@ function renderTimeline() {
     const b = e.target.closest('button'); if (!b) return;
     state.tlMode = b.dataset.m; renderTimeline();
   });
+  v.querySelectorAll('[data-fav]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); const it = state.items.find(x => x.id === n.dataset.fav); if (it) toggleFav(it); }));
+  v.querySelectorAll('[data-editcap]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); const it = state.items.find(x => x.id === n.dataset.editcap); if (it) editCaptionOf(it); }));
   v.querySelectorAll('[data-open]').forEach(n => n.addEventListener('click', () => openViewerById(n.dataset.open)));
 }
 function addMonthsStr(start, k) {
@@ -1256,7 +1371,7 @@ function timelineItem(it) {
   return `<div class="tl-item" data-mid="${it.id}">
     <div class="tl-rail"><div class="tl-dot"></div></div>
     <div class="tl-card">
-      <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span></div>
+      <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span><span class="tl-acts">${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" class="tl-act" data-editcap="${it.id}" aria-label="Edit caption">✏️</button>` : ''}<button type="button" class="tl-act ${it.fav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${it.fav ? '⭐' : '☆'}</button></span></div>
       ${cap ? `<div class="txt">${esc(cap)}</div>` : ''}
       ${media}
     </div>
@@ -1449,7 +1564,8 @@ function wireChatShell() {
         ${['❤️', '😂', '😮', '🥹', '👍'].map(em => `<button type="button" data-em="${em}">${em}</button>`).join('')}
         <span class="ca-sep"></span>
         <button type="button" data-act="reply" aria-label="Reply to this message">↩</button>
-        ${it.from === ME() && it.type === 'message' ? '<button type="button" data-act="edit" aria-label="Edit message">✏️</button>' : ''}${it.from === ME() ? '<button type="button" data-act="del" aria-label="Delete this message">🗑</button>' : ''}
+        <button type="button" data-act="fav" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${it.fav ? '⭐' : '☆'}</button>
+        ${it.from === ME() && it.type === 'message' ? '<button type="button" data-act="edit" aria-label="Edit message">✏️</button>' : ''}${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? '<button type="button" data-act="editcap" aria-label="Edit caption">💬</button>' : ''}${it.from === ME() ? '<button type="button" data-act="del" aria-label="Delete this message">🗑</button>' : ''}
       </div>`);
       (row.querySelector('.bubble-col') || row).appendChild(bar);
       bar.addEventListener('click', ev => {
@@ -1466,6 +1582,8 @@ function wireChatShell() {
           }
           return;
         }
+        else if (b.dataset.act === 'fav') { closeActions(); toggleFav(it); return; }
+        else if (b.dataset.act === 'editcap') { closeActions(); editCaptionOf(it); return; }
         else if (b.dataset.act === 'del') { closeActions(); delItem(it.id); return; }
         closeActions();
       });
@@ -1543,6 +1661,38 @@ async function setReaction(it, emoji) {
   catch (e) { errbar(e.message); renderCurrent(); }
 }
 function toggleHeart(it) { return setReaction(it, '❤️'); }
+async function toggleFav(it) {
+  const next = !it.fav;
+  it.fav = next; buzz(20);
+  renderCurrent();
+  const fv = $('viewerFav');
+  if (fv && viewerItem === it) fv.textContent = next ? '⭐' : '☆';
+  try {
+    const res = await api('PATCH', '/api/items/' + it.id, { fav: next });
+    if (res && res.item && typeof res.item.fav === 'boolean' && res.item.fav !== it.fav) { it.fav = res.item.fav; renderCurrent(); }
+  } catch (e) { it.fav = !next; errbar(e.message); renderCurrent(); if (fv && viewerItem === it) fv.textContent = it.fav ? '⭐' : '☆'; }
+}
+async function editCaptionOf(it) {
+  const cur = it.caption || '';
+  const nv = prompt('Edit caption:', cur);
+  if (nv === null) return;
+  const clean = nv.trim().slice(0, 4000);
+  if (clean === cur) return;
+  const old = it.caption; it.caption = clean;
+  renderCurrent(); syncViewerCaption(it);
+  try { await api('PATCH', '/api/items/' + it.id, { caption: clean }); toast('Caption saved 💗'); }
+  catch (e) { it.caption = old; errbar(e.message); renderCurrent(); syncViewerCaption(it); }
+}
+function syncViewerCaption(it) {
+  const stage = $('viewerStage');
+  if (!stage || $('viewer').hidden || viewerItem !== it) return;
+  const cap = (it.caption || '').trim();
+  let capEl = stage.querySelector('.viewer-cap');
+  if (capEl) { capEl.textContent = cap; capEl.style.display = cap ? '' : 'none'; return; }
+  if (cap && ['photo', 'video', 'voice'].includes(it.type) && stage.firstElementChild) {
+    stage.firstElementChild.appendChild(elFrom(`<div class="viewer-cap">${esc(cap)}</div>`));
+  }
+}
 const typeIcon = t => ({ message: '💬', photo: '📷', video: '🎬', voice: '🎙️', note: '💌' }[t] || '💬');
 const previewOf = it => it.type === 'photo' ? '📷 Photo' : it.type === 'video' ? '🎬 Video' : it.type === 'voice' ? '🎙️ Voice note' : (it.text || it.caption || '').slice(0, 80);
 const replyLabel = it => `${NAME(it.from)}: ${previewOf(it)}`;
@@ -1590,7 +1740,7 @@ async function sendChat() {
   // Instant bubble first (no waiting for the next poll), swapped for the
   // server copy as soon as the POST lands; removed + queued if it fails.
   const tempId = 'tmp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-  state.items.unshift({ id: tempId, type: 'message', from: ME(), text, caption: '', media: null, mediaType: null, mime: null, duration: null, happened_on: payload.happened_on, reaction: {}, reply: payload.reply || null, thumb: null, created_at: Date.now(), updated_at: Date.now() });
+  state.items.unshift({ id: tempId, type: 'message', from: ME(), text, caption: '', media: null, mediaType: null, mime: null, duration: null, happened_on: payload.happened_on, reaction: {}, reply: payload.reply || null, thumb: null, fav: false, created_at: Date.now(), updated_at: Date.now() });
   knownItemIds.add(tempId);
   pendingChatBottom = true; // my just-sent message stays on screen
   renderCurrent();
@@ -1619,12 +1769,14 @@ function renderMore() {
         <div class="row" data-go="ping"><div class="ic">💗</div><div class="body"><div class="t">Send a ping</div><div class="s">tap to say “thinking of you”</div></div><div class="chev">›</div></div>
         <div class="row" data-go="search"><div class="ic">🔍</div><div class="body"><div class="t">Search memories</div><div class="s">find any message, photo or note</div></div><div class="chev">›</div></div>
         <div class="row" data-go="notify"><div class="ic">🔔</div><div class="body"><div class="t">Notifications</div><div class="s">${pushStateText()}</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="notifytest"><div class="ic">🧪</div><div class="body"><div class="t">Send test notification</div><div class="s">see if alerts reach this phone</div></div><div class="chev">›</div></div>
         <div class="row" data-go="install"><div class="ic">📲</div><div class="body"><div class="t">Install app</div><div class="s">add LoveHub to your home screen</div></div><div class="chev">›</div></div>
         <div class="row" data-go="profile"><div class="ic">⚙️</div><div class="body"><div class="t">Our profile</div><div class="s">names, start date, room</div></div><div class="chev">›</div></div>
       </div>`;
     v.querySelectorAll('[data-go]').forEach(n => n.addEventListener('click', () => {
       const g = n.dataset.go;
       if (g === 'search') { openSearch(); return; }
+      if (g === 'notifytest') { if (!('Notification' in window) || Notification.permission !== 'granted') { toast('Turn Notifications on first (row above) 🔔'); subscribePush(); } else { notifyPush('test'); toast('Test sent — watch for the notification 🔔'); } return; }
       if (g === 'notify') { subscribePush(); return; }
       if (g === 'install') { installApp(); return; }
       state.moreSub = g; renderMore(); lhPushEntry('more', g);
@@ -1637,6 +1789,7 @@ function renderMore() {
     let body = notes.length ? `<div class="list">` + notes.map(n => `
       <div class="card" style="position:relative">
         <div class="meta" style="font-size:11px;color:var(--muted);margin-bottom:5px">${esc(NAME(n.from))} · ${esc(n.happened_on || todayStr())}</div>
+        ${n.caption && n.caption.startsWith(QOTD_MARK) ? `<div style="font-size:12px;color:var(--muted);font-style:italic;margin-bottom:4px;overflow-wrap:anywhere">${esc(n.caption)}</div>` : ''}
         <div style="font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.text || n.caption || '')}</div>
         <button class="del" data-delnote="${n.id}" style="position:absolute;top:10px;right:10px;color:var(--muted)">🗑</button>
       </div>`).join('') + `</div>` : `<div class="empty"><span class="e">💌</span>Write your first love note.</div>`;
@@ -1762,7 +1915,7 @@ function renderProfile(v, back) {
       <div style="font-weight:700;font-size:15px">Your memories</div>
       <div class="muted" style="font-size:12px;margin:4px 0 10px">Download everything as a file, or copy a quick diagnosis if something looks broken.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn ghost small" id="exportBtn" style="padding:9px 13px">⬇ Export data</button>
+        <button type="button" class="btn ghost small" id="exportBtn" style="padding:9px 13px">⬇ Backup (.zip)</button>
         <button type="button" class="btn ghost small" id="diagBtn" style="padding:9px 13px">🩺 Copy diagnostics</button>
       </div>
     </div>
@@ -1775,16 +1928,7 @@ function renderProfile(v, back) {
     <button class="btn ghost block" id="signout" style="margin-top:14px;color:#c0392b">Sign out of this phone</button>`;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   $('copyRoom').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(r.code); toast('Room code copied'); };
-  $('exportBtn').onclick = async () => {
-    await ensureAllItemsLoaded().catch(() => {});
-    const data = { exportedAt: new Date().toISOString(), room: state.roomObj, items: state.items, moods: state.moods, plans: state.plans };
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    a.download = 'lovehub-export.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    toast('Export downloaded ⬇');
-  };
+  $('exportBtn').onclick = () => exportBackupZip($('exportBtn'));
   $('diagBtn').onclick = async () => {
     let errs = []; try { errs = JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch {}
     const info = {
@@ -2130,11 +2274,15 @@ function openViewer(it) {
   const cap = (it.caption || '').trim();
   if (cap && it.type !== 'note' && it.type !== 'message') wrap.appendChild(elFrom(`<div class="viewer-cap">${esc(cap)}</div>`));
   stage.appendChild(wrap);
+  const fvBtn = $('viewerFav'); if (fvBtn) fvBtn.textContent = it.fav ? '⭐' : '☆';
+  const edBtn = $('viewerEdit'); if (edBtn) edBtn.hidden = !(it.from === ME() && ['photo', 'video', 'voice'].includes(it.type));
   $('viewer').hidden = false;
   lhPushOverlay('viewer');
 }
 function closeViewer() { $('viewer').hidden = true; lhPopOverlay('viewer'); }
 $('viewerX').onclick = closeViewer;
+$('viewerFav').onclick = () => { const it = viewerItem; if (it) toggleFav(it); };
+$('viewerEdit').onclick = () => { const it = viewerItem; if (it) editCaptionOf(it); };
 $('viewerShare').onclick = async () => {
   const it = viewerItem; if (!it) return;
   try {
@@ -2168,7 +2316,7 @@ function urlBase64ToUint8Array(b64) {
 }
 function pushStateText() {
   if (!('Notification' in window)) return 'not supported on this browser 💔';
-  if (Notification.permission === 'granted') return 'on — tap to re-enable 🔔';
+  if (Notification.permission === 'granted') return 'on 🔔 — tap to re-link, or test below';
   if (Notification.permission === 'denied') return 'blocked in browser settings ⚙️';
   return 'tap to get pinged when she/he writes 💗';
 }
@@ -2177,20 +2325,169 @@ async function subscribePush() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { toast('Push is not supported on this browser 💔'); return; }
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { toast('Notifications not allowed 🔕'); renderMore(); return; }
+    if (perm !== 'granted') { toast(perm === 'denied' ? 'Blocked 🔕 — tap the ⋮ menu → Site settings → Notifications to allow' : 'Notifications not allowed 🔕'); renderMore(); return; }
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
     const j = sub.toJSON();
     await sbFetch('subscriptions?on_conflict=endpoint', { method: 'POST', body: { room_code: state.room, who: ME(), endpoint: sub.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, prefer: 'resolution=merge-duplicates' });
     toast('Notifications on 🔔');
+    notifyPush('test'); // immediately proves alerts reach this phone
   } catch (e) { errbar('Could not enable notifications: ' + e.message); }
   renderMore();
+}
+async function ensurePushQuiet() {
+  try {
+    if (!useSupabase || !('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+    const j = sub.toJSON();
+    await sbFetch('subscriptions?on_conflict=endpoint', { method: 'POST', body: { room_code: state.room, who: ME(), endpoint: sub.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, prefer: 'resolution=merge-duplicates' });
+  } catch {}
 }
 function installApp() {
   if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); return; }
   toast('If LoveHub is not installed yet: tap your browser menu ⋮ → “Install app” — on iPhone: Share → Add to Home Screen 📲');
 }
+/* ── ZIP backup (store-only writer, no library) ─────────── */
+const CRC_TABLE = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function utf8Bytes(str) {
+  if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+  const out = [];
+  for (const ch of String(str)) {
+    const cp = ch.codePointAt(0);
+    if (cp < 0x80) out.push(cp);
+    else if (cp < 0x800) out.push(0xc0 | (cp >> 6), 0x80 | (cp & 63));
+    else if (cp < 0x10000) out.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+    else out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+  }
+  return new Uint8Array(out);
+}
+function dosDateTime(d) {
+  const dt = d instanceof Date ? d : new Date(d || Date.now());
+  const year = Math.max(1980, dt.getFullYear());
+  return {
+    dosDate: ((year - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate(),
+    dosTime: (dt.getHours() << 11) | (dt.getMinutes() << 5) | Math.floor(dt.getSeconds() / 2)
+  };
+}
+function zipStoreBlob(files) {
+  const parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = utf8Bytes(f.name);
+    const data = f.data, crc = crc32(data);
+    const { dosDate, dosTime } = dosDateTime(f.date);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const centralSize = central.reduce((a, c) => a + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, Math.min(files.length, 65535), true); end.setUint16(10, Math.min(files.length, 65535), true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+async function blobToU8(blob) {
+  if (blob && typeof blob.arrayBuffer === 'function') return new Uint8Array(await blob.arrayBuffer());
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(new Uint8Array(r.result)); r.onerror = rej; r.readAsArrayBuffer(blob); });
+}
+async function fetchMediaBlob(value) {
+  const pth = mediaPathOf(value);
+  const urls = [];
+  const isPath = pth && useSupabase && !/^https?:\/\//i.test(String(pth)) && !String(pth).startsWith('blob:') && !String(pth).startsWith('data:') && !String(pth).startsWith('/');
+  if (isPath) urls.push(SUPABASE_URL + '/storage/v1/object/' + MEDIA_BUCKET + '/' + String(pth).split('/').map(encodeURIComponent).join('/'));
+  const mu = mediaUrlOf(value);
+  if (mu && !urls.includes(mu)) urls.push(mu);
+  if (/^https?:\/\//i.test(String(value)) && !urls.includes(value)) urls.push(value);
+  for (const u of urls) {
+    try {
+      const headers = u.includes('/storage/v1/object/') && !u.includes('/object/sign/') && !u.includes('/object/public/')
+        ? { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer() } : {};
+      const r = await fetch(u, { headers });
+      if (r.ok) return await r.blob();
+    } catch {}
+  }
+  return null;
+}
+async function exportBackupZip(btn) {
+  const origLabel = btn ? btn.textContent : '';
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = 'Preparing backup… 💌'; }
+    await ensureAllItemsLoaded().catch(() => {});
+    const stamp = todayStr();
+    const files = [], missing = [], usedNames = new Set();
+    const safeName = n => (String(n || 'file').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-80) || 'file');
+    let total = 0;
+    for (const it of state.items) { if (it.media) total++; if (it.thumb && it.thumb !== it.media) total++; }
+    if (state.roomObj && state.roomObj.avatarHim) total++;
+    if (state.roomObj && state.roomObj.avatarHer) total++;
+    let done = 0;
+    const addFile = async (value, folder, base, date) => {
+      if (!value) return;
+      const pth = mediaPathOf(value);
+      let name = safeName(String(pth || value).split('/').pop());
+      if (!/\.[a-z0-9]{2,5}$/i.test(name)) name += '.bin';
+      let full = folder + base + '-' + name, nTry = 2;
+      while (usedNames.has(full)) full = folder + base + '-' + (nTry++) + '-' + name;
+      usedNames.add(full);
+      const blob = await fetchMediaBlob(value);
+      done++;
+      if (btn) btn.textContent = `Saving ${done}/${total} files…`;
+      if (!blob) { missing.push(full); return; }
+      files.push({ name: full, data: await blobToU8(blob), date });
+    };
+    for (const it of state.items) {
+      const dt = it.created_at ? new Date(it.created_at) : new Date();
+      if (it.media) await addFile(it.media, 'media/', String(it.id).slice(0, 8), dt);
+      if (it.thumb && it.thumb !== it.media) await addFile(it.thumb, 'media/', String(it.id).slice(0, 8) + '-thumb', dt);
+    }
+    const room = state.roomObj || {};
+    const roomDate = room.createdAt ? new Date(room.createdAt) : new Date();
+    if (room.avatarHim) await addFile(room.avatarHim, 'avatars/', 'him', roomDate);
+    if (room.avatarHer) await addFile(room.avatarHer, 'avatars/', 'her', roomDate);
+    const data = { exportedAt: new Date().toISOString(), app: 'LoveHub', version: APP_VERSION, room: state.roomObj, items: state.items, moods: state.moods, plans: state.plans, missingFiles: missing };
+    const readme = [
+      'LoveHub backup — ' + new Date().toISOString(),
+      '',
+      'lovehub-data.json  every message, photo, video, voice note, love note,',
+      '                   mood and plan as data (photo/video files live in media/).',
+      'media/             the actual photo, video and voice files.',
+      'avatars/           profile photos.',
+      '',
+      missing.length ? ('Files that could not be downloaded this time (' + missing.length + '):\n' + missing.join('\n')) : 'All files downloaded successfully.',
+      '',
+      'Made with LoveHub 💗'
+    ].join('\n');
+    files.unshift({ name: 'lovehub-data.json', data: utf8Bytes(JSON.stringify(data, null, 2)), date: new Date() });
+    files.splice(1, 0, { name: 'README.txt', data: utf8Bytes(readme), date: new Date() });
+    const blob = zipStoreBlob(files);
+    if (typeof URL.createObjectURL === 'function') {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'lovehub-backup-' + stamp + '.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    }
+    toast(`Backup ready 💾 ${files.length} files${missing.length ? ' (' + missing.length + ' missing)' : ''}`);
+  } catch (e) { errbar('Backup failed: ' + e.message); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = origLabel || '⬇ Backup (.zip)'; } }
+}
+
 function closeModalSheet() { $('modal').hidden = true; $('modalMask').hidden = true; lhPopOverlay('search'); }
 function openSearch() {
   const m = $('modal');
