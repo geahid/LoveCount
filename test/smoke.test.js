@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v39'/);
+  assert.match(app, /APP_VERSION = 'v40'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -86,7 +86,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /data-mp="\$\{esc\(mediaPathOf\(it\.media\)\)\}"/, 'viewer photo must carry data-mp for healing');
   assert.match(app, /delete signedMap/, 'failed media paths must be evicted from the retired signed cache');
   assert.match(app, /lh\.signedMap\.v1/, 'legacy signed cache load must stay inert and harmless');
-  assert.match(css, /\.toast \{ background: linear-gradient\(135deg, #ff5c93, #d0125a\)/, 'toast must match the pink theme');
+  assert.match(css, /\.toast \{ background: #ffd66e/, 'toast must be a sticky note (scrapbook theme)');
   assert.match(app, /contextmenu/, 'native long-press image menu must be suppressed');
   assert.match(app, /swiping/, 'swipe-to-reply must exist');
   assert.match(app, /viewerDel/, 'viewer unsend must exist');
@@ -102,7 +102,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v39/);
+  assert.match(sw, /babiii-v40/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
