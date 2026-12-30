@@ -23,6 +23,8 @@ if ('serviceWorker' in navigator) {
 
 /* ── feel & links ────────────────────────────────────────── */
 const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+/* light theme only — clear any dark-mode choice saved by an older version */
+delete document.documentElement.dataset.theme;
 const linkify = txt => esc(txt).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
 /* connection banner + install prompt */
 const netBar = $('netBar');
@@ -923,14 +925,12 @@ function renderMore() {
         <div class="row" data-go="moods"><div class="ic">😊</div><div class="body"><div class="t">How we feel</div><div class="s">track moods together</div></div><div class="chev">›</div></div>
         <div class="row" data-go="ping"><div class="ic">💗</div><div class="body"><div class="t">Send a ping</div><div class="s">tap to say “thinking of you”</div></div><div class="chev">›</div></div>
         <div class="row" data-go="search"><div class="ic">🔍</div><div class="body"><div class="t">Search memories</div><div class="s">find any message, photo or note</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="theme"><div class="ic">🌙</div><div class="body"><div class="t">Appearance</div><div class="s">${document.documentElement.dataset.theme === 'dark' ? 'Dark mode on — tap for light ☀️' : 'Light mode on — tap for dark 🌙'}</div></div><div class="chev">›</div></div>
         <div class="row" data-go="install"><div class="ic">📲</div><div class="body"><div class="t">Install app</div><div class="s">add LoveHub to your home screen</div></div><div class="chev">›</div></div>
         <div class="row" data-go="profile"><div class="ic">⚙️</div><div class="body"><div class="t">Our profile</div><div class="s">names, start date, room</div></div><div class="chev">›</div></div>
       </div>`;
     v.querySelectorAll('[data-go]').forEach(n => n.addEventListener('click', () => {
       const g = n.dataset.go;
       if (g === 'search') { openSearch(); return; }
-      if (g === 'theme') { toggleTheme(); renderMore(); return; }
       if (g === 'install') { installApp(); return; }
       state.moreSub = g; renderMore();
     }));
@@ -1291,13 +1291,6 @@ async function delItem(id) {
 }
 
 /* ── theme, search, install ─────────────────────────────── */
-function paintThemeBtn() { const b = $('themeBtn'); if (b) b.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; }
-function toggleTheme() {
-  const dark = document.documentElement.dataset.theme !== 'dark';
-  if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
-  localStorage.setItem('lh.theme', dark ? 'dark' : 'light');
-  paintThemeBtn(); buzz(12);
-}
 function installApp() {
   if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); return; }
   toast('If LoveHub is not installed yet: tap your browser menu ⋮ → “Install app” — on iPhone: Share → Add to Home Screen 📲');
@@ -1333,10 +1326,8 @@ function jumpToItem(id) {
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1900); }
   }, 90);
 }
-$('themeBtn').addEventListener('click', toggleTheme);
 $('searchBtn').addEventListener('click', openSearch);
 $('modalMask').addEventListener('click', closeModalSheet);
-paintThemeBtn();
 
 /* ── nav / fab ──────────────────────────────────────────── */
 document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => goView(b.dataset.go)));
