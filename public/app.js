@@ -12,6 +12,14 @@ const esc = s => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const elFrom = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+/* when a newer app version takes over, refresh the open page once so
+   nobody is ever stuck looking at a stale mix of old/new files */
+if ('serviceWorker' in navigator) {
+  let lhSwReload = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (lhSwReload) return; lhSwReload = true; location.reload();
+  });
+}
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const pad = n => String(n).padStart(2, '0');
 function fmtTime(ts) { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
@@ -702,6 +710,15 @@ function renderChat() {
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; paintSend(); });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
   $('chatSend').addEventListener('click', sendChat);
+  // keep the newest messages in view when the phone keyboard opens, Messenger-style
+  ta.addEventListener('focus', () => setTimeout(() => { scroll.scrollTop = scroll.scrollHeight; }, 350));
+  if (!document.body.dataset.vvBound) {
+    document.body.dataset.vvBound = '1';
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => {
+      const sc = $('chatScroll');
+      if (sc && state.view === 'chat' && !$('view-chat').hidden) sc.scrollTop = sc.scrollHeight;
+    });
+  }
 }
 function chatBubble(it, grp = {}) {
   const me = it.from === ME();
@@ -1086,6 +1103,7 @@ function goView(v) {
   state.view = v; if (v !== 'more') state.moreSub = null;
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   ['home', 'timeline', 'chat', 'more'].forEach(n => { $('view-' + n).hidden = n !== v; });
+  document.body.classList.toggle('chat-on', v === 'chat');
   renderCurrent();
 }
 $('fab').addEventListener('click', () => openCompose('message'));

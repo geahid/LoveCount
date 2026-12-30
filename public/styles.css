@@ -438,3 +438,17 @@ body::before { animation: lhPatternDrift 22s linear infinite; }
 .media-pick.slim { padding: 12px; }
 .compose-tabs { -webkit-overflow-scrolling: touch; }
 .compose-tabs button { white-space: nowrap; }
+
+/* ═══════════ chat input pinned ABOVE the bottom nav ═══════════
+   #view-chat had padding:0, so the input bar sat underneath the
+   absolute navbar and could not be seen or tapped. Give the chat
+   view bottom padding equal to the navbar height so the wrap
+   (and its input bar) ends right at the navbar's top edge. */
+#view-chat:not([hidden]) { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)) !important; }
+#view-chat .chat-wrap { flex: 1 1 auto; min-height: 0; }
+.chat-scroll { min-height: 0; }
+.chat-input { position: relative; z-index: 30; background: rgba(255,251,253,.95); backdrop-filter: blur(10px); border-top: 1px solid #ffe3ef; }
+/* photos never wear the sender-gradient frame, whatever the sender */
+.bubble-row .bubble.media { padding: 0; background: transparent; border: 0; box-shadow: none; }
+/* the + button would sit on top of the chat input — chat has its own buttons */
+body.chat-on .fab { display: none !important; }
