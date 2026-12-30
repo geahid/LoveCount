@@ -138,6 +138,7 @@ app.post('/api/items', (req, res) => {
     mediaType: b.mediaType || (type === 'voice' ? 'audio' : type === 'video' ? 'video' : type === 'photo' ? 'image' : null),
     mime: b.mime || null,
     duration: b.duration ? Number(b.duration) || null : null,
+    reply: b.reply && typeof b.reply === 'object' ? { id: String(b.reply.id || '').slice(0, 64), from: b.reply.from === 'her' ? 'her' : 'him', text: String(b.reply.text || '').slice(0, 200) } : null,
     happened_on: b.happened_on && !isNaN(Date.parse(b.happened_on)) ? new Date(b.happened_on).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
     created_at: Date.now()
   };
@@ -177,6 +178,13 @@ app.delete('/api/items/:id', (req, res) => {
 });
 
 /* ── media upload ──────────────────────────────────────────── */
+app.post('/api/typing', (req, res) => {
+  const { room } = req.query;
+  const b = req.body || {};
+  live.setTyping(room, b.who, !!b.typing);
+  ok(res, { ok: true });
+});
+
 app.post('/api/upload', upload.single('file'), (req, res) => {
   const { room } = req.query;
   if (!db.getRoom(room)) return fail(res, 404, 'Unknown room.');
