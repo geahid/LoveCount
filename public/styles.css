@@ -726,3 +726,14 @@ img, video { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .bubble-row { touch-action: pan-y; transition: transform .18s ease-out; }
 .bubble-row.swiping { transition: none; }
 .viewer-del { right: 112px; }
+
+/* ── v28: themed dialog bubbles + toast ── */
+.lh-dlg-mask { position: fixed; inset: 0; z-index: 120; background: rgba(93,10,42,.38); display: flex; align-items: flex-end; justify-content: center; padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 14px); box-sizing: border-box; }
+.lh-dlg-mask[hidden] { display: none; }
+.lh-dlg { background: #fff; width: min(100%, 420px); border: 2px solid #ffd3e4; border-radius: 22px; padding: 18px 18px 14px; box-shadow: 0 18px 50px rgba(160,10,60,.35); animation: lhPop .22s cubic-bezier(.34,1.56,.64,1) both; }
+.lh-dlg-title { font-weight: 800; font-size: 16px; color: #d0125a; margin-bottom: 6px; }
+.lh-dlg-msg { font-size: 15px; line-height: 1.5; margin-bottom: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.lh-dlg-input { width: 100%; box-sizing: border-box; border: 1.5px solid #ffb9d2; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; margin-bottom: 14px; resize: vertical; background: #fff; color: inherit; }
+.lh-dlg-btns { display: flex; gap: 10px; justify-content: flex-end; }
+.btn.danger { background: linear-gradient(135deg, #ff5c7a, #e0265a); color: #fff; }
+.toast { background: linear-gradient(135deg, #ff5c93, #d0125a); color: #fff; border: 1.5px solid #ffb9d2; font-weight: 600; }

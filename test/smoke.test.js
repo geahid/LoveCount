@@ -16,6 +16,7 @@ test('syntax and shipped security contracts', () => {
   }
 
   const app = read('public/app.js');
+  const css = read('public/styles.css');
   assert.equal(app.includes('1005'), false, 'prod browser bundle must not contain the passcode');
   assert.equal(app.includes('PASSCODE'), false, 'prod browser bundle must not compare a client-side passcode');
   assert.match(app, /functions\/v1\/unlock/);
@@ -29,7 +30,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v27'/);
+  assert.match(app, /APP_VERSION = 'v28'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -51,6 +52,12 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /Question of the day/, 'daily question card must exist');
   assert.match(app, /checkMonthsaryLocal/, 'monthsary local celebration must exist');
   assert.match(app, /zipStoreBlob/, 'backup must be a real zip archive');
+  assert.match(app, /lhConfirm/, 'confirmations must use the themed dialog');
+  assert.match(app, /lhPrompt/, 'text edits must use the themed dialog');
+  assert.doesNotMatch(app, /(?<![A-Za-z_.])confirm\(/, 'no native confirm() dialogs');
+  assert.doesNotMatch(app, /(?<![A-Za-z_.])prompt\(/, 'no native prompt() dialogs');
+  assert.match(css, /lh-dlg/, 'themed dialog styles must ship');
+  assert.match(css, /\.toast \{ background: linear-gradient\(135deg, #ff5c93, #d0125a\)/, 'toast must match the pink theme');
   assert.match(app, /contextmenu/, 'native long-press image menu must be suppressed');
   assert.match(app, /swiping/, 'swipe-to-reply must exist');
   assert.match(app, /viewerDel/, 'viewer unsend must exist');
@@ -66,7 +73,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /lovehub-v27/);
+  assert.match(sw, /lovehub-v28/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
