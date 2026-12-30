@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v43'/);
+  assert.match(app, /APP_VERSION = 'v44'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -72,6 +72,10 @@ test('syntax and shipped security contracts', () => {
   assert.doesNotMatch(app, /[\u{1F300}-\u{1FAFF}]/u, 'no emoji glyphs left in app chrome');
   assert.doesNotMatch(indexPage, /[\u{1F300}-\u{1FAFF}]/u, 'no emoji glyphs left in the page');
   assert.match(app, /QOTD_MARK = '❓ Question of the day'/, 'QOTD data marker must stay intact');
+  assert.match(app, /qotdDayStr/, 'daily question keyed to the Manila date (no UTC flip bug)');
+  assert.match(app, /Ask your own/, 'ask-your-own question entry point must exist');
+  assert.match(app, /lh\.askq::/, 'custom question storage marker must exist');
+  assert.match(css, /qotd-ask/, 'ask button must be styled');
   assert.match(app, /mp-big/, 'compose picker art must be svg');
   assert.doesNotMatch(indexPage, /data-ctab="video"/, 'video sending must be removed');
   assert.match(app, /function vidTileHtml/, 'videos render as poster tiles');
@@ -102,7 +106,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v43/);
+  assert.match(sw, /babiii-v44/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 

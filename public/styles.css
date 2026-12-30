@@ -1368,3 +1368,25 @@ h2.sec { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 
   .bubble-row:last-child .bubble.media img, .sheet { animation: none !important; }
   .tl-item .tl-card:hover, .bubble.media img:not(.vid-poster):hover { transform: none; }
 }
+
+/* ── v44: question of the day — ask your own ─────────────────────────── */
+.qotd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.qotd-ask {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  font-family: 'Caveat', cursive; font-size: 16.5px; line-height: 1;
+  color: var(--pink-deep); background: #fdf3e3;
+  border: 1.5px dashed #dfa0ae; border-radius: 999px; padding: 6px 12px 7px;
+  cursor: pointer; box-shadow: 0 2px 0 rgba(176,74,99,.18);
+  transition: transform .18s ease, background .18s ease;
+}
+.qotd-ask svg { width: 14px; height: 14px; }
+.qotd-ask:hover { background: #fbe9ee; transform: translateY(-1px) rotate(-1deg); }
+.qotd-ask:active { transform: scale(.96); }
+.qotd-by {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: #c08497; margin: 2px 0 5px 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qotd-ask { transition: none; }
+  .qotd-ask:hover, .qotd-ask:active { transform: none; }
+}
