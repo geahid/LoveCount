@@ -1088,3 +1088,92 @@ h2.sec { font-family: 'Caveat', cursive; font-size: 22px; color: var(--ink); }
 .load-older { background: #fffdf7; border: 1.5px dashed #f0b9cd; }
 .img-ph { background: #fff1de; color: #c98a5e; border: 2px dashed #eecfa8; }
 .bubble.media .img-ph { border-radius: 8px; }
+
+/* ═══════════ v41: scrapbook polish — more tape, doodles, folds, handwriting ═══════════ */
+/* scattered doodle layer under everything */
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e8507a' d='M12 2l1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8z'/%3E%3C/svg%3E") 5% 10% / 30px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e8a33d' d='M12 2l1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8z'/%3E%3C/svg%3E") 90% 18% / 24px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%237fb8a5' d='M12 2l1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8z'/%3E%3C/svg%3E") 93% 82% / 28px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e8507a' d='M12 2l1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8z'/%3E%3C/svg%3E") 8% 84% / 22px no-repeat;
+}
+/* washi tape color rotation on timeline cards */
+.tl-item:nth-child(3n) .tl-card::before { background: repeating-linear-gradient(45deg, rgba(255,255,255,.45) 0 6px, rgba(255,255,255,0) 6px 12px), #bfe3c8; transform: translateX(-50%) rotate(2deg); }
+.tl-item:nth-child(4n) .tl-card::before { background: repeating-linear-gradient(45deg, rgba(255,255,255,.45) 0 6px, rgba(255,255,255,0) 6px 12px), #ffd9a8; transform: translateX(-50%) rotate(-4deg); }
+.tl-item:nth-child(5n) .tl-card::before { background: repeating-linear-gradient(45deg, rgba(255,255,255,.45) 0 6px, rgba(255,255,255,0) 6px 12px), #b8dcf2; }
+/* taped hero + mood card + dialog */
+.home-hero { position: relative; }
+.home-hero::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background-image: var(--heart); background-size: 64px 64px; opacity: .16; pointer-events: none; }
+.home-hero > * { position: relative; z-index: 1; }
+.home-hero::after {
+  content: ''; position: absolute; top: -9px; left: 50%; z-index: 3; pointer-events: none;
+  width: 84px; height: 22px; border-radius: 2px; transform: translateX(-50%) rotate(-3deg);
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.45) 0 6px, rgba(255,255,255,0) 6px 12px), #bfe3c8;
+  box-shadow: 0 1px 2px rgba(122,74,42,.18);
+}
+.mood-card { position: relative; }
+.mood-card::before {
+  content: ''; position: absolute; top: -9px; left: 50%; z-index: 3; pointer-events: none;
+  width: 68px; height: 20px; border-radius: 2px; transform: translateX(-50%) rotate(2deg);
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.45) 0 6px, rgba(255,255,255,0) 6px 12px), #ffd9a8;
+  box-shadow: 0 1px 2px rgba(122,74,42,.18);
+}
+.lh-dlg { position: relative; }
+.lh-dlg::before {
+  content: ''; position: absolute; top: -10px; left: 50%; z-index: 3; pointer-events: none;
+  width: 74px; height: 21px; border-radius: 2px; transform: translateX(-50%) rotate(-2deg);
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.45) 0 6px, rgba(255,255,255,0) 6px 12px), #bfe3c8;
+  box-shadow: 0 1px 2px rgba(122,74,42,.18);
+}
+/* milestone tape (inside the clipped card) */
+.ms::before {
+  content: ''; position: absolute; top: 3px; left: 50%; z-index: 2; pointer-events: none;
+  width: 60px; height: 17px; border-radius: 2px; transform: translateX(-50%) rotate(-2deg);
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.5) 0 6px, rgba(255,255,255,0) 6px 12px), rgba(255,255,255,.55);
+  box-shadow: 0 1px 2px rgba(122,74,42,.15);
+}
+/* stitched halo around the day ring */
+.ring-wrap::before { content: ''; position: absolute; inset: -7px; border: 2px dashed #eecfa8; border-radius: 50%; pointer-events: none; }
+/* die-cut sticker halos */
+.avatar { border: 2.5px solid #fffdf8; box-shadow: 2px 2px 0 rgba(122,74,42,.15); }
+.mood-preview svg { filter: drop-shadow(0 0 2px #fffdf8) drop-shadow(0 0 2px #fffdf8) drop-shadow(3px 4px 6px rgba(122,74,42,.25)); }
+.rx-sticker { filter: drop-shadow(0 0 1.5px #fffdf8) drop-shadow(0 0 1.5px #fffdf8); }
+.fab { border: 2.5px solid #fffdf8; }
+.ping-btn { border: 3px solid #fffdf8; }
+/* page-corner folds */
+.qotd-card { position: relative; }
+.qotd-card::before {
+  content: ''; position: absolute; top: -9px; left: 50%; z-index: 3; pointer-events: none;
+  width: 70px; height: 20px; border-radius: 2px; transform: translateX(-50%) rotate(-4deg);
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.45) 0 6px, rgba(255,255,255,0) 6px 12px), #ffd9a8;
+  box-shadow: 0 1px 2px rgba(122,74,42,.18);
+}
+.qotd-card::after {
+  content: ''; position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; pointer-events: none;
+  background: linear-gradient(315deg, rgba(201,154,99,.18) 0%, #f7e8c8 48%, #fff8ec 52%, #fdf1de 100%);
+  border-radius: 0 0 16px 0;
+}
+.toast { position: relative; font-family: 'Caveat', cursive; font-size: 19px; }
+.toast::after {
+  content: ''; position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; pointer-events: none;
+  background: linear-gradient(315deg, rgba(160,110,40,.25) 0%, #ffe9a8 48%, #fff3c9 52%, #ffe9a8 100%);
+  border-radius: 0 0 12px 0;
+}
+/* more handwriting */
+h2.sec { text-decoration: underline wavy rgba(232,80,122,.55); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.day-sep span { font-family: 'Caveat', cursive; font-size: 15px; color: #9a6a4a; }
+.tl-badge .t { font-family: 'Caveat', cursive; font-size: 17px; }
+.ms .d { font-family: 'Caveat', cursive; font-size: 16.5px; }
+.qotd-q { font-family: 'Caveat', cursive; font-size: 20px; }
+.empty { font-family: 'Caveat', cursive; font-size: 17px; }
+/* ruled notebook lines in writing areas */
+.compose-body textarea { background-image: repeating-linear-gradient(transparent 0 21px, rgba(201,154,99,.16) 21px 22px); background-position: 0 6px; }
+.qotd-card textarea { background-image: repeating-linear-gradient(transparent 0 21px, rgba(201,154,99,.16) 21px 22px); background-position: 0 4px; }
+/* sheet handle becomes a washi strip */
+.sheet-head::before {
+  width: 58px; height: 15px; top: 5px; border-radius: 3px;
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.45) 0 5px, rgba(255,255,255,0) 5px 10px), #f9b8c8;
+  box-shadow: 0 1px 2px rgba(122,74,42,.15);
+}
