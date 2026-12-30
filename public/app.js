@@ -673,43 +673,54 @@ function renderChat() {
   const chat = state.items.filter(i => ['message', 'photo', 'video', 'voice'].includes(i.type))
     .sort((a, b) => a.created_at - b.created_at);
   let html = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div>
-    <div class="typing" id="typing"></div>
     <div class="chat-input">
-      <button class="oi" id="chatAttach" aria-label="Add photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
-      <textarea id="chatText" rows="1" placeholder="Message ${esc(NAME(OTHER(ME())))}…"></textarea>
-      <button class="send" id="chatSend" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6z"/></svg></button>
+      <button class="oi" id="chatAttach" aria-label="Send a photo or video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
+      <button class="oi" id="chatVoice" aria-label="Send a voice note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <div class="pill">
+        <textarea id="chatText" rows="1" placeholder="Message ${esc(NAME(OTHER(ME())))}…"></textarea>
+        <button class="send" id="chatSend" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6z"/></svg></button>
+      </div>
     </div></div>`;
   v.innerHTML = html;
   const scroll = $('chatScroll');
   let lastDay = '';
-  chat.forEach(it => {
+  const sameGroup = (a, b) => a && b && a.from === b.from && fmtDay(a.created_at) === fmtDay(b.created_at) && Math.abs(b.created_at - a.created_at) < 300000;
+  chat.forEach((it, idx) => {
     const day = fmtDay(it.created_at);
     if (day !== lastDay) { scroll.appendChild(elFrom(`<div class="day-sep"><span>${day}</span></div>`)); lastDay = day; }
-    scroll.appendChild(chatBubble(it));
+    scroll.appendChild(chatBubble(it, { first: !sameGroup(chat[idx - 1], it), last: !sameGroup(it, chat[idx + 1]) }));
   });
-  if (!chat.length) scroll.appendChild(elFrom(`<div class="empty"><span class="e">💬</span>Say the first hello. Your messages, photos, videos & voice notes live here.</div>`));
+  if (!chat.length) {
+    scroll.appendChild(elFrom(`<div class="chat-empty"><div class="av-stack"><span class="avatar av-him">${esc(NAME('him').charAt(0))}</span><span class="avatar av-her">${esc(NAME('her').charAt(0))}</span></div><div class="ce-title">Say hello to ${esc(NAME(OTHER(ME())))} 👋</div><div class="ce-sub">Your messages, photos, videos and voice notes will live here.</div></div>`));
+  }
   scroll.scrollTop = scroll.scrollHeight;
 
-  $('chatAttach').addEventListener('click', () => openCompose('photo'));
+  $('chatAttach').addEventListener('click', () => openCompose('photo', true));
+  $('chatVoice').addEventListener('click', () => openCompose('voice'));
   const ta = $('chatText');
-  ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; });
+  const paintSend = () => $('chatSend').classList.toggle('ready', ta.value.trim().length > 0);
+  ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; paintSend(); });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
   $('chatSend').addEventListener('click', sendChat);
 }
-function chatBubble(it) {
+function chatBubble(it, grp = {}) {
   const me = it.from === ME();
-  let inner = '';
-  if (it.type === 'photo') inner = `<img src="${esc(it.media)}" data-open="${it.id}" alt="">${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ''}`;
-  else if (it.type === 'video') inner = `<video src="${esc(it.media)}" data-open="${it.id}" controls preload="metadata" style="border-radius:13px;max-width:220px;max-height:280px"></video>${it.caption ? `<div class="cap">${esc(it.caption)}</div>` : ''}`;
-  else if (it.type === 'voice') inner = `<audio src="${esc(it.media)}" controls style="width:200px"></audio>`;
-  else inner = esc(it.text || '');
-  return elFrom(`<div class="bubble-row ${me ? 'me' : 'them'}">
-    <div class="bubble ${['photo', 'video', 'voice'].includes(it.type) ? 'media' : ''}">${inner}<span class="tm">${fmtTime(it.created_at)}</span></div>
+  let main = '', cap = '';
+  if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(it.media)}" data-open="${it.id}" alt=""></div>`;
+  else if (it.type === 'video') main = `<div class="bubble media"><video src="${esc(it.media)}" data-open="${it.id}" controls preload="metadata"></video></div>`;
+  else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(it.media)}" controls></audio></div>`;
+  else main = `<div class="bubble">${esc(it.text || '')}</div>`;
+  if ((it.type === 'photo' || it.type === 'video') && it.caption) cap = `<div class="cap-bubble">${esc(it.caption)}</div>`;
+  const time = grp.last ? `<span class="msg-time">${fmtTime(it.created_at)}</span>` : '';
+  return elFrom(`<div class="bubble-row ${me ? 'me' : 'them'}${grp.first ? ' first' : ''}${grp.last ? ' last' : ''}">
+    <div class="avatar ${it.from === 'him' ? 'av-him' : 'av-her'}">${esc(NAME(it.from).charAt(0))}</div>
+    <div class="bubble-col">${main}${cap}${time}</div>
   </div>`);
 }
 async function sendChat() {
   const ta = $('chatText'); const text = ta.value.trim(); if (!text) return;
   ta.value = ''; ta.style.height = 'auto';
+  const snd = $('chatSend'); if (snd) snd.classList.remove('ready');
   try { await api('POST', '/api/items', { type: 'message', from: ME(), text, happened_on: todayStr() }); }
   catch (e) { errbar(e.message); }
 }
@@ -876,11 +887,13 @@ function renderProfile(v, back) {
 /* ══════════════════════════════════════════════════════════
    COMPOSE (message / photo / video / voice / note)
    ══════════════════════════════════════════════════════════ */
-function openCompose(tab) {
+function openCompose(tab, autoPick = false) {
   state.compose = { tab, text: '', media: null, caption: '', happened_on: todayStr() };
   $('composeMask').hidden = false; $('composeSheet').hidden = false;
   document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('on', b.dataset.ctab === tab));
   paintCompose();
+  // From the chat photo button: open the gallery right away (same tap gesture).
+  if (autoPick && (tab === 'photo' || tab === 'video')) { const g = $('cFileGallery'); if (g) g.click(); }
 }
 function closeCompose() { $('composeMask').hidden = true; $('composeSheet').hidden = true; state.compose = null; stopRec(); }
 $('composeMask').addEventListener('click', closeCompose);
@@ -900,23 +913,34 @@ function paintCompose() {
     html = mediaPicker(c.tab) + (c.media ? previewMedia(c) : '') +
       `<textarea id="cCap" placeholder="Say something about it…" maxlength="4000">${esc(c.caption)}</textarea>${dateField}`;
   } else if (c.tab === 'voice') {
-    html = voiceUI(c) + (c.media ? previewMedia(c) : '') +
+    html = voiceUI(c) + `<div class="media-pick slim"><button type="button" class="mp-btn" id="pickAudio">🎵 Choose an audio file instead</button><input type="file" id="cFileAudio" accept="audio/*" hidden></div>` + (c.media ? previewMedia(c) : '') +
       `<textarea id="cCap" placeholder="A caption for your voice note…" maxlength="4000">${esc(c.caption)}</textarea>${dateField}`;
   }
   const label = { message: 'Share', note: 'Save note', photo: 'Share photo', video: 'Share video', voice: 'Share voice note' }[c.tab];
   body.innerHTML = html + `<button class="btn primary block" id="cSend">${label}</button>`;
 
   if (c.tab === 'photo' || c.tab === 'video') wireMediaInput(c.tab);
-  if (c.tab === 'voice') wireVoice();
+  if (c.tab === 'voice') {
+    wireVoice();
+    wireFileInput('cFileAudio', 'voice');
+    const ab = $('pickAudio');
+    if (ab) ab.onclick = () => $('cFileAudio').click();
+  }
   $('cSend').onclick = () => submitCompose();
 }
 function mediaPicker(tab) {
-  const accept = tab === 'photo' ? 'image/*' : 'video/*';
-  return `<label class="media-pick" id="pickLabel">
-      <div class="e">${tab === 'photo' ? '📷' : '🎬'}</div>
-      <div>Tap to choose a ${tab}</div>
-      <input type="file" id="cFile" accept="${accept}" ${tab === 'photo' ? 'capture="environment"' : ''} hidden>
-    </label>`;
+  const isPhoto = tab === 'photo';
+  const accept = isPhoto ? 'image/*' : 'video/*';
+  return `<div class="media-pick">
+      <div class="e">${isPhoto ? '📷' : '🎬'}</div>
+      <div class="mp-title">Add a ${isPhoto ? 'photo' : 'video'}</div>
+      <div class="mp-row">
+        <button type="button" class="mp-btn" id="pickGallery">🖼️ Gallery</button>
+        <button type="button" class="mp-btn primary" id="pickCamera">${isPhoto ? '📸 Take photo' : '🎥 Record video'}</button>
+      </div>
+      <input type="file" id="cFileGallery" accept="${accept}" hidden>
+      <input type="file" id="cFileCamera" accept="${accept}" capture="environment" hidden>
+    </div>`;
 }
 function previewMedia(c) {
   if (c.mediaType === 'video') return `<div class="media-preview"><video src="${esc(c.media)}" controls style="width:100%"></video></div>`;
@@ -930,14 +954,20 @@ function voiceUI(c) {
     <div class="muted" style="font-size:12px">tap to record, tap again to stop</div>
   </div>`;
 }
-function wireMediaInput(tab) {
-  const inp = $('cFile'); if (!inp) return;
+function wireFileInput(id, tab) {
+  const inp = $(id); if (!inp) return;
   inp.addEventListener('change', async () => {
-    const f = inp.files[0]; if (!f) return;
+    const f = inp.files && inp.files[0]; if (!f) return;
     await uploadPending(f, tab);
     paintCompose();
   });
-  $('pickLabel').addEventListener('click', () => inp.click());
+}
+function wireMediaInput(tab) {
+  wireFileInput('cFileGallery', tab);
+  wireFileInput('cFileCamera', tab);
+  const g = $('pickGallery'), c = $('pickCamera');
+  if (g) g.onclick = () => $('cFileGallery').click();
+  if (c) c.onclick = () => $('cFileCamera').click();
 }
 async function sbUpload(file) {
   // Upload straight from the phone to Supabase Storage (bypasses Vercel's 4.5 MB function limit).
