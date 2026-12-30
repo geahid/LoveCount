@@ -1,6 +1,7 @@
 /* LoveHub service worker — caches the app shell so it opens instantly and
-   works offline. Live data always comes from the network when online. */
-const CACHE = 'lovehub-v6';
+   works offline. When online the freshest files are always served first
+   (network-first), so the app can never get stuck on a stale mix. */
+const CACHE = 'lovehub-v7';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -19,11 +20,14 @@ self.addEventListener('fetch', e => {
   // never intercept cross-origin requests (Supabase REST/Storage are always live)
   if (url.origin !== location.origin) return;
   e.respondWith(
-    caches.match(req).then(cached => cached || fetch(req).then(res => {
-      if (res.ok && (url.origin === location.origin)) {
-        const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy));
+    fetch(req).then(res => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(req, copy));
       }
       return res;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() =>
+      caches.match(req).then(cached => cached || caches.match('./index.html'))
+    )
   );
 });
