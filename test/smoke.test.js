@@ -27,6 +27,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /collectAndSign\(\)\.then/, 'media signing must not block first render');
   assert.match(app, /setBootProgress\(/, 'splash progress milestones');
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
+  assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
 
   const indexHtml = read('public/index.html');
   assert.ok(indexHtml.indexOf('boot-guard.js') > -1 && indexHtml.indexOf('boot-guard.js') < indexHtml.indexOf('app.js'), 'boot-guard must load before app.js');
@@ -35,7 +36,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /lovehub-v13/);
+  assert.match(sw, /lovehub-v14/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
