@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v26';
+const APP_VERSION = 'v27';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -346,6 +346,10 @@ function logErr(msg) {
   } catch {}
 }
 window.addEventListener('error', e => logErr(e.message || 'error'));
+document.addEventListener('contextmenu', e => {
+  const t = e.target;
+  if (t && t.closest && (t.closest('img, video') || t.closest('.chat-scroll, .tl-item, .viewer, .avatar'))) e.preventDefault();
+});
 window.addEventListener('unhandledrejection', e => logErr(e.reason || 'promise rejected'));
 const sbTs = v => (v == null ? null : Date.parse(v) || null);
 const roomFromRow = r => ({ code: r.code, start: r.start, createdBy: r.created_by, createdAt: sbTs(r.created_at), nameHim: r.name_him, nameHer: r.name_her, avatarHim: r.avatar_him || null, avatarHer: r.avatar_her || null });
@@ -1351,6 +1355,7 @@ function renderTimeline() {
   });
   v.querySelectorAll('[data-fav]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); const it = state.items.find(x => x.id === n.dataset.fav); if (it) toggleFav(it); }));
   v.querySelectorAll('[data-editcap]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); const it = state.items.find(x => x.id === n.dataset.editcap); if (it) editCaptionOf(it); }));
+  v.querySelectorAll('[data-delitem]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); delItem(n.dataset.delitem); }));
   v.querySelectorAll('[data-open]').forEach(n => n.addEventListener('click', () => openViewerById(n.dataset.open)));
 }
 function addMonthsStr(start, k) {
@@ -1371,7 +1376,7 @@ function timelineItem(it) {
   return `<div class="tl-item" data-mid="${it.id}">
     <div class="tl-rail"><div class="tl-dot"></div></div>
     <div class="tl-card">
-      <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span><span class="tl-acts">${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" class="tl-act" data-editcap="${it.id}" aria-label="Edit caption">✏️</button>` : ''}<button type="button" class="tl-act ${it.fav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${it.fav ? '⭐' : '☆'}</button></span></div>
+      <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span><span class="tl-acts">${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" class="tl-act" data-editcap="${it.id}" aria-label="Edit caption">✏️</button>` : ''}${it.from === ME() ? `<button type="button" class="tl-act" data-delitem="${it.id}" aria-label="Unsend / delete this">🗑</button>` : ''}<button type="button" class="tl-act ${it.fav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${it.fav ? '⭐' : '☆'}</button></span></div>
       ${cap ? `<div class="txt">${esc(cap)}</div>` : ''}
       ${media}
     </div>
@@ -1590,8 +1595,44 @@ function wireChatShell() {
     }, 450);
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => scroll.addEventListener(ev, () => clearTimeout(lpTimer), { passive: true }));
+  /* swipe a bubble sideways → reply (Messenger-style). Rows carry
+     touch-action: pan-y, so vertical scrolling stays native while
+     horizontal drags reach us as pointermove events. */
+  let swipe = null;
+  scroll.addEventListener('pointerdown', e => {
+    const row = e.target.closest('[data-react]');
+    if (!row || e.target.closest('a') || e.target.closest('button') || e.target.closest('audio') || e.target.closest('video') || e.target.closest('input') || e.target.closest('textarea')) { swipe = null; return; }
+    swipe = { id: e.pointerId, row, x0: e.clientX, y0: e.clientY, dx: 0, engaged: false };
+  }, { passive: true });
+  scroll.addEventListener('pointermove', e => {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const dx = e.clientX - swipe.x0, dy = e.clientY - swipe.y0;
+    if (!swipe.engaged) {
+      if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      swipe.engaged = true;
+      clearTimeout(lpTimer);
+      swipe.row.classList.add('swiping');
+    }
+    swipe.dx = dx;
+    swipe.row.style.transform = `translateX(${Math.max(-90, Math.min(90, dx * 0.62))}px)`;
+  }, { passive: true });
+  const endSwipe = e => {
+    if (!swipe || (e.pointerId !== undefined && e.pointerId !== swipe.id)) return;
+    const sw = swipe; swipe = null;
+    sw.row.classList.remove('swiping');
+    sw.row.style.transform = '';
+    if (sw.engaged && Math.abs(sw.dx) >= 62) {
+      const it = state.items.find(x => x.id === sw.row.dataset.react);
+      if (it) { closeActions(); setReply(it); buzz(18); }
+    }
+  };
+  scroll.addEventListener('pointerup', endSwipe);
+  scroll.addEventListener('pointercancel', endSwipe);
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#chatActions')) closeActions(); }, true);
-  scroll.addEventListener('click', e => { if (Date.now() - lpFiredAt < 700) { e.preventDefault(); e.stopPropagation(); } }, true);
+  scroll.addEventListener('click', e => {
+    if (e.target.closest('#chatActions')) { lpFiredAt = 0; return; } // unsend/react taps right after long-press must land
+    if (Date.now() - lpFiredAt < 700) { e.preventDefault(); e.stopPropagation(); lpFiredAt = 0; }
+  }, true);
   scroll.addEventListener('dblclick', e => {
     const row = e.target.closest('[data-react]');
     if (!row || e.target.closest('.bubble.media') || e.target.closest('audio') || e.target.closest('a')) return;
@@ -2276,12 +2317,14 @@ function openViewer(it) {
   stage.appendChild(wrap);
   const fvBtn = $('viewerFav'); if (fvBtn) fvBtn.textContent = it.fav ? '⭐' : '☆';
   const edBtn = $('viewerEdit'); if (edBtn) edBtn.hidden = !(it.from === ME() && ['photo', 'video', 'voice'].includes(it.type));
+  const delBtn = $('viewerDel'); if (delBtn) delBtn.hidden = it.from !== ME();
   $('viewer').hidden = false;
   lhPushOverlay('viewer');
 }
 function closeViewer() { $('viewer').hidden = true; lhPopOverlay('viewer'); }
 $('viewerX').onclick = closeViewer;
 $('viewerFav').onclick = () => { const it = viewerItem; if (it) toggleFav(it); };
+$('viewerDel').onclick = async () => { const it = viewerItem; if (it && await delItem(it.id)) closeViewer(); };
 $('viewerEdit').onclick = () => { const it = viewerItem; if (it) editCaptionOf(it); };
 $('viewerShare').onclick = async () => {
   const it = viewerItem; if (!it) return;
@@ -2294,15 +2337,33 @@ $('viewerShare').onclick = async () => {
 $('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') closeViewer(); });
 
 async function delItem(id) {
-  if (!confirm('Delete this?')) return;
+  if (!confirm('Delete this? Unsend it for both of you 💌')) return false;
+  const it = state.items.find(i => i.id === id);
   try {
     await api('DELETE', '/api/items/' + id);
     state.items = state.items.filter(i => i.id !== id);
     knownItemIds.delete(id);
     saveCache();
     renderCurrent();
-    toast('Deleted');
-  } catch (e) { errbar(e.message); }
+    toast('Unsend done 💌');
+    if (it && useSupabase) deleteMediaFiles(it).catch(() => {});
+    return true;
+  } catch (e) { errbar(e.message); return false; }
+}
+async function deleteMediaFiles(it) {
+  // Unsend should take the photo/video/voice file itself off the server,
+  // not just its row. Best-effort: a leftover file in the private bucket
+  // is invisible to the app either way.
+  for (const v of [it.media, it.thumb]) {
+    const pth = mediaPathOf(v);
+    if (!pth || /^https?:\/\//i.test(String(pth)) || String(pth).startsWith('blob:') || String(pth).startsWith('data:') || String(pth).startsWith('/')) continue;
+    try {
+      await fetch(SUPABASE_URL + '/storage/v1/object/' + MEDIA_BUCKET + '/' + String(pth).split('/').map(encodeURIComponent).join('/'), {
+        method: 'DELETE',
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer() }
+      });
+    } catch {}
+  }
 }
 
 /* ── theme, search, install ─────────────────────────────── */

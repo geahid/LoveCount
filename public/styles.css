@@ -719,3 +719,10 @@ button.tl-act { background: none; border: 0; font-size: 15px; line-height: 1; pa
 .qotd-card textarea { width: 100%; box-sizing: border-box; border: 1.5px solid #ffb9d2; border-radius: 12px; padding: 9px 11px; font: inherit; font-size: 14px; resize: vertical; margin-bottom: 9px; background: #fff; color: inherit; }
 .ms-banner { background: linear-gradient(135deg, #ff5c93, #d0125a); color: #fff; border-radius: 18px; padding: 14px 16px; margin-top: 14px; font-weight: 800; font-size: 17px; text-align: center; box-shadow: 0 6px 18px rgba(208,18,90,.25); }
 .ms-banner-sub { font-size: 12px; font-weight: 600; opacity: .92; margin-top: 3px; }
+
+/* ── v27: long-press polish ── */
+img, video { -webkit-touch-callout: none; -webkit-user-drag: none; }
+.bubble-col { position: relative; }
+.bubble-row { touch-action: pan-y; transition: transform .18s ease-out; }
+.bubble-row.swiping { transition: none; }
+.viewer-del { right: 112px; }
