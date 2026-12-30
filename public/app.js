@@ -106,7 +106,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v52';
+const APP_VERSION = 'v53';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -1490,14 +1490,14 @@ function renderHome() {
   const C = 2 * Math.PI * 86;
   const ms = start ? nextMonthsary() : null;
   const an = start ? nextAnniversary() : null;
-  let progress = '';
+  let progressPct = 0, progressLabel = '';
   if (start && ms) {
     const kNow = monthsSince(start, todayStr());
     const lastD = addMonthsStr(start, kNow), nextD = addMonthsStr(start, kNow + 1);
     const t = new Date(todayStr() + 'T00:00:00').getTime();
     const a = new Date(lastD + 'T00:00:00').getTime(), b = new Date(nextD + 'T00:00:00').getTime();
-    const pct = b > a ? Math.max(0, Math.min(100, Math.round((t - a) / (b - a) * 100))) : 0;
-    progress = `<div class="ms-progress"><div class="ms-track"><div class="ms-fill" style="width:${pct}%"></div></div><div class="ms-plabel"> ${pct}% of the way to your ${ord(kNow + 1)} monthsary</div></div>`;
+    progressPct = b > a ? Math.max(0, Math.min(100, Math.round((t - a) / (b - a) * 100))) : 0;
+    progressLabel = `${progressPct}% of the way to your ${ord(kNow + 1)} monthsary`;
   }
   const plus = state.itemsComplete ? '' : '+';
   const memories = state.items.filter(i => ['photo', 'video'].includes(i.type)).length;
@@ -1505,14 +1505,17 @@ function renderHome() {
   const voice = state.items.filter(i => i.type === 'voice').length;
   const notes = state.items.filter(i => i.type === 'note' && !isGhost(i)).length;
 
-  let msCard = '', anCard = '';
-  if (start) {
-    msCard = `<div class="ms m"><div class="k">Next monthsary</div><div class="n">${ms.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div><div class="d">in ${daysUntil(ms)} day${daysUntil(ms) === 1 ? '' : 's'}</div></div>`;
-    anCard = `<div class="ms a"><div class="k">Next anniversary</div><div class="n">${an.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div><div class="d">in ${daysUntil(an)} day${daysUntil(an) === 1 ? '' : 's'}</div></div>`;
-  } else {
-    msCard = `<div class="ms m"><div class="k">Set your day</div><div class="n">Add start</div><div class="d">in Profile</div></div>`;
-    anCard = `<div class="ms a"><div class="k">Count up</div><div class="n">together</div><div class="d">love you</div></div>`;
-  }
+  const countdownHtml = start ? `<div class="countdown-card">
+    <div class="cd-cell"><div class="k">Next monthsary</div><div class="n">${ms.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div><div class="d">in ${daysUntil(ms)} day${daysUntil(ms) === 1 ? '' : 's'}</div></div>
+    <div class="cd-div"></div>
+    <div class="cd-cell"><div class="k">Next anniversary</div><div class="n">${an.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div><div class="d">in ${daysUntil(an)} day${daysUntil(an) === 1 ? '' : 's'}</div></div>
+    <div class="cd-track"><div class="cd-fill" style="width:${progressPct}%"></div></div>
+    <div class="cd-plabel">${progressLabel}</div>
+  </div>` : `<div class="countdown-card">
+    <div class="cd-cell"><div class="k">Set your day</div><div class="n">Add start</div><div class="d">in Profile</div></div>
+    <div class="cd-div"></div>
+    <div class="cd-cell"><div class="k">Count up</div><div class="n">together</div><div class="d">love you</div></div>
+  </div>`;
 
   const recent = state.items.filter(i => !isGhost(i)).sort((a, b) => b.created_at - a.created_at).slice(0, 3);
   const moodOf = w => state.moods.find(m => m.who === w);
@@ -1593,10 +1596,10 @@ function renderHome() {
       <div class="hh-sub">our little corner of forever </div>
     </div>
     </div>
-    <div class="milestones">${msCard}${anCard}</div>
-    ${progress}
+    ${countdownHtml}
     ${nextPlanHtml}
     ${recapHtml}
+    <div class="today-sheet">
     <div class="mood-card" id="homeMoods" role="button" aria-label="How we feel — tap to update">
       <div class="mood-head"><span class="mh-title">${ic('heart', '', true)} How we feel</span><span class="mood-edit">tap to update ›</span></div>
       <div class="mood-pair">
@@ -1614,10 +1617,11 @@ function renderHome() {
     ${(()=>{ try { const chDone = state.items.some(i => i.type === 'photo' && i.from === ME() && (i.happened_on || '') === qotdDayStr() && (i.caption || '').includes('Daily challenge')); return `<div class="home-card home-challenge-card">${ic('star', 'ic-sm')}<div class="hc-body"><div class="hc-title">Today’s photo challenge</div><div class="hc-sub">${esc(challengePromptForToday())}${chDone ? ' — done today ✓' : ''}</div></div></div>`; } catch { return ''; } })()}
     ${qotdCard}
     ${otdHtml}
-    <div class="quick">
-      <div class="q" data-q="photo"><div class="e">${ic('camera')}</div><div class="c">${memories}${plus}</div><div class="l">memories</div></div>
-      <div class="q" data-q="chat"><div class="e">${ic('chat')}</div><div class="c">${msgs}${plus}</div><div class="l">messages</div></div>
-      <div class="q" data-q="all"><div class="e">${ic('mic')}</div><div class="c">${voice + notes}${plus}</div><div class="l">notes & voice</div></div>
+    </div>
+    <div class="quickline">
+      <button type="button" class="ql-item" data-q="photo">${ic('camera', 'ic-sm')}<span class="ql-c">${memories}${plus}</span><span class="ql-l">memories</span></button>
+      <button type="button" class="ql-item" data-q="chat">${ic('chat', 'ic-sm')}<span class="ql-c">${msgs}${plus}</span><span class="ql-l">messages</span></button>
+      <button type="button" class="ql-item" data-q="all">${ic('mic', 'ic-sm')}<span class="ql-c">${voice + notes}${plus}</span><span class="ql-l">notes &amp; voice</span></button>
     </div>
     <h2 class="sec">Latest moments <small>tap Timeline for all</small></h2>
     <div id="homeRecent"></div>
