@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v36'/);
+  assert.match(app, /APP_VERSION = 'v37'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -80,6 +80,10 @@ test('syntax and shipped security contracts', () => {
   assert.doesNotMatch(app, /<video[^>]*preload="metadata"[^>]*data-open/, 'no inline videos in lists');
   assert.match(app, /fixBrokenImgs/, 'signed URLs must repair broken images');
   assert.match(app, /imgPlaceholder/, 'broken images become placeholder tiles');
+  assert.match(app, /repairPlaceholders/, 'stuck photo tiles must be re-signed by a sweeper');
+  assert.match(app, /signMediaPaths\(due, false, true\)/, 'sweeper must force re-sign stuck paths');
+  assert.match(app, /delete signedMap/, 'failed signed URLs must be evicted so they can be re-signed');
+  assert.match(app, /lh\.signedMap\.v1/, 'signed URLs must persist across app restarts');
   assert.match(css, /\.toast \{ background: linear-gradient\(135deg, #ff5c93, #d0125a\)/, 'toast must match the pink theme');
   assert.match(app, /contextmenu/, 'native long-press image menu must be suppressed');
   assert.match(app, /swiping/, 'swipe-to-reply must exist');
@@ -96,7 +100,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v36/);
+  assert.match(sw, /babiii-v37/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 

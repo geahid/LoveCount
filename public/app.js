@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v36';
+const APP_VERSION = 'v37';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -188,6 +188,14 @@ async function sbFetch(path, opt = {}, _retried = false) {
 
 /* ── signed media URLs (private bucket) ──────────────────── */
 let signedMap = {};
+try { signedMap = JSON.parse(localStorage.getItem('lh.signedMap.v1') || '{}') || {}; } catch { signedMap = {}; }
+function saveSignedMap() {
+  try {
+    const keys = Object.keys(signedMap);
+    if (keys.length > 800) keys.slice(0, keys.length - 800).forEach(k => delete signedMap[k]);
+    localStorage.setItem('lh.signedMap.v1', JSON.stringify(signedMap));
+  } catch {}
+}
 const mediaPathOf = m => {
   if (!m || !useSupabase) return m;
   const i = String(m).indexOf('/lovecount-media/');
@@ -250,6 +258,8 @@ document.addEventListener('error', e => {
     t.src = signedMap[p];
     return;
   }
+  delete signedMap[p];
+  saveSignedMap();
   imgPlaceholder(t, p);
   scheduleSignRetry();
   logErr('img load failed: ' + p + ' (' + (src.indexOf('/object/sign/') >= 0 ? 'signed' : 'public') + ')');
@@ -290,7 +300,31 @@ function scheduleSignRetry() {
   if (now - __signRetryAt < 30000) return;
   __signRetryAt = now;
   fixBrokenImgs();
-  collectAndSign().then(() => fixBrokenImgs()).catch(() => {});
+  repairPlaceholders();
+}
+/* Self-healing sweeper: force re-signs the exact paths still stuck as
+   placeholder tiles (or stranded on a failed public fallback) and swaps
+   the real photos in. Runs on every poll tick, on tab return, and from
+   the image watchdog — so a photo can never stay a tile just because
+   one retry raced a network dip or a signed link went stale. A link
+   that fails in an <img> is evicted from signedMap by the watchdog, and
+   force signMediaPaths re-signs regardless of cached entries. */
+let __phTryAt = {};
+function repairPlaceholders() {
+  const stuck = new Set();
+  document.querySelectorAll('.img-ph[data-mp]').forEach(el => { if (el.dataset.mp) stuck.add(el.dataset.mp); });
+  document.querySelectorAll('img[data-mp]').forEach(el => {
+    const s = el.getAttribute('src') || '';
+    if (s.indexOf('/object/public/') >= 0 && el.dataset.mp) stuck.add(el.dataset.mp);
+  });
+  const now = Date.now();
+  const due = [...stuck].filter(p => now - (__phTryAt[p] || 0) >= 30000);
+  // Nothing due: just swap in whatever is already signed. When paths ARE
+  // due, wait for the forced re-sign instead of converting tiles with a
+  // possibly-stale cached link — signMediaPaths runs fixBrokenImgs itself.
+  if (!due.length) { fixBrokenImgs(); return; }
+  due.forEach(p => { __phTryAt[p] = now; });
+  signMediaPaths(due, false, true).then(() => fixBrokenImgs()).catch(() => {});
 }
 /* When signing lands, swap signed URLs into any image still showing a
    failed public fallback (home recent, timeline, chat — hidden views
@@ -317,15 +351,15 @@ function fixBrokenImgs() {
     el.src = url;
   });
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) fixBrokenImgs(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) repairPlaceholders(); });
 
 document.addEventListener('load', e => {
   const t = e.target;
   if (t && t.tagName === 'IMG') t.classList.remove('img-dead');
 }, true);
-async function signMediaPaths(paths, _retried = false) {
+async function signMediaPaths(paths, _retried = false, force = false) {
   let signedCount = 0;
-  const need = [...new Set((paths || []).filter(p => p && useSupabase && !signedMap[p] && !String(p).startsWith('http') && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')))];
+  const need = [...new Set((paths || []).filter(p => p && useSupabase && (force || !signedMap[p]) && !String(p).startsWith('http') && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')))];
   for (let i = 0; i < need.length; i += 200) {
     try {
       const r = await fetchTimeout(SUPABASE_URL + '/storage/v1/object/sign/lovecount-media', {
@@ -334,14 +368,14 @@ async function signMediaPaths(paths, _retried = false) {
         body: JSON.stringify({ paths: need.slice(i, i + 200), expiresIn: 604800 })
       }, 10000);
       if (r.status === 401 && !_retried && getTokens()) {
-        if (await sbRefresh()) return signMediaPaths(paths, true);
+        if (await sbRefresh()) return signMediaPaths(paths, true, force);
       }
       if (!r.ok) { logErr('media sign failed: HTTP ' + r.status); if (signedCount) fixBrokenImgs(); return signedCount; }
       const d = await r.json();
       (Array.isArray(d) ? d : []).forEach(o => { if (o && o.signedURL) { signedMap[o.path] = o.signedURL.startsWith('http') ? o.signedURL : SUPABASE_URL + o.signedURL; signedCount++; } });
     } catch (e) { logErr('media sign failed: ' + ((e && e.message) || e)); if (signedCount) fixBrokenImgs(); return signedCount; }
   }
-  if (signedCount) fixBrokenImgs();
+  if (signedCount) { saveSignedMap(); fixBrokenImgs(); }
   return signedCount;
 }
 async function collectAndSign() {
@@ -669,6 +703,7 @@ async function pollOnce() {
       saveCache();
       collectAndSign().then(n => { if (n > 0) renderCurrent(); }).catch(() => {});
     }
+    repairPlaceholders();
     if (JSON.stringify(moodsR.moods) !== JSON.stringify(state.moods)) {
       state.moods = moodsR.moods;
       if (state.moreSub === 'moods') renderMore();
@@ -2151,7 +2186,7 @@ function renderProfile(v, back) {
   });
   $('signout').onclick = () => {
     localStorage.removeItem('lh.room'); localStorage.removeItem('lh.who'); localStorage.removeItem('lh.unlocked'); localStorage.removeItem(SB_TOKENS_KEY);
-    localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); localStorage.removeItem(CHAT_SEEN_KEY); signedMap = {};
+    localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); localStorage.removeItem(CHAT_SEEN_KEY); localStorage.removeItem('lh.signedMap.v1'); signedMap = {}; __phTryAt = {};
     location.reload();
   };
 }
