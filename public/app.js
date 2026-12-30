@@ -54,6 +54,7 @@ document.addEventListener('click', e => {
 });
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const pad = n => String(n).padStart(2, '0');
+const fmtClock = s => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + pad(s % 60); };
 function fmtTime(ts) { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function fmtDay(ts) {
   const d = new Date(ts), now = new Date();
@@ -99,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v19';
+const APP_VERSION = 'v20';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -211,7 +212,20 @@ const mediaUrlOf = m => {
    Profile → Copy diagnostics can show exactly which photo/link type broke. */
 document.addEventListener('error', e => {
   const t = e.target;
-  if (!t || t.tagName !== 'IMG') return;
+  if (!t) return;
+  if (t.tagName === 'AUDIO' || t.tagName === 'VIDEO') {
+    const msrc = t.getAttribute('src') || '';
+    const mi = msrc.indexOf('/lovecount-media/');
+    if (mi < 0) return;
+    let mp = null;
+    try { mp = decodeURIComponent(msrc.slice(mi + '/lovecount-media/'.length).split('?')[0]); } catch { mp = null; }
+    if (!mp) return;
+    if (msrc.indexOf('/object/sign/') >= 0 && !t.dataset.pubFbk) { t.dataset.pubFbk = '1'; t.src = publicObjectUrl(mp); return; }
+    if (msrc.indexOf('/object/public/') >= 0 && signedMap[mp] && !t.dataset.signFbk) { t.dataset.signFbk = '1'; t.src = signedMap[mp]; return; }
+    logErr('media load failed: ' + mp);
+    return;
+  }
+  if (t.tagName !== 'IMG') return;
   const src = t.getAttribute('src') || '';
   const i = src.indexOf('/lovecount-media/');
   if (i < 0) return;
@@ -223,7 +237,28 @@ document.addEventListener('error', e => {
     t.src = publicObjectUrl(p);
     return;
   }
+  if (src.indexOf('/object/public/') >= 0 && signedMap[p] && !t.dataset.signFbk) {
+    t.dataset.signFbk = '1';
+    t.src = signedMap[p];
+    return;
+  }
   logErr('img load failed: ' + p + ' (' + (src.indexOf('/object/sign/') >= 0 ? 'signed' : 'public') + ')');
+}, true);
+/* MediaRecorder WebM files often report duration=Infinity (player stuck at
+   0:00 / bogus totals like 1:00:00). Seeking far past the end forces the
+   browser to compute the real duration, then we rewind — every player
+   benefits, including voice notes recorded before this fix. */
+document.addEventListener('loadedmetadata', e => {
+  const a = e.target;
+  if (!a || a.tagName !== 'AUDIO' || a.dataset.durFixed) return;
+  if (Number.isFinite(a.duration)) return;
+  a.dataset.durFixed = '1';
+  const onDur = () => {
+    a.removeEventListener('durationchange', onDur);
+    if (Number.isFinite(a.duration) && a.currentTime > 0) { try { a.currentTime = 0; } catch {} }
+  };
+  a.addEventListener('durationchange', onDur);
+  try { a.currentTime = 1e7; } catch { a.removeEventListener('durationchange', onDur); }
 }, true);
 async function signMediaPaths(paths, _retried = false) {
   let signedCount = 0;
@@ -566,6 +601,7 @@ async function pollOnce() {
     if (JSON.stringify(moodsR.moods) !== JSON.stringify(state.moods)) {
       state.moods = moodsR.moods;
       if (state.moreSub === 'moods') renderMore();
+      else if (state.view === 'home') renderHome();
     }
     if (JSON.stringify(plansR.plans) !== JSON.stringify(state.plans)) {
       state.plans = plansR.plans;
@@ -935,7 +971,7 @@ function connectLive() {
   const es = new EventSource('/api/stream?room=' + encodeURIComponent(state.room) + '&who=' + state.who);
   es.addEventListener('new', e => { try { ingest(JSON.parse(e.data).item); } catch {} });
   es.addEventListener('items', e => { try { state.items = JSON.parse(e.data).items; renderCurrent(); } catch {} });
-  es.addEventListener('moods', e => { try { state.moods = JSON.parse(e.data).moods; if (state.moreSub === 'moods') renderMore(); } catch {} });
+  es.addEventListener('moods', e => { try { state.moods = JSON.parse(e.data).moods; if (state.moreSub === 'moods') renderMore(); else if (state.view === 'home') renderHome(); } catch {} });
   es.addEventListener('plans', e => { try { state.plans = JSON.parse(e.data).plans; if (state.moreSub === 'plans') renderMore(); } catch {} });
   es.addEventListener('presence', e => { try { const p = JSON.parse(e.data); state.presence = p; if (p.typing) state.typing = p.typing; if (p.seen) state.seen = p.seen; paintPresence(); } catch {} });
   es.addEventListener('typing', e => { try { const t = JSON.parse(e.data); state.typing[t.who] = t.typing; paintPresence(); } catch {} });
@@ -1048,10 +1084,14 @@ function renderHome() {
   }
 
   const recent = state.items.slice().sort((a, b) => b.created_at - a.created_at).slice(0, 4);
+  const moodOf = w => state.moods.find(m => m.who === w);
+  const himMood = moodOf('him'), herMood = moodOf('her');
 
   v.innerHTML = `
-    <div class="hero">
+    <div class="hero home-hero">
+      <div class="hh-avs"><span class="avatar av-him">${avatarHtml('him')}</span><span class="hh-heart">💗</span><span class="avatar av-her">${avatarHtml('her')}</span></div>
       <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
+      <div class="hh-sub">our little corner of forever ✨</div>
     </div>
     <div class="ring-wrap">
       <svg viewBox="0 0 200 200">
@@ -1066,6 +1106,19 @@ function renderHome() {
     </div>
     <div class="milestones">${msCard}${anCard}</div>
     ${progress}
+    <div class="mood-card" id="homeMoods" role="button" aria-label="How we feel — tap to update">
+      <div class="mood-head"><span>💗 How we feel</span><span class="mood-edit">tap to update ›</span></div>
+      <div class="mood-pair">
+        ${[['him', himMood], ['her', herMood]].map(([w, m]) => `
+        <div class="mood-who">
+          <div class="mood-av avatar av-${w}">${avatarHtml(w)}</div>
+          <div class="mood-name">${esc(NAME(w))}</div>
+          <div class="mood-emoji">${m ? esc(m.emoji || '💗') : '·'}</div>
+          ${m && m.note ? `<div class="mood-note">“${esc(m.note)}”</div>` : ''}
+          <div class="mood-when">${m ? fmtDay(m.at) : 'no mood yet'}</div>
+        </div>`).join('')}
+      </div>
+    </div>
     <div class="quick">
       <div class="q" data-q="photo"><div class="e">📸</div><div class="c">${memories}${plus}</div><div class="l">memories</div></div>
       <div class="q" data-q="chat"><div class="e">💬</div><div class="c">${msgs}${plus}</div><div class="l">messages</div></div>
@@ -1079,6 +1132,7 @@ function renderHome() {
     if (q === 'chat') goView('chat');
     else { state.tlFilter = q === 'photo' ? 'photo' : 'all'; goView('timeline'); }
   }));
+  $('homeMoods').addEventListener('click', () => { state.moreSub = 'moods'; goView('more'); });
   $('homeRecent').appendChild(renderRecent(recent));
   countUpDays(days);
 }
@@ -1188,7 +1242,7 @@ function timelineItem(it) {
   let media = '';
   if (it.type === 'photo') media = `<img class="tl-media" src="${esc(mediaUrlOf(it.thumb || it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt="">`;
   else if (it.type === 'video') media = `<video class="tl-media" src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" controls preload="metadata"></video>`;
-  else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(mediaUrlOf(it.media))}" controls></audio>`;
+  else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur">🎙️ ${fmtClock(it.duration)}</div>` : ''}`;
   const cap = it.caption || it.text || '';
   const label = { message: 'Message', photo: 'Photo', video: 'Video', voice: 'Voice note', note: 'Love note' }[it.type] || '';
   return `<div class="tl-item" data-mid="${it.id}">
@@ -1217,77 +1271,135 @@ function recaptureChatAnchor() {
   chatAnchorId = row ? row.dataset.react : null;
   chatAnchorDy = row ? row.getBoundingClientRect().top - sr.top : 0;
 }
-function renderChat() {
-  const v = $('view-chat');
-  const prevTa = $('chatText');
-  const prevDraft = prevTa ? prevTa.value : '';
-  const prevFocus = !!prevTa && document.activeElement === prevTa;
-  const prevScrollEl = $('chatScroll');
-  const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
-  const prevScrollH = prevScrollEl ? prevScrollEl.scrollHeight : 0;
-  const prevClientH = prevScrollEl ? prevScrollEl.clientHeight : 0;
-  if (prevScrollEl && prevClientH > 0 && !pendingChatBottom) recaptureChatAnchor();
-  else { chatAnchorId = null; chatAnchorDy = 0; }
-  // Stick to the newest message when entering chat (pendingChatBottom), when
-  // already near the bottom, or when the previous view was hidden (zeroed
-  // metrics). The old height-delta math broke whenever photos collapsed.
-  chatStickBottom = pendingChatBottom || !prevScrollEl || prevClientH === 0 || (prevScrollH - prevScrollTop - prevClientH < 180);
-  pendingChatBottom = false;
-  const chat = state.items.filter(i => ['message', 'photo', 'video', 'voice'].includes(i.type))
-    .sort((a, b) => a.created_at - b.created_at);
-  let html = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
-    <div class="reply-bar" id="replyBar" hidden><span>↩</span><span class="rb-txt" id="replyBarText"></span><button type="button" id="replyCancel" aria-label="Cancel reply">✕</button></div>
-    <div class="chat-input">
-      <button class="oi" id="chatAttach" aria-label="Send a photo or video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
-      <button class="oi" id="chatVoice" aria-label="Send a voice note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-      <div class="pill">
-        <textarea id="chatText" rows="1" placeholder="Message ${esc(NAME(OTHER(ME())))}…"></textarea>
-        <button class="send" id="chatSend" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6z"/></svg></button>
-      </div>
-    </div></div>`;
-  v.innerHTML = html;
-  const scroll = $('chatScroll');
-  if (!state.itemsComplete) {
-    const olderBtn = elFrom(`<button type="button" class="load-older" id="loadOlderChat">${loadingOlderItems ? 'Loading older messages…' : '💗 Older messages'}</button>`);
-    olderBtn.onclick = () => loadOlderItems();
-    scroll.appendChild(olderBtn);
+function applyChatScroll() {
+  const scroll = $('chatScroll'); if (!scroll) return;
+  if (!chatStickBottom && Date.now() < chatScrollFreezeUntil) return; // search jump in flight
+  if (chatStickBottom) { scroll.scrollTop = scroll.scrollHeight; return; }
+  if (chatAnchorId) {
+    const el = scroll.querySelector('[data-react="' + String(chatAnchorId).replace(/["\\]/g, '') + '"]');
+    if (el) scroll.scrollTop += el.getBoundingClientRect().top - scroll.getBoundingClientRect().top - chatAnchorDy;
   }
-  let lastDay = '';
+}
+function paintChatDown() {
+  const scroll = $('chatScroll'), downBtn = $('chatDown');
+  if (!scroll || !downBtn) return;
+  downBtn.classList.toggle('show', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 160);
+}
+function observeChatMedia() {
+  const scroll = $('chatScroll'); if (!scroll) return;
+  if (chatMediaRO) { chatMediaRO.disconnect(); chatMediaRO = null; }
+  if ('ResizeObserver' in window) {
+    const mediaEls = scroll.querySelectorAll('img, video, .typing-row');
+    if (mediaEls.length) {
+      chatMediaRO = new ResizeObserver(() => { applyChatScroll(); paintChatDown(); });
+      mediaEls.forEach(m => chatMediaRO.observe(m));
+    }
+  }
+}
+function paintChatReplyBar() {
+  const bar = $('replyBar'); if (!bar) return;
+  bar.hidden = !state.replyTo;
+  if (state.replyTo) { const t = $('replyBarText'); if (t) t.textContent = replyLabel(state.replyTo); }
+}
+/* Swap in freshly signed URLs in place (no rebuild, no blink) when a signing
+   pass lands new links after a render already happened. */
+function refreshChatMediaSrcs() {
+  const scroll = $('chatScroll'); if (!scroll) return;
+  scroll.querySelectorAll('[data-open]').forEach(el => {
+    const it = state.items.find(x => x.id === el.dataset.open);
+    if (!it || !it.media) return;
+    const url = mediaUrlOf(it.media);
+    if (url && el.getAttribute('src') !== url) {
+      el.src = url;
+      if (url.indexOf('/object/sign/') >= 0) delete el.dataset.pubFbk;
+    }
+  });
+  scroll.querySelectorAll('img[data-mp]').forEach(el => {
+    const pth = el.dataset.mp;
+    if (pth && signedMap[pth] && el.getAttribute('src') !== signedMap[pth]) el.src = signedMap[pth];
+  });
+}
+const chatRowSig = (it, first, last) => [it.type, it.text || '', it.caption || '', it.media || '', it.thumb || '', it.duration || '', JSON.stringify(it.reaction || {}), JSON.stringify(it.reply || null), first ? 1 : 0, last ? 1 : 0].join('|');
+/* Incremental chat render: reconcile bubble rows by id instead of rebuilding
+   the whole chat. Kept rows (and their loaded photos) are never touched, so
+   sends, uploads and polls no longer blink the page like a refresh. */
+function syncChatRows(scroll, chat) {
+  if (!scroll) return;
   const sameGroup = (a, b) => a && b && a.from === b.from && fmtDay(a.created_at) === fmtDay(b.created_at) && Math.abs(b.created_at - a.created_at) < 300000;
+  const desired = [];
+  if (!state.itemsComplete) desired.push({
+    key: 'older', sig: loadingOlderItems ? 'loading' : 'ready',
+    make: () => {
+      const b = elFrom(`<button type="button" class="load-older" id="loadOlderChat">${loadingOlderItems ? 'Loading older messages…' : '💗 Older messages'}</button>`);
+      b.onclick = () => loadOlderItems();
+      return b;
+    }
+  });
+  let lastDay = '';
   chat.forEach((it, idx) => {
     const day = fmtDay(it.created_at);
-    if (day !== lastDay) { scroll.appendChild(elFrom(`<div class="day-sep"><span>${day}</span></div>`)); lastDay = day; }
-    scroll.appendChild(chatBubble(it, { first: !sameGroup(chat[idx - 1], it), last: !sameGroup(it, chat[idx + 1]) }));
+    if (day !== lastDay) { desired.push({ key: 'day:' + day, sig: day, make: () => elFrom(`<div class="day-sep"><span>${day}</span></div>`) }); lastDay = day; }
+    const first = !sameGroup(chat[idx - 1], it), last = !sameGroup(it, chat[idx + 1]);
+    desired.push({ key: 'row:' + it.id, sig: chatRowSig(it, first, last), make: () => chatBubble(it, { first, last }) });
   });
-  if (!chat.length) {
-    scroll.appendChild(elFrom(`<div class="chat-empty"><div class="av-stack"><span class="avatar av-him">${avatarHtml('him')}</span><span class="avatar av-her">${avatarHtml('her')}</span></div><div class="ce-title">Say hello to ${esc(NAME(OTHER(ME())))} 👋</div><div class="ce-sub">Your messages, photos, videos and voice notes will live here.</div></div>`));
-  }
-  const mineLast = [...chat].reverse().find(i => i.from === ME());
-  if (mineLast) {
-    const rowEl = scroll.querySelector(`[data-react="${mineLast.id}"]`);
-    const col = rowEl && rowEl.querySelector('.bubble-col');
-    if (col) { const lbl = document.createElement('div'); lbl.className = 'seen-label'; lbl.id = 'seenLabel'; lbl.dataset.ts = mineLast.created_at; lbl.textContent = 'Seen'; col.appendChild(lbl); }
-  }
-  paintSeen();
-  scroll.appendChild(elFrom(`<div class="typing-row" id="typingRow" hidden><div class="avatar ${OTHER(ME()) === 'him' ? 'av-him' : 'av-her'}" id="typingAvatar"></div><div class="bubble tdots"><span></span><span></span><span></span></div></div>`));
-  paintTypingRow();
-  const applyScroll = () => {
-    if (!chatStickBottom && Date.now() < chatScrollFreezeUntil) return; // search jump in flight
-    if (chatStickBottom) { scroll.scrollTop = scroll.scrollHeight; return; }
-    if (chatAnchorId) {
-      const el = scroll.querySelector('[data-react="' + String(chatAnchorId).replace(/["\\]/g, '') + '"]');
-      if (el) scroll.scrollTop += el.getBoundingClientRect().top - scroll.getBoundingClientRect().top - chatAnchorDy;
-    }
+  if (!chat.length) desired.push({
+    key: 'empty', sig: 'x',
+    make: () => elFrom(`<div class="chat-empty"><div class="av-stack"><span class="avatar av-him">${avatarHtml('him')}</span><span class="avatar av-her">${avatarHtml('her')}</span></div><div class="ce-title">Say hello to ${esc(NAME(OTHER(ME())))} 👋</div><div class="ce-sub">Your messages, photos, videos and voice notes will live here.</div></div>`)
+  });
+  desired.push({
+    key: 'typing', sig: 'x',
+    make: () => elFrom(`<div class="typing-row" id="typingRow" hidden><div class="avatar ${OTHER(ME()) === 'him' ? 'av-him' : 'av-her'}" id="typingAvatar"></div><div class="bubble tdots"><span></span><span></span><span></span></div></div>`)
+  });
+  const keyOf = node => {
+    if (!node || !node.classList) return null;
+    if (node.id === 'typingRow') return 'typing';
+    if (node.id === 'loadOlderChat') return 'older';
+    if (node.classList.contains('day-sep')) return 'day:' + (node.textContent || '').trim();
+    if (node.classList.contains('chat-empty')) return 'empty';
+    if (node.dataset && node.dataset.react) return 'row:' + node.dataset.react;
+    return null;
   };
-  applyScroll();
-  if (window.requestAnimationFrame) requestAnimationFrame(applyScroll);
-
+  const existing = new Map();
+  [...scroll.children].forEach(n => { const k = keyOf(n); if (k && !existing.has(k)) existing.set(k, n); });
+  const keep = new Set();
+  const placed = desired.map(d => {
+    let node = existing.get(d.key);
+    if (node && d.key !== 'typing' && node.dataset.sig !== d.sig) node = null;
+    if (!node) { node = d.make(); node.dataset.sig = d.sig; }
+    keep.add(node);
+    return node;
+  });
+  [...scroll.children].forEach(n => { if (!keep.has(n)) n.remove(); });
+  let after = null;
+  for (let k = placed.length - 1; k >= 0; k--) {
+    const node = placed[k];
+    if (node.parentNode !== scroll || node.nextSibling !== after) scroll.insertBefore(node, after);
+    after = node;
+  }
+  /* Seen label: re-home only when my last bubble actually changed. */
+  const mineLast = [...chat].reverse().find(x => x.from === ME());
+  const curLbl = scroll.querySelector('.seen-label');
+  const curRow = curLbl && curLbl.closest('[data-react]');
+  if (mineLast && !(curLbl && curRow && curRow.dataset.react === mineLast.id && curLbl.dataset.ts == mineLast.created_at)) {
+    if (curLbl) curLbl.remove();
+    const rowEl = scroll.querySelector('[data-react="' + String(mineLast.id).replace(/["\\]/g, '') + '"]');
+    const col = rowEl && rowEl.querySelector('.bubble-col');
+    if (col) {
+      const lbl = document.createElement('div');
+      lbl.className = 'seen-label'; lbl.id = 'seenLabel'; lbl.dataset.ts = mineLast.created_at; lbl.textContent = 'Seen';
+      col.appendChild(lbl);
+    }
+  } else if (!mineLast && curLbl) curLbl.remove();
+  paintSeen();
+  paintTypingRow();
+  refreshChatMediaSrcs();
+}
+function wireChatShell() {
+  const scroll = $('chatScroll');
   $('chatAttach').addEventListener('click', () => openCompose('photo', true));
   $('chatVoice').addEventListener('click', () => openCompose('voice'));
   const ta = $('chatText');
   const paintSend = () => $('chatSend').classList.toggle('ready', ta.value.trim().length > 0);
-  if (prevDraft) { ta.value = prevDraft; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; paintSend(); }
-  if (prevFocus) { try { ta.focus({ preventScroll: true }); } catch { ta.focus(); } }
   ta.addEventListener('input', () => {
     ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; paintSend();
     setTyping(true);
@@ -1298,13 +1410,12 @@ function renderChat() {
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
   $('chatSend').addEventListener('click', sendChat);
   const downBtn = $('chatDown');
-  const paintDown = () => { if (downBtn) downBtn.classList.toggle('show', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 160); };
   // Only genuine gestures change stick/anchor state; programmatic pinning and
   // browser scroll-anchoring must not fight their own fixes.
   let userArmed = false, scrollArmTimer = null, anchorRaf = 0;
   ['pointerdown', 'touchstart', 'wheel'].forEach(ev => scroll.addEventListener(ev, () => { userArmed = true; }, { passive: true }));
   scroll.addEventListener('scroll', () => {
-    paintDown();
+    paintChatDown();
     if (!userArmed) return;
     chatStickBottom = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 180;
     if (!chatStickBottom && !anchorRaf && window.requestAnimationFrame) {
@@ -1314,24 +1425,7 @@ function renderChat() {
     scrollArmTimer = setTimeout(() => { userArmed = false; }, 300);
   }, { passive: true });
   if (downBtn) downBtn.addEventListener('click', () => { chatStickBottom = true; scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' }); buzz(8); });
-  paintDown();
-  // Photos/videos grow from height 0 as they load — that used to push the
-  // newest message below the fold right after opening chat. Re-pin (or
-  // re-anchor) whenever any media resizes until everything settles.
-  if (chatMediaRO) { chatMediaRO.disconnect(); chatMediaRO = null; }
-  if ('ResizeObserver' in window) {
-    const mediaEls = scroll.querySelectorAll('img, video, .typing-row');
-    if (mediaEls.length) {
-      chatMediaRO = new ResizeObserver(() => { applyScroll(); paintDown(); });
-      mediaEls.forEach(m => chatMediaRO.observe(m));
-    }
-  }
-  const paintReplyBar = () => {
-    const bar = $('replyBar'); if (bar) bar.hidden = !state.replyTo;
-    if (state.replyTo) { const t = $('replyBarText'); if (t) t.textContent = replyLabel(state.replyTo); }
-  };
-  $('replyCancel').addEventListener('click', () => { state.replyTo = null; paintReplyBar(); });
-  paintReplyBar();
+  $('replyCancel').addEventListener('click', () => { state.replyTo = null; paintChatReplyBar(); });
   /* long-press a bubble → reactions / reply / delete */
   let lpTimer = null, lpFiredAt = 0;
   const closeActions = () => { const b = $('chatActions'); if (b) b.remove(); };
@@ -1341,7 +1435,7 @@ function renderChat() {
     clearTimeout(lpTimer);
     lpTimer = setTimeout(() => {
       lpFiredAt = Date.now(); buzz(18);
-      const it = state.items.find(i => i.id === row.dataset.react); if (!it) return;
+      const it = state.items.find(x => x.id === row.dataset.react); if (!it) return;
       closeActions();
       const bar = elFrom(`<div class="chat-actions" id="chatActions">
         ${['❤️', '😂', '😮', '🥹', '👍'].map(em => `<button type="button" data-em="${em}">${em}</button>`).join('')}
@@ -1375,11 +1469,11 @@ function renderChat() {
   scroll.addEventListener('dblclick', e => {
     const row = e.target.closest('[data-react]');
     if (!row || e.target.closest('.bubble.media') || e.target.closest('audio') || e.target.closest('a')) return;
-    const it = state.items.find(i => i.id === row.dataset.react);
+    const it = state.items.find(x => x.id === row.dataset.react);
     if (it) toggleHeart(it);
   });
   // keep the newest messages in view when the phone keyboard opens, Messenger-style
-  ta.addEventListener('focus', () => setTimeout(() => { scroll.scrollTop = scroll.scrollHeight; }, 350));
+  ta.addEventListener('focus', () => setTimeout(() => { const sc = $('chatScroll'); if (sc) sc.scrollTop = sc.scrollHeight; }, 350));
   if (!document.body.dataset.vvBound) {
     document.body.dataset.vvBound = '1';
     if (window.visualViewport) window.visualViewport.addEventListener('resize', () => {
@@ -1387,6 +1481,49 @@ function renderChat() {
       if (sc && state.view === 'chat' && !$('view-chat').hidden) sc.scrollTop = sc.scrollHeight;
     });
   }
+}
+function renderChat() {
+  const v = $('view-chat');
+  const prevTa = $('chatText');
+  const prevDraft = prevTa ? prevTa.value : '';
+  const prevFocus = !!prevTa && document.activeElement === prevTa;
+  const prevScrollEl = $('chatScroll');
+  const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
+  const prevScrollH = prevScrollEl ? prevScrollEl.scrollHeight : 0;
+  const prevClientH = prevScrollEl ? prevScrollEl.clientHeight : 0;
+  if (prevScrollEl && prevClientH > 0 && !pendingChatBottom) recaptureChatAnchor();
+  else { chatAnchorId = null; chatAnchorDy = 0; }
+  // Stick to the newest message when entering chat (pendingChatBottom), when
+  // already near the bottom, or when the previous view was hidden (zeroed
+  // metrics). The old height-delta math broke whenever photos collapsed.
+  chatStickBottom = pendingChatBottom || !prevScrollEl || prevClientH === 0 || (prevScrollH - prevScrollTop - prevClientH < 180);
+  pendingChatBottom = false;
+  const chat = state.items.filter(i => ['message', 'photo', 'video', 'voice'].includes(i.type))
+    .sort((a, b) => a.created_at - b.created_at);
+  // Build the shell (input bar + listeners) once; after that, renders only
+  // reconcile bubble rows — sends/uploads/polls no longer rebuild (blink)
+  // the whole chat or reload every photo in it.
+  if (!(prevScrollEl && $('chatText') && $('chatSend'))) {
+    v.innerHTML = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
+    <div class="reply-bar" id="replyBar" hidden><span>↩</span><span class="rb-txt" id="replyBarText"></span><button type="button" id="replyCancel" aria-label="Cancel reply">✕</button></div>
+    <div class="chat-input">
+      <button class="oi" id="chatAttach" aria-label="Send a photo or video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
+      <button class="oi" id="chatVoice" aria-label="Send a voice note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <div class="pill">
+        <textarea id="chatText" rows="1" placeholder="Message ${esc(NAME(OTHER(ME())))}…"></textarea>
+        <button class="send" id="chatSend" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6z"/></svg></button>
+      </div>
+    </div></div>`;
+    wireChatShell();
+    const ta = $('chatText');
+    if (prevDraft) { ta.value = prevDraft; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; $('chatSend').classList.toggle('ready', ta.value.trim().length > 0); }
+    if (prevFocus) { try { ta.focus({ preventScroll: true }); } catch { ta.focus(); } }
+  }
+  syncChatRows($('chatScroll'), chat);
+  paintChatReplyBar();
+  applyChatScroll();
+  if (window.requestAnimationFrame) requestAnimationFrame(applyChatScroll);
+  observeChatMedia();
 }
 async function setReaction(it, emoji) {
   const key = ME(); if (!key) return;
@@ -1404,7 +1541,10 @@ const replyLabel = it => `${NAME(it.from)}: ${previewOf(it)}`;
 const avatarOf = who => who === 'him' ? (state.roomObj && state.roomObj.avatarHim) : (state.roomObj && state.roomObj.avatarHer);
 function avatarHtml(who) {
   const a = avatarOf(who);
-  return a ? `<img src="${esc(mediaUrlOf(a))}" loading="lazy" decoding="async" alt="">` : esc(NAME(who).charAt(0));
+  if (!a) return esc(NAME(who).charAt(0));
+  const pth = mediaPathOf(a);
+  const mp = pth && !/^https?:\/\//i.test(String(pth)) && !String(pth).startsWith('blob:') && !String(pth).startsWith('data:') ? ` data-mp="${esc(pth)}"` : '';
+  return `<img src="${esc(mediaUrlOf(a))}"${mp} loading="lazy" decoding="async" alt="">`;
 }
 function setReply(it) {
   state.replyTo = it; buzz(10);
@@ -1417,7 +1557,7 @@ function chatBubble(it, grp = {}) {
   let main = '', cap = '';
   if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt=""></div>`;
   else if (it.type === 'video') main = `<div class="bubble media"><video src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" controls preload="metadata"></video></div>`;
-  else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(mediaUrlOf(it.media))}" controls></audio></div>`;
+  else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur">🎙️ ${fmtClock(it.duration)}</div>` : ''}</div>`;
   else main = `<div class="bubble">${linkify(it.text || '')}</div>`;
   const quote = it.reply ? `<div class="quote"><div class="q-from">${esc(NAME(it.reply.from))}</div><div class="q-text">${esc(it.reply.text || '')}</div></div>` : '';
   if ((it.type === 'photo' || it.type === 'video') && it.caption) cap = `<div class="cap-bubble">${linkify(it.caption)}</div>`;
@@ -1818,7 +1958,7 @@ async function sbUpload(file) {
   const path = `${safeRoom}/${id}.${ext}`;
   const thumb = thumbBlob ? `${safeRoom}/thumbs/${id}.jpg` : null;
   await Promise.all([
-    sbStoragePut(path, mainBlob, mainBlob.type || file.type),
+    sbStoragePut(path, mainBlob, String(mainBlob.type || file.type || '').split(';')[0].trim() || undefined),
     thumb ? sbStoragePut(thumb, thumbBlob, 'image/jpeg') : Promise.resolve()
   ]);
   return { url: path, thumb, mime: file.type, size: file.size };
@@ -1828,6 +1968,10 @@ async function uploadPending(file, type) {
   if (state.compose.preview) { try { URL.revokeObjectURL(state.compose.preview); } catch {} }
   state.compose.preview = URL.createObjectURL(file);
   paintCompose(); // instant local preview while the upload runs in the background
+  if (type === 'voice' && !state.compose.duration) {
+    const m = await measureAudioSeconds(file).catch(() => null);
+    if (m && state.compose) state.compose.duration = Math.max(1, Math.round(m));
+  }
   try {
     let d;
     if (useSupabase) {
@@ -1847,6 +1991,32 @@ async function uploadPending(file, type) {
 }
 
 /* voice recording */
+/* Real duration of a recorded/picked audio blob. MediaRecorder WebM files
+   report Infinity, so when needed we seek past the end to force the browser
+   to reveal the true length. Falls back to null (caller uses wall-clock). */
+function measureAudioSeconds(blob) {
+  return new Promise(resolve => {
+    let done = false;
+    const url = URL.createObjectURL(blob);
+    const a = new Audio();
+    a.preload = 'metadata';
+    const finish = v => {
+      if (done) return; done = true;
+      try { a.pause(); URL.revokeObjectURL(url); } catch {}
+      resolve(v);
+    };
+    const timer = setTimeout(() => finish(null), 4000);
+    a.addEventListener('loadedmetadata', () => {
+      if (Number.isFinite(a.duration) && a.duration > 0) { clearTimeout(timer); finish(a.duration); }
+      else { try { a.currentTime = 1e7; } catch { clearTimeout(timer); finish(null); } }
+    });
+    a.addEventListener('durationchange', () => {
+      if (Number.isFinite(a.duration) && a.duration > 0) { clearTimeout(timer); finish(a.duration); }
+    });
+    a.addEventListener('error', () => { clearTimeout(timer); finish(null); });
+    a.src = url;
+  });
+}
 let rec = null, recChunks = [], recTimer = null, recStart = 0;
 function wireVoice() {
   const btn = $('recBtn'); if (!btn) return;
@@ -1860,14 +2030,18 @@ function wireVoice() {
       rec.onstop = async () => {
         stream.getTracks().forEach(t => t.stop());
         clearInterval(recTimer);
-        const blob = new Blob(recChunks, { type: rec.mimeType || 'audio/webm' });
-        const f = new File([blob], 'voice.' + (rec.mimeType.includes('ogg') ? 'ogg' : 'webm'), { type: blob.type });
-        state.compose.duration = Math.round((Date.now() - recStart) / 1000);
+        const mime = String(rec.mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+        const blob = new Blob(recChunks, { type: mime });
+        const ext = mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm';
+        const f = new File([blob], 'voice.' + ext, { type: mime });
+        const elapsed = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+        const measured = await measureAudioSeconds(blob).catch(() => null);
+        if (state.compose) state.compose.duration = measured ? Math.max(1, Math.round(measured)) : elapsed;
         await uploadPending(f, 'voice');
         paintCompose();
       };
-      rec.start();
       recStart = Date.now();
+      rec.start();
       btn.style.background = '#ff3b3b'; btn.textContent = '■';
       recTimer = setInterval(() => {
         const s = Math.floor((Date.now() - recStart) / 1000);
@@ -1912,7 +2086,7 @@ function openViewer(it) {
   const stage = $('viewerStage'); stage.innerHTML = '';
   const wrap = elFrom(`<div style="display:flex;flex-direction:column;align-items:center;gap:12px"></div>`);
   if (it.type === 'video') wrap.appendChild(elFrom(`<video src="${esc(mediaUrlOf(it.media))}" controls autoplay style="max-width:100%"></video>`));
-  else if (it.type === 'voice') wrap.appendChild(elFrom(`<audio src="${esc(mediaUrlOf(it.media))}" controls autoplay style="width:min(90vw,420px)"></audio>`));
+  else if (it.type === 'voice') wrap.appendChild(elFrom(`<audio src="${esc(mediaUrlOf(it.media))}" controls autoplay preload="metadata" style="width:min(90vw,420px)"></audio>`));
   else if (it.type === 'photo') wrap.appendChild(elFrom(`<img src="${esc(mediaUrlOf(it.media))}" alt="">`));
   else wrap.appendChild(elFrom(`<div class="card" style="max-width:420px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(it.text || it.caption || '')}</div>`));
   const cap = (it.caption || '').trim();
