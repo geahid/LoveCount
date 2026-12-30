@@ -1,6 +1,6 @@
 /* LoveHub service worker — caches the app shell so it opens instantly and
    works offline. Live data always comes from the network when online. */
-const CACHE = 'lovehub-v4';
+const CACHE = 'lovehub-v5';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon-192.png'];
 
 self.addEventListener('install', e => {
