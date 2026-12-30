@@ -99,7 +99,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v18';
+const APP_VERSION = 'v19';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -556,6 +556,9 @@ async function pollOnce() {
         }
       });
       knownItemIds = new Set(state.items.map(i => i.id));
+      // A brand-new message slides the view to it: she should never have to
+      // scroll down to find what just arrived. (Reactions/edits keep place.)
+      if (fresh.length && state.view === 'chat') pendingChatBottom = true;
       renderCurrent();
       saveCache();
       collectAndSign().then(n => { if (n > 0) renderCurrent(); }).catch(() => {});
@@ -1317,7 +1320,7 @@ function renderChat() {
   // re-anchor) whenever any media resizes until everything settles.
   if (chatMediaRO) { chatMediaRO.disconnect(); chatMediaRO = null; }
   if ('ResizeObserver' in window) {
-    const mediaEls = scroll.querySelectorAll('img, video');
+    const mediaEls = scroll.querySelectorAll('img, video, .typing-row');
     if (mediaEls.length) {
       chatMediaRO = new ResizeObserver(() => { applyScroll(); paintDown(); });
       mediaEls.forEach(m => chatMediaRO.observe(m));
@@ -1438,16 +1441,17 @@ async function sendChat() {
   const tempId = 'tmp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
   state.items.unshift({ id: tempId, type: 'message', from: ME(), text, caption: '', media: null, mediaType: null, mime: null, duration: null, happened_on: payload.happened_on, reaction: {}, reply: payload.reply || null, thumb: null, created_at: Date.now(), updated_at: Date.now() });
   knownItemIds.add(tempId);
+  pendingChatBottom = true; // my just-sent message stays on screen
   renderCurrent();
   try {
     const res = await api('POST', '/api/items', payload);
     state.items = state.items.filter(i => i.id !== tempId); knownItemIds.delete(tempId);
     if (res && res.item) mergeItems([res.item], 'merge');
-    saveCache(); renderCurrent();
+    saveCache(); pendingChatBottom = true; renderCurrent();
     buzz(18); notifyPush('message');
   } catch (e) {
     state.items = state.items.filter(i => i.id !== tempId); knownItemIds.delete(tempId);
-    enqueueItem(payload); renderCurrent();
+    enqueueItem(payload); pendingChatBottom = true; renderCurrent();
     toast('No signal — will send when you are back 📴');
   }
 }
@@ -1881,7 +1885,7 @@ async function submitCompose() {
     const text = (($('cText') && $('cText').value) || '').trim();
     if (!text && !c.media) { errbar('Write something first 💕'); return; }
     const payload = { type: c.tab, from: ME(), text, happened_on };
-    try { const res = await api('POST', '/api/items', payload); if (res && res.item) mergeItems([res.item], 'merge'); saveCache(); closeCompose(); renderCurrent(); toast('Saved 💗'); if (c.tab === 'message') notifyPush('message'); }
+    try { const res = await api('POST', '/api/items', payload); if (res && res.item) mergeItems([res.item], 'merge'); saveCache(); closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast('Saved 💗'); if (c.tab === 'message') notifyPush('message'); }
     catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will save when you are back 📴'); }
   } else {
     if (!c.media) { errbar('Add a ' + c.tab + ' first'); return; }
@@ -1894,7 +1898,7 @@ async function submitCompose() {
       const res = await api('POST', '/api/items', payload);
       if (res && res.item) mergeItems([res.item], 'merge');
       saveCache();
-      closeCompose(); renderCurrent(); toast('Shared 💗'); notifyPush(c.tab);
+      closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast('Shared 💗'); notifyPush(c.tab);
       collectAndSign().then(n => { if (n > 0) renderCurrent(); }).catch(() => {});
     } catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will share when you are back 📴'); }
   }
