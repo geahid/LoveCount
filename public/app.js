@@ -100,10 +100,10 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v47';
+const APP_VERSION = 'v48';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
-try { if (localStorage.getItem('lh.theme') === 'evening') document.documentElement.dataset.theme = 'evening'; } catch {}
+try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
    on the boot splash — failures become catchable errors instead. */
@@ -364,7 +364,13 @@ function hydrateCache() {
 const OUTBOX_KEY = 'lh.outbox';
 const loadOutbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch { return []; } };
 const saveOutbox = q => { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(q.slice(0, 20))); } catch {} };
-function enqueueItem(body) { const q = loadOutbox(); q.push({ kind: 'item', body, ts: Date.now() }); saveOutbox(q); }
+function enqueueItem(body) { const q = loadOutbox(); q.push({ kind: 'item', body, ts: Date.now() }); saveOutbox(q); refreshOutboxPill(); }
+function refreshOutboxPill() {
+  const p = $('outboxPill'); if (!p) return;
+  const n = loadOutbox().length;
+  p.hidden = n === 0;
+  if (n) p.textContent = n + ' waiting to send — will go when signal returns ';
+}
 let outboxBusy = false;
 async function processOutbox() {
   if (outboxBusy || !state.room || !state.who) return;
@@ -375,7 +381,7 @@ async function processOutbox() {
       try { await api('POST', '/api/items', job.body); q = q.filter(x => x !== job); sent++; }
       catch { break; }
     }
-    saveOutbox(q);
+    saveOutbox(q); refreshOutboxPill();
     if (sent) { toast('Sent ' + sent + ' queued message' + (sent > 1 ? 's' : '') + ' '); pollOnce(); }
   } finally { outboxBusy = false; }
 }
@@ -1293,12 +1299,14 @@ function paintPresence() {
   paintSeen();
 }
 const CHAT_SEEN_KEY = 'lh.chatSeen';
+let chatUnreadCutoff = 0;
 function paintChatBadge() {
   const b = $('chatBadge'); if (!b) return;
   if (!localStorage.getItem(CHAT_SEEN_KEY)) localStorage.setItem(CHAT_SEEN_KEY, String(Date.now()));
   const seen = Number(localStorage.getItem(CHAT_SEEN_KEY) || 0);
   const n = state.items.filter(i => ['message', 'photo', 'video', 'voice'].includes(i.type) && i.from !== ME() && i.created_at > seen).length;
   b.hidden = n === 0; b.textContent = n > 9 ? '9+' : String(n);
+  try { if (navigator.setAppBadge) { n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch {}
 }
 function renderCurrent() {
   if (state.view === 'home') renderHome();
@@ -1369,6 +1377,10 @@ function renderHome() {
   const myQ = qAnswer(ME()), partnerQ = qAnswer(OTHER(ME()));
   const qAskByMe = !!(qTodayInfo.custom && qTodayInfo.custom.from === ME());
   const stripFace = m => m ? moodHtml(m.emoji, 'strip-face') : '<span class="hs-ph"></span>';
+  const mdToday = qotdDayStr().slice(5), todayQ = qotdDayStr();
+  const otdItems = state.items.filter(i => !isCustomQ(i) && (i.happened_on || '').slice(5) === mdToday && (i.happened_on || '') < todayQ)
+    .sort((a, b) => b.created_at - a.created_at).slice(0, 3);
+  const otdHtml = otdItems.length ? `<div class="otd-card" id="otdCard"><div class="otd-head">${ic('heart', '', true)} On this day, in our story</div>${otdItems.map(it => `<div class="otd-row" data-otd="${it.id}" role="button"><span class="otd-when">${esc(fmtDay(it.created_at))}</span><span class="otd-txt">${esc(previewOf(it))}</span></div>`).join('')}</div>` : '';
   const homeStrip = `<div class="home-strip" id="homeStrip" role="button" aria-label="Days together — tap to go back to the top"><span class="hs-days">${num(days)} days together</span><span class="hs-heart">${ic('heart', '', true)}</span><span class="hs-faces">${stripFace(himMood)}${stripFace(herMood)}</span></div>`;
   const qotdCard = `<div class="qotd-card" id="qotdCard">
       <div class="qotd-head"><span class="qotd-head-t">${ic('help', 'ic-sm')} Question of the day</span><button type="button" class="qotd-ask" id="qotdAsk" aria-label="Ask your own question for today">${ic('pen', 'ic-sm')} ${qTodayInfo.custom ? 'Change question' : 'Ask your own'}</button></div>
@@ -1378,10 +1390,27 @@ function renderHome() {
       <textarea id="qotdText" rows="2" maxlength="500" placeholder="${myQ ? 'Edit your answer…' : 'Your answer…'}" aria-label="Your answer to today's question">${esc(myQ ? (myQ.text || '') : '')}</textarea>
       <button type="button" class="btn primary small" id="qotdSave">${myQ ? 'Update answer' : 'Save answer '}</button>
     </div>`;
+  const hNow = new Date().getHours();
+  const greetTxt = (hNow >= 18 || hNow < 5) ? 'Good evening' : hNow >= 12 ? 'Good afternoon' : 'Good morning';
+  const greetHtml = `<div class="home-greet">${greetTxt}, ${esc(NAME(ME()).split(' ')[0])}</div>`;
+  let eveHtml = '';
+  {
+    const startD = state.roomObj && state.roomObj.start;
+    if (startD) {
+      const qp = qotdDayStr().split('-').map(Number);
+      const tmw = new Date(Date.UTC(qp[0], qp[1] - 1, qp[2]) + 864e5).toISOString().slice(0, 10);
+      const kEve = monthsSince(startD, tmw);
+      if (kEve >= 1 && addMonthsStr(startD, kEve) === tmw) {
+        const anniEve = kEve % 12 === 0;
+        eveHtml = `<div class="ms-banner eve">${ic('heart', '', true)} Tomorrow is our ${ord(kEve)} ${anniEve ? 'anniversary' : 'monthsary'} <div class="ms-banner-sub">${anniEve ? 'a whole chapter of us' : 'another beautiful month of us'}</div></div>`;
+      }
+    }
+  }
   const msBanner = isMonthsaryToday() ? `<div class="ms-banner"> Happy ${ord(monthsaryNumber())} monthsary! <div class="ms-banner-sub">${esc(NAME('him'))} & ${esc(NAME('her'))} — another beautiful month of us</div></div>` : '';
 
   v.innerHTML = `
     ${msBanner}
+    ${greetHtml}${eveHtml}
     <div class="dash-top">
     <div class="ring-wrap">
       <svg viewBox="0 0 200 200">
@@ -1417,6 +1446,7 @@ function renderHome() {
       </div>
     </div>
     ${qotdCard}
+    ${otdHtml}
     <div class="quick">
       <div class="q" data-q="photo"><div class="e">${ic('camera')}</div><div class="c">${memories}${plus}</div><div class="l">memories</div></div>
       <div class="q" data-q="chat"><div class="e">${ic('chat')}</div><div class="c">${msgs}${plus}</div><div class="l">messages</div></div>
@@ -1432,6 +1462,7 @@ function renderHome() {
     else { state.tlFilter = q === 'photo' ? 'photo' : 'all'; goView('timeline'); }
   }));
   $('homeMoods').addEventListener('click', () => { state.moreSub = 'moods'; goView('more'); });
+  v.querySelectorAll('[data-otd]').forEach(el => { el.onclick = () => jumpToItem(el.dataset.otd); });
   const hhHeart = v.querySelector('.hh-heart');
   if (hhHeart) hhHeart.onclick = () => { buzz(15); floatHearts(); hhHeart.classList.remove('burst'); void hhHeart.offsetWidth; hhHeart.classList.add('burst'); setTimeout(() => hhHeart.classList.remove('burst'), 400); };
   $('homeRecent').appendChild(renderRecent(recent));
@@ -1489,6 +1520,8 @@ function tickHome() {
 /* ── TIMELINE (auto-arranged by monthsary / anniversary) ── */
 function renderTimeline() {
   const v = $('view-timeline');
+  const gridOn = state.tlFilter === 'photo' && localStorage.getItem('lh.tlGrid') === '1';
+  v.classList.toggle('tl-grid', gridOn);
   if (!state.items.length) {
     v.innerHTML = `<div class="empty"><span class="e">${ic('book', 'empty-art')}</span>Nothing here yet.<br>Add photos, messages, videos or voice notes and they’ll arrange themselves by your monthsaries & anniversaries.</div>`;
     return;
@@ -1509,10 +1542,12 @@ function renderTimeline() {
         <button data-m="timeline" class="${state.tlMode === 'timeline' ? 'on' : ''}">Newest</button>
         <button data-m="story" class="${state.tlMode === 'story' ? 'on' : ''}">Story</button>
       </div>
+      <button type="button" class="tl-grid-btn${gridOn ? ' on' : ''}" id="tlGridBtn" aria-label="Toggle photo grid">${ic('image', 'ic-sm')} Grid</button>
     </div>
     <div class="tl-chips" id="tlChips">
       ${[['all', 'All', 'heart'], ['photo', 'Photos', 'camera'], ['video', 'Videos', 'video'], ['voice', 'Voice', 'mic'], ['message', 'Messages', 'chat'], ['note', 'Notes', 'mail'], ['fav', 'Favorites', 'star']].map(([k, l, icn]) => `<button type="button" data-f="${k}" class="${state.tlFilter === k ? 'on' : ''}">${ic(icn, 'ic-sm')} ${l}</button>`).join('')}
-    </div>`;
+    </div>
+    ${keys.length > 1 && start ? `<div class="tl-jumps" id="tlJumps">${keys.map(k => `<button type="button" data-jumpm="${k}">${esc(new Date(addMonthsStr(start, k) + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', year: '2-digit' }))}</button>`).join('')}</div>` : ''}`;
 
   let html = head + (keys.length ? '' : `<div class="empty"><span class="e">${ic('search', 'empty-art')}</span>Nothing in this filter yet — add one with the + button.</div>`);
   keys.forEach(k => {
@@ -1524,7 +1559,7 @@ function renderTimeline() {
     });
     let itemsHtml = '';
     list.forEach(it => { itemsHtml += timelineItem(it); });
-    html += `<div class="tl-group">
+    html += `<div class="tl-group" id="tlg-${k}">
       <div class="tl-badge ${meta.anni ? 'anni' : ''}">
         <span class="ic">${meta.icon === 'sprout' ? ic('sprout', 'group-ic') : stickerSVG(meta.icon === 'party' ? 'star' : meta.icon, 'group-ic')}</span>
         <span class="t">${esc(meta.title)}</span>
@@ -1541,6 +1576,15 @@ function renderTimeline() {
     const b = e.target.closest('button'); if (!b) return;
     state.tlFilter = b.dataset.f; renderTimeline(); buzz(8);
   });
+  const jumpsEl = $('tlJumps');
+  if (jumpsEl) jumpsEl.onclick = e => { const b = e.target.closest('[data-jumpm]'); if (!b) return; const gEl = document.getElementById('tlg-' + b.dataset.jumpm); if (gEl) gEl.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); };
+  const gridBtn = $('tlGridBtn');
+  if (gridBtn) gridBtn.onclick = () => {
+    const onEl = localStorage.getItem('lh.tlGrid') !== '1';
+    try { onEl ? localStorage.setItem('lh.tlGrid', '1') : localStorage.removeItem('lh.tlGrid'); } catch {}
+    if (onEl && state.tlFilter !== 'photo') state.tlFilter = 'photo';
+    renderTimeline(); buzz(8);
+  };
   $('tlSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     state.tlMode = b.dataset.m; renderTimeline();
@@ -1659,9 +1703,12 @@ function syncChatRows(scroll, chat) {
     }
   });
   let lastDay = '';
+  let newSepDone = false;
+  const unreadUpto = Number(localStorage.getItem(CHAT_SEEN_KEY) || 0) || Infinity;
   chat.forEach((it, idx) => {
     const day = fmtDay(it.created_at);
     if (day !== lastDay) { desired.push({ key: 'day:' + day, sig: day, make: () => elFrom(`<div class="day-sep"><span>${day}</span></div>`) }); lastDay = day; }
+    if (chatUnreadCutoff && !newSepDone && it.from !== ME() && it.created_at > chatUnreadCutoff && it.created_at <= unreadUpto) { desired.push({ key: 'newmsg', sig: 'n1', make: () => elFrom(`<div class="new-sep"><span>New messages</span></div>`) }); newSepDone = true; }
     const first = !sameGroup(chat[idx - 1], it), last = !sameGroup(it, chat[idx + 1]);
     desired.push({ key: 'row:' + it.id, sig: chatRowSig(it, first, last), make: () => chatBubble(it, { first, last }) });
   });
@@ -1678,6 +1725,7 @@ function syncChatRows(scroll, chat) {
     if (node.id === 'typingRow') return 'typing';
     if (node.id === 'loadOlderChat') return 'older';
     if (node.classList.contains('day-sep')) return 'day:' + (node.textContent || '').trim();
+    if (node.classList.contains('new-sep')) return 'newmsg';
     if (node.classList.contains('chat-empty')) return 'empty';
     if (node.dataset && node.dataset.react) return 'row:' + node.dataset.react;
     return null;
@@ -1874,6 +1922,7 @@ function renderChat() {
   if (!(prevScrollEl && $('chatText') && $('chatSend'))) {
     v.innerHTML = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
     <div class="reply-bar" id="replyBar" hidden><span>↩</span><span class="rb-txt" id="replyBarText"></span><button type="button" id="replyCancel" aria-label="Cancel reply">✕</button></div>
+    <div class="outbox-pill" id="outboxPill" hidden></div>
     <div class="chat-input">
       <button class="oi" id="chatAttach" aria-label="Send a photo or video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
       <button class="oi" id="chatVoice" aria-label="Send a voice note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -1888,6 +1937,7 @@ function renderChat() {
     if (prevFocus) { try { ta.focus({ preventScroll: true }); } catch { ta.focus(); } }
   }
   syncChatRows($('chatScroll'), chat);
+  refreshOutboxPill();
   paintChatReplyBar();
   applyChatScroll();
   if (window.requestAnimationFrame) requestAnimationFrame(applyChatScroll);
@@ -2012,6 +2062,7 @@ function toggleEvening() {
   const on = !eveningOn();
   try { on ? localStorage.setItem('lh.theme', 'evening') : localStorage.removeItem('lh.theme'); } catch {}
   if (on) document.documentElement.dataset.theme = 'evening'; else delete document.documentElement.dataset.theme;
+  try { const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = on ? '#221830' : '#fbf3e7'; } catch {}
   renderMore();
   toast(on ? 'Evening Keepsake on ' : 'Daylight Keepsake on ');
 }
@@ -2021,6 +2072,7 @@ function renderMore() {
     v.innerHTML = `<h2 class="sec">More ways to connect</h2>
       <div class="list">
         <div class="row" data-go="notes"><div class="ic">${ic('mail')}</div><div class="body"><div class="t">Love notes</div><div class="s">${state.items.filter(i => i.type === 'note' && !isCustomQ(i)).length} saved</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="qotd"><div class="ic">${ic('help')}</div><div class="body"><div class="t">Question memories</div><div class="s">every daily question + both answers</div></div><div class="chev">›</div></div>
         <div class="row" data-go="plans"><div class="ic">${stickerSVG('star')}</div><div class="body"><div class="t">Plans & goals</div><div class="s">${state.plans.filter(p => !p.done).length} open</div></div><div class="chev">›</div></div>
         <div class="row" data-go="moods"><div class="ic">${moodFaceSVG('happy', 'row-face')}</div><div class="body"><div class="t">How we feel</div><div class="s">track moods together</div></div><div class="chev">›</div></div>
         <div class="row" data-go="ping"><div class="ic">${ic('heart', '', true)}</div><div class="body"><div class="t">Send a ping</div><div class="s">tap to say “thinking of you”</div></div><div class="chev">›</div></div>
@@ -2036,7 +2088,7 @@ function renderMore() {
       if (g === 'search') { openSearch(); return; }
       if (g === 'notifytest') { if (!('Notification' in window) || Notification.permission !== 'granted') { toast('Turn Notifications on first (row above) '); subscribePush(); } else { notifyPush('test'); toast('Test sent — watch for the notification '); } return; }
       if (g === 'theme') { toggleEvening(); return; }
-      if (g === 'notify') { subscribePush(); return; }
+      if (g === 'notify') { state.moreSub = 'notify'; renderMore(); lhPushEntry('more', 'notify'); return; }
       if (g === 'install') { installApp(); return; }
       state.moreSub = g; renderMore(); lhPushEntry('more', g);
     }));
@@ -2057,6 +2109,8 @@ function renderMore() {
     $('addNote').onclick = () => openCompose('note');
     v.querySelectorAll('[data-delnote]').forEach(b => b.onclick = () => delItem(b.dataset.delnote));
   }
+  else if (state.moreSub === 'qotd') renderQotdArchive(v, back);
+  else if (state.moreSub === 'notify') renderNotify(v, back);
   else if (state.moreSub === 'plans') renderPlans(v, back);
   else if (state.moreSub === 'moods') renderMoods(v, back);
   else if (state.moreSub === 'ping') renderPing(v, back);
@@ -2105,6 +2159,73 @@ function planRow(p, kindLabel) {
 async function togglePlan(id, done) { try { await api('PUT', '/api/plans/' + id, { done: !done }); } catch (e) { errbar(e.message); } }
 async function delPlan(id) { try { await api('DELETE', '/api/plans/' + id); } catch (e) { errbar(e.message); } }
 
+function renderNotify(v, back) {
+  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const localTxt = perm === 'granted' ? 'on for this phone' : perm === 'denied' ? 'blocked — allow it in phone settings' : perm === 'unsupported' ? 'not supported on this browser' : 'off — tap below once';
+  v.innerHTML = back + `<div class="card np-card">
+      <div class="np-title">${ic('bell', 'ic-sm')} Notifications</div>
+      <div class="np-row"><span>This phone</span><b id="npLocal">${localTxt}</b></div>
+      <div class="np-row"><span>${esc(NAME(OTHER(ME())))}’s phone</span><b id="npPartner">checking…</b></div>
+      <p class="np-note">When both phones are on, you get pinged even with Babiii closed — for new messages, photos and monthsary reminders.</p>
+      <div class="np-btns"><button type="button" class="btn primary small" id="npEnable">Turn on / re-link</button><button type="button" class="btn ghost small" id="npTest">Send test</button></div>
+    </div>`;
+  $('moreBack').onclick = () => lhGoBackOrMoreMenu();
+  $('npEnable').onclick = () => { subscribePush(); setTimeout(() => { if (state.moreSub === 'notify') renderMore(); }, 900); };
+  $('npTest').onclick = () => {
+    if (!('Notification' in window) || Notification.permission !== 'granted') { toast('Turn Notifications on first '); subscribePush(); return; }
+    notifyPush('test'); toast('Test sent — watch for the notification ');
+  };
+  (async () => {
+    const el = $('npPartner'); if (!el) return;
+    if (!useSupabase) { el.textContent = 'hosted app only'; return; }
+    try {
+      const rows = await sbFetch('subscriptions?room_code=' + encodeURIComponent(state.room) + '&select=who');
+      const has = Array.isArray(rows) && rows.some(r => r.who === OTHER(ME()));
+      el.textContent = has ? 'subscribed' : 'not subscribed yet';
+    } catch { el.textContent = 'could not check'; }
+  })();
+  (async () => {
+    const el = $('npLocal'); if (!el || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (perm === 'granted' && !sub) el.textContent = 'permission on, link missing — tap re-link';
+    } catch {}
+  })();
+}
+function renderQotdArchive(v, back) {
+  const byDate = {};
+  const customByDate = {};
+  state.items.forEach(i => {
+    if (i.type !== 'note') return;
+    const cap = i.caption || '';
+    if (isCustomQ(i)) {
+      const d = cap.slice(CUSTOMQ_MARK.length);
+      if (d && (!customByDate[d] || i.created_at > customByDate[d].created_at)) customByDate[d] = i;
+      return;
+    }
+    if (cap.startsWith(QOTD_MARK)) {
+      const d = i.happened_on || ''; if (!d) return;
+      (byDate[d] = byDate[d] || { prompt: cap.slice(QOTD_MARK.length + 3) || '', ans: {} });
+      if (!byDate[d].prompt) byDate[d].prompt = cap.slice(QOTD_MARK.length + 3) || '';
+      const cur = byDate[d].ans[i.from];
+      if (!cur || i.created_at > cur.created_at) byDate[d].ans[i.from] = i;
+    }
+  });
+  Object.keys(customByDate).forEach(d => { (byDate[d] = byDate[d] || { prompt: '', ans: {} }); byDate[d].prompt = customByDate[d].text || byDate[d].prompt; });
+  const days = Object.keys(byDate).sort().reverse().slice(0, 90);
+  const body = days.length ? `<div class="list">` + days.map(d => {
+    const e = byDate[d];
+    const dLabel = new Date(d + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    const ansHtml = ['him', 'her'].map(who => {
+      const a = e.ans[who];
+      return a ? `<div class="qotd-ans"><div class="qa-who">${esc(NAME(who))}</div><div class="qa-txt">“${esc(a.text || '')}”</div></div>` : `<div class="qotd-wait">${esc(NAME(who))} hasn't answered this one</div>`;
+    }).join('');
+    return `<div class="card" style="position:relative"><div class="meta" style="font-size:11px;color:var(--muted);margin-bottom:4px">${esc(dLabel)}</div><div class="qotd-q" style="margin-bottom:8px">“${esc(e.prompt || qotdAutoPrompt(d))}”</div>${ansHtml}</div>`;
+  }).join('') + `</div>` : `<div class="empty"><span class="e">${ic('help', 'empty-art')}</span>Your first question memory starts today.</div>`;
+  v.innerHTML = back + body;
+  $('moreBack').onclick = () => lhGoBackOrMoreMenu();
+}
 function renderMoods(v, back) {
   const myLast = state.moods.find(m => m.who === ME());
   const theirLast = state.moods.find(m => m.who === OTHER(ME()));
@@ -2112,6 +2233,28 @@ function renderMoods(v, back) {
   let sel = myParsed && myParsed.id ? myParsed.id : 'lovestruck';
   let inten = myParsed && myParsed.intensity ? myParsed.intensity : 3;
   const log = state.moods.slice(0, 12);
+  const calOff = state.moodCalOff || 0;
+  const calFirst = addMonthsStr(qotdDayStr().slice(0, 8) + '01', calOff);
+  const calParts = calFirst.split('-').map(Number);
+  const calY = calParts[0], calM = calParts[1];
+  const calDim = new Date(Date.UTC(calY, calM, 0)).getUTCDate();
+  const calLead = new Date(Date.UTC(calY, calM - 1, 1)).getUTCDay();
+  const moodByDay = {};
+  state.moods.forEach(m => {
+    const dd = new Date(m.at);
+    const ds = dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0');
+    (moodByDay[ds] = moodByDay[ds] || {});
+    if (!moodByDay[ds][m.who]) moodByDay[ds][m.who] = m;
+  });
+  let calCells = '';
+  for (let ci = 0; ci < calLead; ci++) calCells += '<div class="mc-day blank"></div>';
+  for (let dayN = 1; dayN <= calDim; dayN++) {
+    const ds = calY + '-' + String(calM).padStart(2, '0') + '-' + String(dayN).padStart(2, '0');
+    const entry = moodByDay[ds] || {};
+    const faces = ['him', 'her'].map(who => entry[who] ? moodHtml(entry[who].emoji, 'mc-face') : '').join('');
+    calCells += `<div class="mc-day${ds === qotdDayStr() ? ' today' : ''}"><span class="mc-num">${dayN}</span><span class="mc-faces">${faces}</span></div>`;
+  }
+  const calHtml = `<div class="card" style="margin-bottom:14px"><div class="mood-cal-head"><button type="button" class="mc-nav" data-calnav="-1" aria-label="Previous month">‹</button><div class="mc-title">${new Date(Date.UTC(calY, calM - 1, 1)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })}</div><button type="button" class="mc-nav" data-calnav="1" aria-label="Next month"${calOff >= 0 ? ' disabled' : ''}>›</button></div><div class="mood-cal">${calCells}</div><div class="mood-cal-legend">${esc(NAME('him'))} first · ${esc(NAME('her'))} second</div></div>`;
   const partnerP = theirLast ? parseMood(theirLast.emoji) : null;
   let body = `
     <div class="card" style="margin-bottom:14px">
@@ -2133,6 +2276,7 @@ function renderMoods(v, back) {
       <div style="font-weight:700;margin-bottom:6px">${esc(NAME(OTHER(ME())))} lately</div>
       ${theirLast ? `<div class="mood-partner"><div class="mp-face">${moodHtml(theirLast.emoji)}</div><div style="min-width:0"><div class="mp-partner-label">${partnerP && partnerP.id ? esc(MOOD_BY_ID[partnerP.id].label) : ''}</div>${partnerP && partnerP.intensity ? `<div class="mood-hearts left">${moodHeartsHtml(partnerP.intensity)}</div>` : ''}<div class="muted" style="font-size:12px">${esc(theirLast.note || '')}${theirLast.note ? ' · ' : ''}${fmtDay(theirLast.at)}</div></div></div>` : `<div class="muted">No mood yet.</div>`}
     </div>`;
+  body += calHtml;
   if (log.length) {
     body += `<h2 class="sec">Recent</h2><div class="mood-log">` + log.map(m => {
       const pp = parseMood(m.emoji);
@@ -2142,6 +2286,7 @@ function renderMoods(v, back) {
   }
   v.innerHTML = back + body;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
+  v.querySelectorAll('[data-calnav]').forEach(b => { b.onclick = () => { state.moodCalOff = (state.moodCalOff || 0) + (+b.dataset.calnav); renderMoods(v, back); }; });
   const preview = $('moodPreview'), grid = $('moodGrid'), heartsEl = $('moodHearts'), stage = $('moodStage');
   const paintHearts = () => heartsEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.n <= inten));
   const paintSel = pop => {
@@ -2213,6 +2358,9 @@ function renderPing(v, back) {
 }
 function renderProfile(v, back) {
   const r = state.roomObj || {};
+  const statCell = (icn, n, l) => `<div class="stat-cell"><span class="stat-ic">${icn}</span><b>${num(n)}</b><span>${l}</span></div>`;
+  const qDaySet = new Set(state.items.filter(i => i.type === 'note' && (i.caption || '').startsWith(QOTD_MARK)).map(i => i.happened_on || '').filter(Boolean));
+  const statsHtml = `<div class="card" style="margin-bottom:14px"><div style="font-weight:700;font-size:15px">Our story so far</div><div class="stat-grid">${statCell(ic('camera'), state.items.filter(i => i.type === 'photo').length, 'photos')}${statCell(ic('chat'), state.items.filter(i => i.type === 'message').length, 'messages')}${statCell(ic('mic'), state.items.filter(i => i.type === 'voice').length, 'voice notes')}${statCell(ic('mail'), state.items.filter(i => i.type === 'note' && !isCustomQ(i)).length, 'love notes')}${statCell(ic('help'), qDaySet.size, 'question days')}${statCell(ic('star'), state.items.filter(i => i.fav).length, 'favorites')}</div>${state.itemsComplete ? '' : '<div class="muted" style="font-size:11px;margin-top:6px">Counting what this phone has loaded so far.</div>'}</div>`;
   v.innerHTML = back + `
     <div class="card" style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center">
@@ -2223,6 +2371,7 @@ function renderProfile(v, back) {
     </div>
     <div class="card" style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center">
+        ${statsHtml}
         <div style="min-width:0"><div style="font-weight:700;font-size:15px">Couple photos</div><div class="muted" style="font-size:12px">shown beside your messages instead of initials</div></div>
         <label class="btn ghost small" style="padding:8px 12px;cursor:pointer">${ic('camera', 'ic-sm')} Change mine<input type="file" id="pfAvatar" accept="image/*" hidden></label>
       </div>
@@ -3034,7 +3183,7 @@ function lhApplyView(v, sub) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   ['home', 'timeline', 'chat', 'more'].forEach(n => { $('view-' + n).hidden = n !== v; });
   document.body.classList.toggle('chat-on', v === 'chat');
-  if (v === 'chat') { pendingChatBottom = true; localStorage.setItem(CHAT_SEEN_KEY, String(Date.now())); paintChatBadge(); markSeen(); }
+  if (v === 'chat') { pendingChatBottom = true; chatUnreadCutoff = Number(localStorage.getItem(CHAT_SEEN_KEY) || 0); localStorage.setItem(CHAT_SEEN_KEY, String(Date.now())); paintChatBadge(); markSeen(); }
   document.body.classList.add('view-enter');
   clearTimeout(window.__veTimer);
   window.__veTimer = setTimeout(() => document.body.classList.remove('view-enter'), 700);

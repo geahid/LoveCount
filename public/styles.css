@@ -1525,3 +1525,103 @@ html[data-theme="evening"] ::selection { background: #7a3a54; }
   .view-enter .tl-item { animation: none; }
   [data-ctab], .row { transition: none; }
 }
+
+/* ── v48: greeting, monthsary-eve ribbon, on-this-day ────────────────── */
+.home-greet { font-family: 'Caveat', cursive; font-size: 22px; color: var(--pink-deep); text-align: center; margin-top: 6px; }
+.ms-banner.eve { background: linear-gradient(135deg,#8fae87,#5f7f5c); }
+html[data-theme="evening"] .ms-banner.eve { background: linear-gradient(135deg,#5f7f66,#3f5c47); }
+.otd-card { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 11px 14px 8px; margin-top: 10px; }
+.otd-head { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 16px; color: var(--pink-deep); display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.otd-head svg { width: 16px; height: 16px; }
+.otd-row { display: flex; gap: 10px; align-items: baseline; padding: 6px 2px; border-top: 1px dashed var(--line-2); cursor: pointer; }
+.otd-when { flex: none; font-size: 11px; font-weight: 700; color: var(--muted); }
+.otd-txt { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── v48: timeline jump rail + photo grid ────────────────────────────── */
+.tl-head { flex-wrap: wrap; row-gap: 8px; }
+.tl-head .seg { margin-left: auto; }
+.tl-grid-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 14px;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--card); border: 1.5px dashed #dfa0ae; color: var(--pink-deep); cursor: pointer;
+}
+.tl-grid-btn.on { background: var(--me); color: #fff; border-style: solid; border-color: rgba(255,255,255,.35); }
+.tl-grid-btn svg { width: 15px; height: 15px; }
+.tl-jumps { display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px 9px; scrollbar-width: none; }
+.tl-jumps::-webkit-scrollbar { display: none; }
+.tl-jumps button {
+  flex: none; font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 13.5px;
+  padding: 4px 12px; border-radius: 999px;
+  background: var(--card); border: 1.5px dashed #dfa0ae; color: var(--pink-deep); cursor: pointer;
+}
+#view-timeline.tl-grid .tl-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+#view-timeline.tl-grid .tl-group .tl-badge { grid-column: 1 / -1; margin-bottom: 2px; }
+#view-timeline.tl-grid .tl-item { margin: 0; }
+#view-timeline.tl-grid .tl-rail { display: none; }
+#view-timeline.tl-grid .tl-card { padding: 5px; margin: 0; }
+#view-timeline.tl-grid .tl-card .meta, #view-timeline.tl-grid .tl-card .txt { display: none; }
+#view-timeline.tl-grid .tl-media { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+#view-timeline.tl-grid .vid-tile { aspect-ratio: 1; }
+#view-timeline.tl-grid .vid-tile img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ── v48: chat new-messages ribbon + offline pill ────────────────────── */
+.new-sep { display: flex; align-items: center; gap: 10px; margin: 10px 4px 2px; }
+.new-sep::before, .new-sep::after { content: ''; flex: 1; height: 1px; background: var(--pink-2); }
+.new-sep span {
+  font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 700; font-size: 13.5px;
+  color: var(--pink-deep); border: 1.5px dashed var(--pink-2); border-radius: 999px;
+  padding: 2px 13px; background: var(--card);
+}
+.outbox-pill {
+  width: fit-content; align-self: center; margin: 4px auto 2px; padding: 5px 15px;
+  border-radius: 999px; border: 1.5px dashed #dfa0ae; background: var(--card);
+  color: var(--pink-deep); font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 700; font-size: 13.5px;
+  box-shadow: var(--shadow);
+}
+html[data-theme="evening"] .new-sep span, html[data-theme="evening"] .outbox-pill,
+html[data-theme="evening"] .tl-jumps button, html[data-theme="evening"] .tl-grid-btn { background: #372741; }
+
+/* ── v48: notifications health card + story stats ────────────────────── */
+.np-card { padding: 16px; }
+.np-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+.np-title svg { width: 18px; height: 18px; color: var(--pink-deep); }
+.np-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px dashed var(--line-2); font-size: 13.5px; }
+.np-row b { color: var(--pink-deep); text-align: right; }
+.np-note { font-size: 12.5px; color: var(--muted); margin: 10px 0 12px; line-height: 1.5; }
+.np-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 11px; }
+.stat-cell {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 10px 4px 9px; border-radius: 14px;
+  border: 1.5px dashed var(--line-2); background: var(--bg); text-align: center;
+}
+.stat-ic svg { width: 20px; height: 20px; color: var(--pink-deep); display: block; }
+.stat-cell b { font-family: 'Cormorant Garamond', serif; font-size: 21px; line-height: 1.1; }
+.stat-cell > span:last-child { font-size: 10.5px; color: var(--muted); }
+
+/* ── v48: mood month calendar ────────────────────────────────────────── */
+.mood-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+.mc-title { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 17px; color: var(--pink-deep); }
+.mc-nav {
+  width: 30px; height: 30px; border-radius: 50%; flex: none;
+  border: 1.5px dashed #dfa0ae; background: var(--card); color: var(--pink-deep);
+  font-size: 17px; line-height: 1; cursor: pointer;
+}
+.mc-nav:disabled { opacity: .35; }
+.mood-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.mc-day {
+  min-height: 50px; border: 1.5px solid var(--line); border-radius: 11px;
+  padding: 3px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: var(--card);
+}
+.mc-day.blank { border: none; background: transparent; }
+.mc-day.today { border-color: var(--pink); box-shadow: var(--shadow); }
+.mc-num { font-size: 9.5px; font-weight: 700; color: var(--muted); }
+.mc-faces { display: flex; gap: 2px; min-height: 19px; }
+.mc-faces svg { width: 19px; height: 19px; }
+.mood-cal-legend { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8px; }
+
+/* ── v48: evening splash match ───────────────────────────────────────── */
+html[data-theme="evening"] #bootSplash { background: linear-gradient(180deg,#2a1d3d,#221830); }
+html[data-theme="evening"] .bs-bar { background: #4c3757; }
