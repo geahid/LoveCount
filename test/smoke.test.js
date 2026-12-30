@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v50'/);
+  assert.match(app, /APP_VERSION = 'v51'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -119,6 +119,14 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /contextmenu/, 'native long-press image menu must be suppressed');
   assert.match(app, /swiping/, 'swipe-to-reply must exist');
   assert.match(app, /viewerDel/, 'viewer unsend must exist');
+  assert.match(app, /waveHtml/, 'waveform player must exist');
+  assert.match(app, /downloadPlanIcs/, 'ics export must exist');
+  assert.match(app, /moodTwinsHtml/, 'mood twins must exist');
+  assert.match(app, /spinRoulette/, 'roulette must exist');
+  assert.match(app, /tryBioUnlock/, 'fingerprint unlock must exist');
+  assert.match(app, /seasonalHeroArt/, 'seasonal hero art must exist');
+  assert.match(app, /data-pollvote/, 'chat polls must exist');
+  assert.match(app, /renderGamesPage/, 'games page must exist');
   assert.match(app, /data-delitem/, 'timeline unsend must exist');
   assert.match(app, /notifyPush\('test'\)/, 'enabling push must self-test');
   assert.match(app, /ResizeObserver/, 'chat must re-pin while photos/videos settle');
@@ -131,7 +139,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v50/);
+  assert.match(sw, /babiii-v51/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
