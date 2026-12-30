@@ -591,6 +591,13 @@ const OUR_START = '2025-05-10'; // 05/10/2025 — the day we became us
 const OUR_NAMES = { him: 'Geahid', her: 'Sheamir' };
 
 let splashFailsafe = null;
+/* Splash progress bar: real milestones from the app, while boot-guard.js
+   creeps it forward between them so loading is always visibly moving. */
+function setBootProgress(pct, label) {
+  const f = $('bsFill'), st = $('bsStatus');
+  if (f) f.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  if (st && label) st.textContent = label;
+}
 /* The boot splash must never trap anyone: if the first load takes too long,
    reveal the app (phone cache or built-in defaults) and say so. The pending
    loadAll/poll will repaint with fresh data when it lands. */
@@ -608,17 +615,22 @@ function armSplashFailsafe() {
 }
 
 function boot() {
+  window.__lhBooted = true; // tells boot-guard.js the main app is alive
   const unlocked = localStorage.getItem('lh.unlocked') === '1';
   if (!state.room || !state.who || !unlocked) { showOnboard(); return; }
   if (useSupabase && !getTokens()) { showOnboard(); return; } // session needed after the security update
   $('onboardCard').style.display = 'none'; // lock screen must never cover the app for returning users
   $('app').hidden = false;
   armSplashFailsafe();
-  if (hydrateCache()) renderAll(); // instant open from the phone cache; connect() refreshes behind it
+  if (hydrateCache()) { setBootProgress(65, 'Opening your saved memories… 💗'); renderAll(); }
+  else setBootProgress(20, 'Loading your memories… 💗');
   connect();
 }
 
 function showOnboard() {
+  const bs = $('bootSplash');
+  if (bs) bs.hidden = true;
+  if (splashFailsafe) { clearTimeout(splashFailsafe); splashFailsafe = null; }
   $('onboardCard').style.display = 'flex';
   pinWho = state.who === 'her' ? 'her' : 'him';
   pinEntry = '';
@@ -691,7 +703,8 @@ async function enterAs(who, opt = {}) {
     if (t.exp && Date.now() > t.exp - 60000) await sbRefresh();
   }
   armSplashFailsafe();
-  if (hydrateCache()) renderAll();
+  if (hydrateCache()) { setBootProgress(65, 'Opening your saved memories… 💗'); renderAll(); }
+  else setBootProgress(30, 'Welcome home 💗…');
   try {
     const { room } = await api('POST', '/api/room', {
       code: OUR_ROOM, who, name: OUR_NAMES[who],
@@ -852,6 +865,7 @@ async function loadAll() {
     state.moods = moods.moods;
     state.pings = pings.pings;
     state.plans = plans.plans;
+    setBootProgress(78, 'Almost there… 💗');
     saveCache();
     // Sign photo URLs in the background — the app must render immediately,
     // even on a slow connection. A second render follows once signed.
@@ -903,6 +917,7 @@ function onPing(p) {
    RENDER
    ══════════════════════════════════════════════════════════ */
 function renderAll() {
+  setBootProgress(100);
   const bs = $('bootSplash'); if (bs) bs.hidden = true;
   if (splashFailsafe) { clearTimeout(splashFailsafe); splashFailsafe = null; }
   try { paintPresence(); renderCurrent(); paintBrand(); }

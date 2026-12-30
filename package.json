@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node server/index.js",
-    "test": "node --test test/smoke.test.js"
+    "test": "node --test test/smoke.test.js test/boot.test.js"
   },
   "engines": {
     "node": ">=18"
@@ -16,5 +16,8 @@
   "dependencies": {
     "express": "^4.19.2",
     "multer": "^2.0.1"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
   }
 }

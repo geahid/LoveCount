@@ -645,3 +645,13 @@ h2.sec::before { content: ''; width: 4px; height: 16px; border-radius: 99px; bac
 .seen-label[hidden] { display: none; }
 .load-older { align-self: center; margin: 2px auto 10px; border: 1.5px solid rgba(255,182,213,.55); background: rgba(255,255,255,.92); color: var(--pink-deep); border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; box-shadow: var(--shadow); }
 .load-older:disabled { opacity: .65; }
+
+/* boot progress bar + stuck-recovery overlay (boot-guard.js) */
+.bs-bar { width: min(260px, 72vw); height: 9px; border-radius: 99px; background: rgba(216,27,96,.15); margin-top: 16px; overflow: hidden; }
+.bs-fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ff7aa8, #ef3d7b); transition: width .35s ease; }
+.bs-fix-btn { margin-top: 16px; border: 0; border-radius: 999px; padding: 13px 22px; font-size: 15px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #ff7aa8, #ef3d7b); box-shadow: 0 12px 24px -10px rgba(216,27,96,.6); cursor: pointer; }
+.bs-fix-btn:active { transform: scale(.97); }
+#lhFixOverlay { position: fixed; inset: 0; z-index: 9999; background: rgba(255,238,246,.97); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 28px; }
+.lh-fix-heart { font-size: 44px; }
+.lh-fix-title { font-size: 20px; font-weight: 700; color: var(--pink-deep); }
+.lh-fix-sub { font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 380px; }
