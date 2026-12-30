@@ -82,6 +82,7 @@ const state = {
   view: 'home',
   moreSub: null,
   tlMode: 'timeline', // or 'story'
+  tlTag: null, dayCalOff: 0,
   accentSel: (() => { try { return localStorage.getItem('lh.accent') || 'rose'; } catch { return 'rose'; } })(),
   textSizeSel: (() => { try { return localStorage.getItem('lh.textSize') || 'm'; } catch { return 'm'; } })(),
   tlFilter: 'all',
@@ -106,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v53';
+const APP_VERSION = 'v54';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -436,7 +437,8 @@ const parseReply = v => { if (!v) return null; if (typeof v === 'object') return
 const itemFromRow = r => ({ id: r.id, room: r.room_code, type: r.type, from: r.from_who, text: r.text || '', caption: r.caption || '', media: r.media, mediaType: r.media_type, mime: r.mime, duration: r.duration, happened_on: r.happened_on, reaction: parseReaction(r.reaction), reply: parseReply(r.reply), thumb: r.thumb || null, fav: !!r.fav, place: r.place || '', updated_at: sbTs(r.updated_at), created_at: sbTs(r.created_at) });
 const moodFromRow = r => ({ id: r.id, who: r.who, emoji: r.emoji, note: r.note, at: sbTs(r.at) });
 const pingFromRow = r => ({ id: r.id, from: r.from_who, at: sbTs(r.at) });
-const planFromRow = r => ({ id: r.id, room: r.room_code, kind: r.kind, title: r.title, note: r.note, by: r.by_who, done: r.done, at: sbTs(r.at), checklist: Array.isArray(r.checklist) ? r.checklist : [] });
+const sanitizeRepeat = r => (r === 'monthly' || r === 'yearly') ? r : 'none';
+const planFromRow = r => ({ id: r.id, room: r.room_code, kind: r.kind, title: r.title, note: r.note, by: r.by_who, done: r.done, at: sbTs(r.at), checklist: Array.isArray(r.checklist) ? r.checklist : [], repeat: sanitizeRepeat(r.repeat) });
 const sanitizeChecklist = cl => (Array.isArray(cl) ? cl : []).slice(0, 60).map(x => ({ t: String((x && x.t) || '').slice(0, 120), d: !!(x && x.d) })).filter(x => x.t);
 
 async function sbApi(method, path, body) {
@@ -566,7 +568,9 @@ async function sbApi(method, path, body) {
         title: (b.title || '').toString().slice(0, 200),
         note: (b.note || '').toString().slice(0, 1000),
         by_who: b.by === 'him' || b.by === 'her' ? b.by : null,
-        checklist: sanitizeChecklist(b.checklist)
+        checklist: sanitizeChecklist(b.checklist),
+        repeat: sanitizeRepeat(b.repeat),
+        at: b.at != null ? (() => { const d = new Date(typeof b.at === 'number' ? b.at : Date.parse(b.at)); return isNaN(d) ? null : d.toISOString(); })() : null
       };
       const rows = await sbFetch('plans', { method: 'POST', body: row, prefer: RET });
       return { plan: planFromRow(rows[0]) };
@@ -578,6 +582,8 @@ async function sbApi(method, path, body) {
       if (body.note != null) patch.note = String(body.note).slice(0, 1000);
       if (body.kind != null) patch.kind = String(body.kind).slice(0, 10);
       if (Array.isArray(body.checklist)) patch.checklist = sanitizeChecklist(body.checklist);
+      if (body.repeat != null) patch.repeat = sanitizeRepeat(body.repeat);
+      if (body.at != null) { const d = new Date(typeof body.at === 'number' ? body.at : Date.parse(body.at)); patch.at = isNaN(d) ? null : d.toISOString(); }
       const rows = await sbFetch(`plans?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, prefer: RET });
       if (!rows.length) throw new Error('Not found.');
       return { plan: planFromRow(rows[0]) };
@@ -940,7 +946,9 @@ const isSealedLetter = it => !!(it && it.type === 'letter');
    in chat, timeline, search, counts or home — they live on their own pages */
 const isPoll = it => !!(it && it.type === 'poll');
 const isLhNote = it => !!(it && it.type === 'note' && (it.caption || '').startsWith('lh.'));
-const isGhost = it => isCustomQ(it) || isLhNote(it) || isSealedLetter(it) || isPoll(it);
+const SCHED_MARK = 'lh.sched::';
+const isSchedPending = it => { const cap = (it && it.caption) || ''; if (!cap.startsWith(SCHED_MARK)) return false; const due = cap.slice(SCHED_MARK.length).split('::')[0]; return due > new Date().toISOString(); };
+const isGhost = it => isCustomQ(it) || isLhNote(it) || isSealedLetter(it) || isPoll(it) || isSchedPending(it);
 const letterOpen = it => (it.happened_on || '9999') <= qotdDayStr();
 function qotdCustomsFor(dayStr) {
   const mark = CUSTOMQ_MARK + dayStr;
@@ -1195,6 +1203,10 @@ async function connect() {
   startAmbientHearts();
   setupViewerUI();
   setupSeasonFx();
+  setupAutoLock();
+  setInterval(checkSchedFlips, 30000);
+  setupPullRefresh();
+  try { const _d = localStorage.getItem('lh.chatDraft'); const _ta = $('chatText'); if (_d && _ta && !_ta.value) _ta.value = _d; } catch {}
   try { localStorage.removeItem('lh.bio.v1'); localStorage.removeItem('lh.bioWho'); localStorage.removeItem('lh.bioCred'); } catch {}
   try { applyAccent(localStorage.getItem('lh.accent') || 'rose'); } catch {}
   try { applyTextSize(localStorage.getItem('lh.textSize') || 'm'); } catch {}
@@ -1215,6 +1227,7 @@ const sortItemsDesc = arr => arr.sort((a, b) => ((b.created_at || 0) - (a.create
 // otherwise a save made during the initial load silently vanishes.
 let pageFetchStartedAt = 0;
 function mergeItems(incoming = [], mode = 'merge') {
+  incoming = (incoming || []).filter(i => i && i.id && !pendingDeletes.has(i.id));
   if (mode === 'page' && !incoming.length) {
     state.items = pageFetchStartedAt ? sortItemsDesc(state.items.filter(i => (i.created_at || 0) >= pageFetchStartedAt)) : [];
     knownItemIds = new Set(state.items.map(i => i.id));
@@ -1381,7 +1394,7 @@ function paintChatBadge() {
   const b = $('chatBadge'); if (!b) return;
   if (!localStorage.getItem(CHAT_SEEN_KEY)) localStorage.setItem(CHAT_SEEN_KEY, String(Date.now()));
   const seen = Number(localStorage.getItem(CHAT_SEEN_KEY) || 0);
-  const n = state.items.filter(i => ['message', 'photo', 'video', 'voice', 'poll'].includes(i.type) && i.from !== ME() && i.created_at > seen).length;
+  const n = state.items.filter(i => ['message', 'photo', 'video', 'voice', 'poll'].includes(i.type) && !isSchedPending(i) && i.from !== ME() && i.created_at > seen).length;
   b.hidden = n === 0; b.textContent = n > 9 ? '9+' : String(n);
   try { if (navigator.setAppBadge) { n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch {}
 }
@@ -1691,6 +1704,58 @@ function tickHome() {
 }
 
 /* ── TIMELINE (auto-arranged by monthsary / anniversary) ── */
+function itemTags(it) {
+  const out = new Set();
+  const src = ((it && it.caption) || '') + ' ' + ((it && it.text) || '');
+  const re = /#([\p{L}\p{N}_-]+)/gu;
+  let m; while ((m = re.exec(src))) out.add(m[1].toLowerCase());
+  return [...out];
+}
+let tlBatchOn = false;
+const tlBatch = new Set();
+function toggleBatch(id) {
+  if (!id) return;
+  if (tlBatch.has(id)) tlBatch.delete(id); else tlBatch.add(id);
+  buzz(8);
+  const el = document.querySelector('[data-mid="' + id + '"]');
+  if (el) { el.classList.toggle('tl-sel', tlBatch.has(id)); const b = el.querySelector('.tl-batch-badge'); if (b) b.textContent = tlBatch.has(id) ? '✓' : ''; }
+  const c = $('batchCount'); if (c) c.textContent = tlBatch.size + ' selected';
+}
+async function batchFav() {
+  const ids = [...tlBatch]; if (!ids.length) return;
+  buzz(12);
+  ids.forEach(id => { const it = state.items.find(x => x.id === id); if (it) { it.fav = true; api('PATCH', '/api/items/' + id, { fav: true }).catch(() => {}); } });
+  saveCache(); tlBatch.clear(); tlBatchOn = false; renderTimeline(); toast('Favorited ');
+}
+async function batchDelete() {
+  const mine = [...tlBatch].map(id => state.items.find(x => x.id === id)).filter(it => it && it.from === ME());
+  if (!mine.length) { errbar('You can only unsend your own.'); return; }
+  if (!(await lhConfirm('Unsend ' + mine.length + ' item' + (mine.length === 1 ? '' : 's') + ' for both of you? ', { okText: 'Unsend', danger: true }))) return;
+  tlBatch.clear(); tlBatchOn = false;
+  scheduleDeletes(mine, mine.length + (mine.length === 1 ? ' item deleted' : ' items deleted'));
+}
+function setupPullRefresh() {
+  let pill = null;
+  const ensurePill = () => { if (pill) return pill; pill = document.createElement('div'); pill.id = 'ptrPill'; pill.className = 'ptr-pill'; pill.textContent = 'Pull to refresh'; document.body.appendChild(pill); return pill; };
+  document.querySelectorAll('#view-home, #view-timeline').forEach(el => {
+    if (el.dataset.ptr) return; el.dataset.ptr = '1';
+    let sy = null;
+    el.addEventListener('touchstart', e => { if (el.scrollTop <= 0 && e.touches[0]) sy = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      if (sy === null || !e.touches[0]) return;
+      const dy = e.touches[0].clientY - sy;
+      if (dy > 12) { const p = ensurePill(); p.classList.add('show'); p.style.transform = 'translate(-50%, ' + Math.min(dy - 12, 84) + 'px)'; p.textContent = dy > 85 ? 'Release to refresh' : 'Pull to refresh'; }
+    }, { passive: true });
+    el.addEventListener('touchend', e => {
+      if (sy === null) return;
+      const ch = e.changedTouches[0]; const dy = ch ? ch.clientY - sy : 0;
+      const was = el.scrollTop <= 0;
+      sy = null;
+      if (pill) { pill.classList.remove('show'); pill.style.transform = ''; }
+      if (dy > 85 && was) { buzz(12); pollOnce().catch(() => {}).finally(() => renderCurrent()); }
+    }, { passive: true });
+  });
+}
 function renderTimeline() {
   const v = $('view-timeline');
   const gridOn = state.tlFilter === 'photo' && localStorage.getItem('lh.tlGrid') === '1';
@@ -1702,13 +1767,16 @@ function renderTimeline() {
   const start = state.roomObj && state.roomObj.start;
   const groups = {};
   const tlItems = state.tlFilter === 'all' ? state.items.filter(i => !isGhost(i)) : state.tlFilter === 'fav' ? state.items.filter(i => i.fav && !isGhost(i)) : state.items.filter(i => i.type === state.tlFilter && !isGhost(i));
-  tlItems.forEach(it => {
+  (state.tlTag ? tlItems.filter(it => itemTags(it).includes(state.tlTag)) : tlItems).forEach(it => {
     const date = it.happened_on || todayStr();
     const k = start ? monthsSince(start, date) : 0;
     (groups[k] = groups[k] || []).push(it);
   });
   let keys = Object.keys(groups).map(Number).sort((a, b) => state.tlMode === 'story' ? a - b : b - a);
 
+  const tagCounts = {};
+  state.items.filter(i => !isGhost(i)).forEach(it => itemTags(it).forEach(t => { tagCounts[t] = (tagCounts[t] || 0) + 1; }));
+  const topTags = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a]).slice(0, 8);
   const head = `<div class="tl-head">
       <div style="font-weight:700;font-size:15px">Our timeline</div>
       <div class="seg" id="tlSeg">
@@ -1716,10 +1784,12 @@ function renderTimeline() {
         <button data-m="story" class="${state.tlMode === 'story' ? 'on' : ''}">Story</button>
       </div>
       <button type="button" class="tl-grid-btn${gridOn ? ' on' : ''}" id="tlGridBtn" aria-label="Toggle photo grid">${ic('image', 'ic-sm')} Grid</button>
+      <button type="button" class="tl-grid-btn${tlBatchOn ? ' on' : ''}" id="tlBatchBtn" aria-label="Select multiple moments">Select</button>
     </div>
     <div class="tl-chips" id="tlChips">
       ${[['all', 'All', 'heart'], ['photo', 'Photos', 'camera'], ['video', 'Videos', 'video'], ['voice', 'Voice', 'mic'], ['message', 'Messages', 'chat'], ['note', 'Notes', 'mail'], ['fav', 'Favorites', 'star']].map(([k, l, icn]) => `<button type="button" data-f="${k}" class="${state.tlFilter === k ? 'on' : ''}">${ic(icn, 'ic-sm')} ${l}</button>`).join('')}
     </div>
+    ${topTags.length ? `<div class="tl-tags">${topTags.map(t => `<button type="button" data-tag="${esc(t)}" class="${state.tlTag === t ? 'on' : ''}">#${esc(t)}</button>`).join('')}${state.tlTag ? `<button type="button" data-tag="" class="tl-tag-clear">✕ clear #${esc(state.tlTag)}</button>` : ''}</div>` : ''}
     ${keys.length > 1 && start ? `<div class="tl-jumps" id="tlJumps">${keys.map(k => `<button type="button" data-jumpm="${k}">${esc(new Date(addMonthsStr(start, k) + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', year: '2-digit' }))}</button>`).join('')}</div>` : ''}`;
 
   let html = head + (keys.length ? '' : `<div class="empty"><span class="e">${ic('search', 'empty-art')}</span>Nothing in this filter yet — add one with the + button.</div>`);
@@ -1750,6 +1820,17 @@ function renderTimeline() {
     const b = e.target.closest('button'); if (!b) return;
     state.tlFilter = b.dataset.f; renderTimeline(); buzz(8);
   });
+  v.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { const t = b.dataset.tag; state.tlTag = (!t || state.tlTag === t) ? null : t; buzz(8); renderTimeline(); });
+  const tlBatchBtnEl = $('tlBatchBtn'); if (tlBatchBtnEl) tlBatchBtnEl.onclick = () => { tlBatchOn = !tlBatchOn; if (!tlBatchOn) tlBatch.clear(); buzz(10); renderTimeline(); };
+  if (tlBatchOn) {
+    const bb = document.createElement('div');
+    bb.className = 'batch-bar'; bb.id = 'batchBar';
+    bb.innerHTML = `<span id="batchCount">${tlBatch.size} selected</span><button type="button" class="btn primary small" id="batchFav">Favorite</button><button type="button" class="btn ghost small" id="batchDel">Unsend</button><button type="button" class="btn ghost small" id="batchDone">Done</button>`;
+    v.appendChild(bb);
+    $('batchFav').onclick = batchFav;
+    $('batchDel').onclick = batchDelete;
+    $('batchDone').onclick = () => { tlBatchOn = false; tlBatch.clear(); renderTimeline(); };
+  }
   const jumpsEl = $('tlJumps');
   if (jumpsEl) jumpsEl.onclick = e => { const b = e.target.closest('[data-jumpm]'); if (!b) return; const gEl = document.getElementById('tlg-' + b.dataset.jumpm); if (gEl) gEl.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); };
   const gridBtn = $('tlGridBtn');
@@ -1768,7 +1849,7 @@ function renderTimeline() {
   v.querySelectorAll('[data-editmsg]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); const it = state.items.find(x => x.id === n.dataset.editmsg); if (it) editMessageText(it); }));
   v.querySelectorAll('[data-editnote]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); const it = state.items.find(x => x.id === n.dataset.editnote); if (it) editMessageText(it); }));
   v.querySelectorAll('[data-delitem]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); delItem(n.dataset.delitem); }));
-  v.querySelectorAll('[data-open]').forEach(n => n.addEventListener('click', () => openViewerById(n.dataset.open, n.querySelector('img'))));
+  v.querySelectorAll('[data-open]').forEach(n => n.addEventListener('click', () => { if (tlBatchOn) { toggleBatch(n.dataset.open); return; } openViewerById(n.dataset.open, n.querySelector('img')); }));
 }
 function addMonthsStr(start, k) {
   const a = ymd(start);
@@ -1785,9 +1866,10 @@ function timelineItem(it) {
   else if (it.type === 'voice') media = `<div class="voice-row">${waveHtml(it)}<button type="button" class="voice-speed" data-vspeed aria-label="Voice playback speed">${rateLabel(voiceRate())}</button><button type="button" class="voice-stt" data-stt="${it.id}" aria-label="Turn this voice note into text">${ic('pen', 'ic-sm')}</button></div>`;
   const cap = it.caption || it.text || '';
   const label = { message: 'Message', photo: 'Photo', video: 'Video', voice: 'Voice note', note: 'Love note' }[it.type] || '';
-  return `<div class="tl-item" data-mid="${it.id}">
+  return `<div class="tl-item${tlBatch.has(it.id) ? ' tl-sel' : ''}" data-mid="${it.id}">
     <div class="tl-rail"><div class="tl-dot"></div></div>
     <div class="tl-card">
+      ${tlBatchOn ? `<span class="tl-batch-badge">${tlBatch.has(it.id) ? '✓' : ''}</span>` : ''}
       <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span><span class="tl-acts">${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" class="tl-act" data-editcap="${it.id}" aria-label="Edit caption">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() && it.type === 'message' ? `<button type="button" class="tl-act" data-editmsg="${it.id}" aria-label="Edit message">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() && it.type === 'note' && !isGhost(it) ? `<button type="button" class="tl-act" data-editnote="${it.id}" aria-label="Edit love note">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() ? `<button type="button" class="tl-act" data-delitem="${it.id}" aria-label="Unsend / delete this">${ic('trash', 'ic-sm')}</button>` : ''}<button type="button" class="tl-act ${it.fav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${starHtml(it.fav, 'ic-sm')}</button></span></div>
       ${cap ? `<div class="txt">${esc(cap)}</div>` : ''}
       ${media}
@@ -2118,7 +2200,7 @@ function renderChat() {
   // metrics). The old height-delta math broke whenever photos collapsed.
   chatStickBottom = pendingChatBottom || !prevScrollEl || prevClientH === 0 || (prevScrollH - prevScrollTop - prevClientH < 180);
   pendingChatBottom = false;
-  const chat = state.items.filter(i => ['message', 'photo', 'video', 'voice', 'poll'].includes(i.type))
+  const chat = state.items.filter(i => ['message', 'photo', 'video', 'voice', 'poll'].includes(i.type) && !isSchedPending(i))
     .sort((a, b) => a.created_at - b.created_at);
   // Build the shell (input bar + listeners) once; after that, renders only
   // reconcile bubble rows — sends/uploads/polls no longer rebuild (blink)
@@ -2142,6 +2224,7 @@ function renderChat() {
   }
   syncChatRows($('chatScroll'), chat);
   refreshOutboxPill();
+  restoreChatDraft();
   paintChatReplyBar();
   applyChatScroll();
   if (window.requestAnimationFrame) requestAnimationFrame(applyChatScroll);
@@ -2336,9 +2419,21 @@ function chatBubble(it, grp = {}) {
     <div class="bubble-col">${quote}${main}${cap}${rxHtml}${time}</div>
   </div>`);
 }
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t && t.id === 'chatText') { try { if (t.value) localStorage.setItem('lh.chatDraft', t.value); else localStorage.removeItem('lh.chatDraft'); } catch {} }
+});
+function restoreChatDraft() {
+  try {
+    const d = localStorage.getItem('lh.chatDraft');
+    const ta = $('chatText');
+    if (d && ta && !ta.value) { ta.value = d; ta.dispatchEvent(new Event('input', { bubbles: true })); }
+  } catch {}
+}
 async function sendChat() {
   const ta = $('chatText'); const text = ta.value.trim(); if (!text) return;
   ta.value = ''; ta.style.height = 'auto';
+  try { localStorage.removeItem('lh.chatDraft'); } catch {}
   const snd = $('chatSend'); if (snd) snd.classList.remove('ready');
   const payload = { type: 'message', from: ME(), text, happened_on: todayStr(), ...(state.replyTo ? { reply: { id: state.replyTo.id, from: state.replyTo.from, text: previewOf(state.replyTo) } } : {}) };
   state.replyTo = null; setTyping(false, true);
@@ -2412,6 +2507,8 @@ function renderMore() {
         <div class="row" data-go="map"><div class="ic">${PIN_SVG}</div><div class="body"><div class="t">Keepsake map</div><div class="s">every place you’ve been together</div></div><div class="chev">›</div></div>
         <div class="row" data-go="wrapped"><div class="ic">${ic('star')}</div><div class="body"><div class="t">December Wrapped</div><div class="s">your year in messy numbers</div></div><div class="chev">›</div></div>
         <div class="row" data-go="games"><div class="ic">${SPARK_SVG}</div><div class="body"><div class="t">Tiny games</div><div class="s">tic-tac-toe, coin flips & challenges</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="days"><div class="ic">${CAL_SVG}</div><div class="body"><div class="t">Our days</div><div class="s">a calendar of days with memories</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="lists"><div class="ic">${ic('book')}</div><div class="body"><div class="t">Watch & wallet</div><div class="s">movies to watch + shared expenses</div></div><div class="chev">›</div></div>
         <div class="row" data-go="sweets"><div class="ic">${stickerSVG('heart')}</div><div class="body"><div class="t">Sweet words</div><div class="s">a kind line, ready to send</div></div><div class="chev">›</div></div>
         <div class="row" data-go="wallpaper"><div class="ic">${ic('image')}</div><div class="body"><div class="t">Chat wallpaper</div><div class="s">patterns behind your chat</div></div><div class="chev">›</div></div>
         <div class="row" data-go="collage"><div class="ic">${ic('camera')}</div><div class="body"><div class="t">Collage maker</div><div class="s">press favorites into one keepsake</div></div><div class="chev">›</div></div>
@@ -2459,6 +2556,8 @@ function renderMore() {
   else if (state.moreSub === 'map') renderMapPage(v, back);
   else if (state.moreSub === 'wrapped') renderWrapped(v, back);
   else if (state.moreSub === 'games') renderGamesPage(v, back);
+  else if (state.moreSub === 'days') renderDays(v, back);
+  else if (state.moreSub === 'lists') renderLists(v, back);
   else if (state.moreSub === 'sweets') renderSweets(v, back);
   else if (state.moreSub === 'wallpaper') renderWallpaper(v, back);
   else if (state.moreSub === 'collage') renderCollage(v, back);
@@ -2629,6 +2728,9 @@ function renderGamesPage(v, back) {
     <div class="card games-card"><div class="card-title">Tic-tac-toe</div><div id="tttMount">${renderTttHtml()}</div></div>
     <div class="card games-card"><div class="card-title">Decision coin</div>${tossCoinHtml()}</div>
     <div class="card games-card"><div class="card-title">Daily photo challenge</div>${renderChallengeHtml()}</div>
+    <div class="card games-card"><div class="card-title">Memory match</div><div id="mmMount">${renderMatchHtml()}</div></div>
+    <div class="card games-card"><div class="card-title">Caption duel</div><div id="duelMount">${renderDuelHtml()}</div></div>
+    <div class="card games-card"><div class="card-title">Scratch a sweet word</div>${scratchHtml()}</div>
   </div>`;
   v.innerHTML = back + `<h2 class="sec">Tiny games</h2>` + body;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
@@ -2638,11 +2740,276 @@ function renderGamesPage(v, back) {
   if (coinCard) v.addEventListener('click', e => { const b = e.target.closest('[data-coin]'); if (b) flipCoin(b.dataset.coin); });
   const chBtn = v.querySelector('[data-challenge]');
   if (chBtn) chBtn.onclick = () => openCompose('photo');
+  initMatch(v); initDuel(v); initScratch(v);
+}
+function seededRng(seed) { let h = (seed >>> 0) || 1; return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return (h % 100000) / 100000; }; }
+function renderDays(v, back) {
+  const off = state.dayCalOff || 0;
+  const parts = todayStr().split('-').map(Number);
+  const anchorDate = new Date(Date.UTC(parts[0], parts[1] - 1 + off, 1));
+  const calY = anchorDate.getUTCFullYear(), calM = anchorDate.getUTCMonth();
+  const daysIn = new Date(Date.UTC(calY, calM + 1, 0)).getUTCDate();
+  const firstDow = new Date(Date.UTC(calY, calM, 1)).getUTCDay();
+  const byDay = {};
+  state.items.filter(i => !isGhost(i)).forEach(it => { const ds = it.happened_on || todayStr(); (byDay[ds] = byDay[ds] || []).push(it); });
+  let cells = '';
+  for (let i = 0; i < firstDow; i++) cells += '<div class="mc-day dc-blank"></div>';
+  for (let d = 1; d <= daysIn; d++) {
+    const ds = calY + '-' + String(calM + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    const list = byDay[ds] || [];
+    const hasP = list.some(i => i.type === 'photo');
+    cells += `<button type="button" class="mc-day dc-day${ds === todayStr() ? ' today' : ''}${list.length ? ' has' : ''}" data-day="${ds}" ${list.length ? '' : 'disabled'}><span class="mc-num">${d}</span>${list.length ? `<span class="dc-dots">${hasP ? '<span class="dc-dot ph"></span>' : ''}<span class="dc-dot"></span></span>` : ''}</button>`;
+  }
+  const title = anchorDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  v.innerHTML = back + `<h2 class="sec">Our days</h2><div class="card">
+    <div class="mood-cal-head"><button type="button" class="mc-nav" data-daynav="-1" aria-label="Previous month">‹</button><div class="mc-title">${title}</div><button type="button" class="mc-nav" data-daynav="1" aria-label="Next month"${off >= 0 ? ' disabled' : ''}>›</button></div>
+    <div class="mood-cal">${cells}</div>
+    <div class="mood-cal-legend">pink dot = photos that day · tap a glowing day to relive it</div>
+  </div><div id="dayDetail"></div>`;
+  $('moreBack').onclick = () => lhGoBackOrMoreMenu();
+  v.querySelectorAll('[data-daynav]').forEach(b => b.onclick = () => { state.dayCalOff = (state.dayCalOff || 0) + (+b.dataset.daynav); renderDays(v, back); });
+  v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => {
+    const ds = b.dataset.day;
+    const list = (byDay[ds] || []).slice().sort((a, b2) => a.created_at - b2.created_at);
+    const det = $('dayDetail'); if (!det) return;
+    const ph = list.filter(i => i.type === 'photo');
+    const rest = list.filter(i => i.type !== 'photo');
+    det.innerHTML = `<div class="card"><div class="card-title">${esc(fmtDay(ds + 'T12:00:00'))}</div>${ph.length ? `<div class="day-photos">${ph.map(i => `<button type="button" class="day-ph" data-dayopen="${i.id}"><img src="${esc(mediaUrlOf(i.thumb || i.media))}" data-mp="${esc(i.thumb || i.media)}" loading="lazy" decoding="async" alt=""></button>`).join('')}</div>` : ''}${rest.map(i => `<div class="day-row">${esc(NAME(i.from))} · ${esc((i.text || i.caption || i.type || '').slice(0, 90))}</div>`).join('')}${!ph.length && !rest.length ? '<div class="muted">A quiet little day.</div>' : ''}</div>`;
+    det.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+  });
+  if (!v.dataset.dayWired) {
+    v.dataset.dayWired = '1';
+    v.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-dayopen]');
+      if (!b) return;
+      const it = state.items.find(x => x.id === b.dataset.dayopen);
+      if (it) openViewer(it, b.querySelector('img'));
+    });
+  }
+}
+const WATCH_MARK = 'lh.watch::', EXP_MARK = 'lh.exp::';
+function renderLists(v, back) {
+  const watch = state.items.filter(i => i.type === 'note' && (i.caption || '').startsWith(WATCH_MARK)).sort((a, b) => a.created_at - b.created_at);
+  const watchHtml = watch.length ? watch.map(it => {
+    const seen = (it.caption || '').includes('::x');
+    return `<div class="wl-row ${seen ? 'seen' : ''}"><button type="button" class="wl-tog" data-watchtog="${it.id}" aria-label="Toggle watched">${seen ? '✓' : ''}</button><span class="wl-title">${esc(it.text || '')}</span><span class="wl-by">${esc(NAME(it.from))}</span><button type="button" class="wl-del" data-watchdel="${it.id}" aria-label="Remove from list">${ic('trash', 'ic-sm')}</button></div>`;
+  }).join('') : '<div class="muted">Nothing queued yet — add your first movie-night pick.</div>';
+  const exps = state.items.filter(i => i.type === 'note' && (i.caption || '').startsWith(EXP_MARK)).sort((a, b) => b.created_at - a.created_at);
+  let himSum = 0, herSum = 0;
+  exps.forEach(it => { const amt = parseFloat(((it.caption || '').slice(EXP_MARK.length).split('::')[0])) || 0; if (it.from === 'him') himSum += amt; else herSum += amt; });
+  const diff = himSum - herSum;
+  const peso = n => '₱' + Math.round(Math.abs(n)).toLocaleString();
+  const settle = Math.abs(diff) < 1 ? 'All settled — nobody owes a peso.' : diff > 0 ? `<b>${esc(NAME('her'))}</b> owes <b>${esc(NAME('him'))}</b> ${peso(diff)}` : `<b>${esc(NAME('him'))}</b> owes <b>${esc(NAME('her'))}</b> ${peso(diff)}`;
+  const expHtml = exps.length ? exps.map(it => {
+    const amt = parseFloat(((it.caption || '').slice(EXP_MARK.length).split('::')[0])) || 0;
+    return `<div class="exp-row"><span class="exp-amt">${peso(amt)}</span><span class="exp-memo">${esc(it.text || '')}</span><span class="exp-by">${esc(NAME(it.from))} paid</span>${it.from === ME() ? `<button type="button" class="wl-del" data-expdel="${it.id}" aria-label="Remove expense">${ic('trash', 'ic-sm')}</button>` : ''}</div>`;
+  }).join('') : '<div class="muted">No expenses yet — souvenir math lives here.</div>';
+  v.innerHTML = back + `<h2 class="sec">Watch & wallet</h2>
+  <div class="card"><div class="card-title">Watch together</div>
+    <div class="wl-add"><input type="text" id="watchTitle" placeholder="Movie or show…" maxlength="120"><button type="button" class="btn primary small" id="watchAdd">Add</button></div>
+    <div class="wl-list">${watchHtml}</div>
+  </div>
+  <div class="card"><div class="card-title">Shared expenses</div>
+    <div class="exp-settle">${settle}</div>
+    <div class="wl-add"><input type="number" id="expAmt" placeholder="₱ amount" min="1" step="1"><input type="text" id="expMemo" placeholder="what for?" maxlength="120"><button type="button" class="btn primary small" id="expAdd">Log</button></div>
+    <div class="exp-list">${expHtml}</div>
+    <div class="muted" style="font-size:11px;margin-top:6px">Logged as paid by you. Only your own entries can be removed.</div>
+  </div>`;
+  $('moreBack').onclick = () => lhGoBackOrMoreMenu();
+  const addWatch = async () => {
+    const t = (($('watchTitle') || {}).value || '').trim(); if (!t) return;
+    buzz(10);
+    const cap = WATCH_MARK + 'w';
+    const wLocalId = 'local-' + Date.now();
+    mergeItems([{ id: wLocalId, type: 'note', from: ME(), text: t, caption: cap, happened_on: todayStr(), created_at: Date.now(), reaction: {} }], 'merge');
+    renderCurrent();
+    try { const res = await api('POST', '/api/items', { type: 'note', from: ME(), text: t, caption: cap, happened_on: todayStr() }); if (res && res.item) { state.items = state.items.filter(x => x.id !== wLocalId); mergeItems([res.item], 'merge'); } saveCache(); } catch (e) { errbar(e.message); }
+    renderCurrent();
+  };
+  const wa = $('watchAdd'); if (wa) wa.onclick = addWatch;
+  const wt = $('watchTitle'); if (wt) wt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addWatch(); } });
+  v.querySelectorAll('[data-watchtog]').forEach(b => b.onclick = async () => {
+    const it = state.items.find(x => x.id === b.dataset.watchtog); if (!it) return;
+    const seen = (it.caption || '').includes('::x');
+    const cap = WATCH_MARK + (seen ? 'w' : 'x');
+    it.caption = cap; buzz(8); renderCurrent();
+    try { await api('PATCH', '/api/items/' + it.id, { caption: cap }); } catch (e) { it.caption = WATCH_MARK + (seen ? 'x' : 'w'); errbar(e.message); renderCurrent(); }
+  });
+  const delEntry = id => { const it = state.items.find(x => x.id === id); if (it) scheduleDeletes([it], 'Entry removed'); };
+  v.querySelectorAll('[data-watchdel]').forEach(b => b.onclick = () => delEntry(b.dataset.watchdel));
+  v.querySelectorAll('[data-expdel]').forEach(b => b.onclick = () => delEntry(b.dataset.expdel));
+  const addExp = async () => {
+    const amt = parseFloat(($('expAmt') || {}).value);
+    const memo = (($('expMemo') || {}).value || '').trim();
+    if (!amt || amt <= 0) { errbar('Enter an amount first.'); return; }
+    buzz(10);
+    const cap = EXP_MARK + amt + '::';
+    const eLocalId = 'local-' + Date.now();
+    mergeItems([{ id: eLocalId, type: 'note', from: ME(), text: memo || 'Expense', caption: cap, happened_on: todayStr(), created_at: Date.now(), reaction: {} }], 'merge');
+    renderCurrent();
+    try { const res = await api('POST', '/api/items', { type: 'note', from: ME(), text: memo || 'Expense', caption: cap, happened_on: todayStr() }); if (res && res.item) { state.items = state.items.filter(x => x.id !== eLocalId); mergeItems([res.item], 'merge'); } saveCache(); } catch (e) { errbar(e.message); }
+    renderCurrent();
+  };
+  const ea = $('expAdd'); if (ea) ea.onclick = addExp;
+}
+const MM_MARK = 'lh.mm::';
+let mmAttempt = 0, mmState = null;
+function matchBoard() {
+  const photos = state.items.filter(i => !isGhost(i) && i.type === 'photo').sort((a, b) => a.created_at - b.created_at);
+  const rng = seededRng(tttDayNum() * 2654435761 + mmAttempt * 97);
+  const pool = photos.slice();
+  const picked = [];
+  while (pool.length && picked.length < 8) { const idx = Math.floor(rng() * pool.length); picked.push(pool.splice(idx, 1)[0]); }
+  const deck = [];
+  picked.forEach(it => { deck.push({ id: it.id }); deck.push({ id: it.id }); });
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+  return { deck, picked };
+}
+function mmTimeStr(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function renderMatchHtml() {
+  const { deck, picked } = matchBoard();
+  if (picked.length < 4) return '<div class="muted">Add at least 4 photos to play Memory match.</div>';
+  mmState = { deck, found: new Set(), open: [], moves: 0, startedAt: 0, done: false };
+  const dayN = qotdDayStr();
+  const mine = state.items.find(i => i.type === 'note' && i.from === ME() && (i.caption || '').startsWith(MM_MARK + dayN + '::'));
+  const theirs = state.items.find(i => i.type === 'note' && i.from !== ME() && (i.caption || '').startsWith(MM_MARK + dayN + '::'));
+  const parseT = it => { const n = parseInt(((it && it.caption) || '').split('::').pop(), 10); return isNaN(n) ? null : n; };
+  let foot = '';
+  const mt2 = parseT(mine), tt2 = parseT(theirs);
+  if (mt2 !== null) foot += `<span>You today: ${mmTimeStr(mt2)}</span>`;
+  if (tt2 !== null) foot += `<span>${esc(NAME(theirs.from))} today: ${mmTimeStr(tt2)}</span>`;
+  return `<div class="mm-status" id="mmStatus">${foot ? foot + ' · ' : ''}Find all ${picked.length} pairs.</div><div class="mm-grid">${deck.map((c, i) => `<button type="button" class="mm-card" data-mm="${i}" aria-label="Card ${i + 1}"><span class="mm-face"></span></button>`).join('')}</div><div class="mm-foot"><button type="button" class="btn ghost small" data-mmreset>Reshuffle the board</button></div>`;
+}
+function initMatch(v) {
+  const mount = v.querySelector('#mmMount'); if (!mount || mount.dataset.wired) return; mount.dataset.wired = '1';
+  mount.addEventListener('click', async e => {
+    const rb = e.target.closest('[data-mmreset]');
+    if (rb) { mmAttempt++; mount.innerHTML = renderMatchHtml(); return; }
+    const b = e.target.closest('[data-mm]'); if (!b || !mmState || mmState.done) return;
+    const i = +b.dataset.mm; const card = mmState.deck[i];
+    if (!card || b.classList.contains('flipped') || b.classList.contains('matched')) return;
+    if (!mmState.startedAt) mmState.startedAt = Date.now();
+    buzz(6);
+    b.classList.add('flipped');
+    const item = state.items.find(x => x.id === card.id);
+    const face = b.querySelector('.mm-face');
+    face.innerHTML = item ? `<img class="mm-img" src="${esc(mediaUrlOf(item.thumb || item.media))}" data-mp="${esc(item.thumb || item.media)}" alt="">` : '';
+    mmState.open.push({ i, el: b });
+    if (mmState.open.length === 2) {
+      mmState.moves++;
+      const a = mmState.open[0], c = mmState.open[1];
+      mmState.open = [];
+      if (mmState.deck[a.i].id === mmState.deck[c.i].id) {
+        a.el.classList.add('matched'); c.el.classList.add('matched');
+        mmState.found.add(mmState.deck[a.i].id);
+        if (mmState.found.size >= mmState.deck.length / 2) {
+          mmState.done = true;
+          const secs = Math.max(1, Math.round((Date.now() - mmState.startedAt) / 1000));
+          floatHearts(); buzz([20, 50, 20]);
+          try { const prev = +localStorage.getItem('lh.mmBest') || 0; if (!prev || secs < prev) localStorage.setItem('lh.mmBest', String(secs)); } catch {}
+          const st = $('mmStatus'); if (st) st.textContent = 'Finished in ' + mmTimeStr(secs) + ' · ' + mmState.moves + ' moves. ' + (mmState.moves <= mmState.deck.length ? 'Sharp eyes!' : '');
+          const cap = MM_MARK + qotdDayStr() + '::' + secs;
+          const local = { id: 'local-' + Date.now(), type: 'note', from: ME(), text: '', caption: cap, happened_on: todayStr(), created_at: Date.now(), reaction: {} };
+          mergeItems([local], 'merge');
+          api('POST', '/api/items', { type: 'note', from: ME(), text: '', caption: cap, happened_on: todayStr() }).then(res => { if (res && res.item) { state.items = state.items.filter(x => x.id !== local.id); mergeItems([res.item], 'merge'); } }).catch(() => {});
+        }
+      } else {
+        setTimeout(() => { [a, c].forEach(o => { o.el.classList.remove('flipped'); const f = o.el.querySelector('.mm-face'); if (f) f.innerHTML = ''; }); }, 650);
+      }
+    }
+  });
+}
+const DUEL_MARK = 'lh.duel::';
+function duelTarget() {
+  const photos = state.items.filter(i => !isGhost(i) && i.type === 'photo').sort((a, b) => a.created_at - b.created_at);
+  if (!photos.length) return null;
+  const rng = seededRng(tttDayNum() * 40503);
+  return photos[Math.floor(rng() * photos.length)];
+}
+function renderDuelHtml() {
+  const it = duelTarget();
+  if (!it) return '<div class="muted">Send a photo first — today’s duel needs a subject.</div>';
+  const day = qotdDayStr();
+  const mine = state.items.find(i => i.type === 'note' && i.from === ME() && (i.caption || '').startsWith(DUEL_MARK + day + '::' + it.id));
+  const theirs = state.items.find(i => i.type === 'note' && i.from !== ME() && (i.caption || '').startsWith(DUEL_MARK + day + '::' + it.id));
+  const capRow = (w, txt) => `<div class="duel-cap"><span class="duel-who">${esc(NAME(w))}</span><span class="duel-txt">${esc(txt || '')}</span></div>`;
+  let body;
+  if (mine && theirs) body = capRow('him', mine.from === 'him' ? mine.text : theirs.text) + capRow('her', mine.from === 'her' ? mine.text : theirs.text) + `<div class="duel-note">Both captions are in — the verdict is yours to argue over.</div>`;
+  else if (mine) body = capRow(ME(), mine.text) + `<div class="duel-note">Waiting for ${esc(NAME(OTHER(ME())))}’s caption…</div>`;
+  else body = `<div class="wl-add"><input type="text" id="duelInput" placeholder="Your caption for this photo…" maxlength="120"><button type="button" class="btn primary small" id="duelPost">Post caption</button></div>` + (theirs ? `<div class="duel-note">${esc(NAME(theirs.from))} has captioned — yours stays hidden until you post.</div>` : '');
+  return `<button type="button" class="duel-photo" data-duelopen="${it.id}"><img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" loading="lazy" decoding="async" alt=""></button><div class="duel-caps">${body}</div>`;
+}
+function initDuel(v) {
+  const mount = v.querySelector('#duelMount'); if (!mount || mount.dataset.wired) return; mount.dataset.wired = '1';
+  mount.addEventListener('click', async e => {
+    const pb = e.target.closest('[data-duelopen]');
+    if (pb) { const it = state.items.find(x => x.id === pb.dataset.duelopen); if (it) openViewer(it, pb.querySelector('img')); return; }
+    const post = e.target.closest('#duelPost');
+    if (!post) return;
+    const it = duelTarget(); if (!it) return;
+    const inp = $('duelInput'); const txt = inp ? inp.value.trim() : '';
+    if (!txt) { errbar('Write a caption first.'); return; }
+    buzz(12);
+    const cap = DUEL_MARK + qotdDayStr() + '::' + it.id;
+    const dLocalId = 'local-' + Date.now();
+    mergeItems([{ id: dLocalId, type: 'note', from: ME(), text: txt, caption: cap, happened_on: todayStr(), created_at: Date.now(), reaction: {} }], 'merge');
+    renderCurrent();
+    try { const res = await api('POST', '/api/items', { type: 'note', from: ME(), text: txt, caption: cap, happened_on: todayStr() }); if (res && res.item) { state.items = state.items.filter(x => x.id !== dLocalId); mergeItems([res.item], 'merge'); } saveCache(); } catch (err) { errbar(err.message); }
+    renderCurrent();
+  });
+}
+function scratchHtml() {
+  const rng = seededRng(tttDayNum() * 97 + 13);
+  const raw = (typeof SWEETS !== 'undefined' && SWEETS.length) ? SWEETS[Math.floor(rng() * SWEETS.length)] : 'You are loved, always.';
+  const word = typeof raw === 'string' ? raw : ((raw && (raw.text || raw.t)) || 'You are loved, always.');
+  return `<div class="scratch-wrap"><div class="scratch-word">${esc(word)}</div><canvas class="scratch-canvas" id="scratchCanvas" width="640" height="220"></canvas></div><div class="muted scratch-hint">Scratch the foil with your finger.</div>`;
+}
+function initScratch(v) {
+  const cv = v.querySelector('#scratchCanvas'); if (!cv || cv.dataset.wired) return; cv.dataset.wired = '1';
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#d9a521'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = 'rgba(255,255,255,.28)';
+  for (let i = 0; i < 70; i++) { ctx.beginPath(); ctx.arc(Math.random() * cv.width, Math.random() * cv.height, 2 + Math.random() * 3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#8a5a12'; ctx.font = '700 36px Caveat, cursive'; ctx.textAlign = 'center';
+  ctx.fillText('scratch here', cv.width / 2, cv.height / 2 + 12);
+  let drawing = false, done = false, lastCheck = 0;
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
+  const scratchAt = p => { ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(p.x, p.y, 30, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; };
+  cv.addEventListener('pointerdown', e => { drawing = true; scratchAt(pos(e)); });
+  cv.addEventListener('pointermove', e => {
+    if (!drawing || done) return;
+    scratchAt(pos(e));
+    const now = Date.now();
+    if (now - lastCheck > 350) {
+      lastCheck = now;
+      try {
+        const id = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        let clear = 0, tot = 0;
+        for (let i = 3; i < id.length; i += 40) { tot++; if (id[i] < 128) clear++; }
+        if (tot && clear / tot > 0.45) {
+          done = true; ctx.clearRect(0, 0, cv.width, cv.height);
+          const wrap = cv.closest('.games-card'); const h = wrap && wrap.querySelector('.scratch-hint');
+          if (h) h.textContent = 'That’s today’s sweet word.';
+          floatHearts(); buzz([15, 40, 15]);
+        }
+      } catch {}
+    }
+  });
+  const stop = () => { drawing = false; };
+  cv.addEventListener('pointerup', stop);
+  cv.addEventListener('pointercancel', stop);
+}
+const isOwLetter = it => !!(it && it.type === 'letter' && (it.caption || '').startsWith('ow:'));
+function owLabel(it) {
+  const k = ((it && it.caption) || '').slice(3);
+  return ({ sad: "you're sad", sleep: "you can't sleep", miss: 'you miss me', good: "it's a good day" })[k] || 'you need it most';
 }
 function renderLetters(v, back) {
   const all = state.items.filter(isSealedLetter);
-  const locked = all.filter(i => !letterOpen(i)).sort((a, b) => (a.happened_on < b.happened_on ? -1 : 1));
-  const opened = all.filter(i => letterOpen(i)).sort((a, b) => b.created_at - a.created_at);
+  const owAll = all.filter(isOwLetter).sort((a, b) => b.created_at - a.created_at);
+  const dated = all.filter(i => !isOwLetter(i));
+  const locked = dated.filter(i => !letterOpen(i)).sort((a, b) => (a.happened_on < b.happened_on ? -1 : 1));
+  const opened = dated.filter(i => letterOpen(i)).sort((a, b) => b.created_at - a.created_at);
   const card = it => letterOpen(it) ? `<div class="card letter-card open ${letterUnfoldedHas(it.id) ? 'unfolded' : 'shut'}" data-letteropen="${it.id}" role="button" title="Tap to open">
       <div class="letter-open-head">${ic('mail', 'ic-sm')} ${esc(NAME(it.from))} · opened ${esc(fmtDay(it.happened_on + 'T12:00:00'))}</div>
       <div class="letter-body">${esc(it.text || '')}</div>
@@ -2651,29 +3018,49 @@ function renderLetters(v, back) {
       <div class="letter-locked-t">Sealed with love</div>
       <div class="letter-locked-s">From ${esc(NAME(it.from))} — opens ${esc(new Date(it.happened_on + 'T00:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }))}</div>
     </div>`;
+  const owCard = it => `<div class="card letter-card ow-card ${letterUnfoldedHas(it.id) ? 'unfolded' : 'shut'}" data-letteropen="${it.id}" role="button" title="Tap to open">
+      <div class="letter-open-head">${ic('mail', 'ic-sm')} ${esc(NAME(it.from))} · open when ${esc(owLabel(it))}</div>
+      <div class="letter-body">${esc(it.text || '')}</div>
+    </div>`;
   v.innerHTML = back + `<div class="card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
       <div style="font-weight:700;font-size:15px">Write a sealed letter</div>
       <div class="muted" style="font-size:12px">It stays tucked away in Babiii until the day you choose — then it appears here, ready to open.</div>
       <textarea id="letterText" maxlength="4000" placeholder="Dear you…" style="min-height:110px;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px"></textarea>
-      <label class="field"><span>Opens on</span><input type="date" id="letterDate" value="${qotdDayStr()}" min="${qotdDayStr()}"></label>
+      <div class="ow-mode-row">
+        <button type="button" class="ow-mode on" data-owmode="date">Opens on a date</button>
+        <button type="button" class="ow-mode" data-owmode="when">Open-when envelope</button>
+      </div>
+      <label class="field" id="letterDateWrap"><span>Opens on</span><input type="date" id="letterDate" value="${qotdDayStr()}" min="${qotdDayStr()}"></label>
+      <label class="field" id="letterWhenWrap" hidden><span>Open when</span><select id="letterWhen"><option value="sad">you're sad</option><option value="sleep">you can't sleep</option><option value="miss">you miss me</option><option value="good">it's a good day</option></select></label>
       <button type="button" class="btn primary block" id="letterSeal">${ic('mail', 'ic-sm')} Seal & send</button>
     </div>` +
+    (owAll.length ? `<h2 class="sec">Open-when letters</h2>` + owAll.map(owCard).join('') : '') +
     (locked.length ? `<h2 class="sec">Sealed away</h2>` + locked.map(card).join('') : '') +
     (opened.length ? `<h2 class="sec">Opened letters</h2>` + opened.map(card).join('') : '') +
-    (!locked.length && !opened.length ? `<div class="empty"><span class="e">${ic('mail', 'empty-art')}</span>No letters yet — seal your first one above.</div>` : '');
+    (!locked.length && !opened.length && !owAll.length ? `<div class="empty"><span class="e">${ic('mail', 'empty-art')}</span>No letters yet — seal your first one above.</div>` : '');
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
+  v.querySelectorAll('[data-owmode]').forEach(b => b.onclick = () => {
+    v.querySelectorAll('[data-owmode]').forEach(x => x.classList.toggle('on', x === b));
+    const when = b.dataset.owmode === 'when';
+    const dw = $('letterDateWrap'), ww = $('letterWhenWrap');
+    if (dw) dw.hidden = when;
+    if (ww) ww.hidden = !when;
+    buzz(8);
+  });
   $('letterSeal').onclick = async () => {
     const text = $('letterText').value.trim();
-    const date = $('letterDate').value || qotdDayStr();
+    const owModeEl = document.querySelector('[data-owmode].on');
+    const owKey = owModeEl && owModeEl.dataset.owmode === 'when' ? (($('letterWhen') || {}).value || 'sad') : '';
+    const date = owKey ? qotdDayStr() : ($('letterDate').value || qotdDayStr());
     if (!text) { toast('Write a few words first '); return; }
-    if (date < qotdDayStr()) { toast('Pick a date from today onward '); return; }
+    if (!owKey && date < qotdDayStr()) { toast('Pick a date from today onward '); return; }
     const sealBtn = $('letterSeal');
     if (sealBtn) { sealBtn.classList.remove('stamping'); void sealBtn.offsetWidth; sealBtn.classList.add('stamping'); floatHeartsEllipse(sealBtn); }
     try {
-      const res = await api('POST', '/api/items', { type: 'letter', from: ME(), text: text.slice(0, 4000), caption: '', happened_on: date });
+      const res = await api('POST', '/api/items', { type: 'letter', from: ME(), text: text.slice(0, 4000), caption: owKey ? 'ow:' + owKey : '', happened_on: date });
       if (res && res.item) mergeItems([res.item], 'merge');
       saveCache();
-      toast(date <= qotdDayStr() ? 'Letter delivered ' : 'Sealed until ' + fmtDay(date + 'T12:00:00') + ' ');
+      toast(owKey ? 'Envelope sealed — ready for when it is needed ' : date <= qotdDayStr() ? 'Letter delivered ' : 'Sealed until ' + fmtDay(date + 'T12:00:00') + ' ');
       floatHearts(); buzz([15, 30, 15]);
       renderLetters($('view-more'), back);
     } catch (e) { errbar(e.message); }
@@ -2926,7 +3313,7 @@ async function restoreBackupFile(file, btn) {
     };
     await chunkUpsert('items', items.map(it => ({ id: it.id, room_code: state.room, type: it.type, from_who: it.from, text: (it.text || '').toString().slice(0, 4000), caption: (it.caption || '').toString().slice(0, 4000), media: it.media || null, media_type: it.mediaType || null, mime: it.mime || null, duration: it.duration || null, reaction: it.reaction ? JSON.stringify(it.reaction) : null, reply: it.reply ? JSON.stringify(it.reply).slice(0, 600) : null, thumb: it.thumb || null, fav: !!it.fav, place: it.place || null, happened_on: it.happened_on || todayStr(), created_at: iso(it.created_at), updated_at: iso(it.updated_at) })));
     await chunkUpsert('moods', moods.map(m => ({ id: m.id, room_code: state.room, who: m.who, emoji: (m.emoji || '').toString().slice(0, 32), note: (m.note || '').toString().slice(0, 200), at: iso(m.at) })));
-    await chunkUpsert('plans', plans.map(p => ({ id: p.id, room_code: state.room, kind: p.kind, title: (p.title || '').toString().slice(0, 200), note: (p.note || '').toString().slice(0, 1000), by_who: p.by, done: !!p.done, checklist: sanitizeChecklist(p.checklist), at: iso(p.at) })));
+    await chunkUpsert('plans', plans.map(p => ({ id: p.id, room_code: state.room, kind: p.kind, title: (p.title || '').toString().slice(0, 200), note: (p.note || '').toString().slice(0, 1000), by_who: p.by, done: !!p.done, checklist: sanitizeChecklist(p.checklist), repeat: sanitizeRepeat(p.repeat), at: iso(p.at) })));
     toast('Restored ' + items.length + ' memories' + (uploaded ? ' + ' + uploaded + ' files' : '') + (failed ? ' (' + failed + ' files failed)' : '') + ' ');
     floatHearts();
     try { await loadAll(); renderAll(); } catch {}
@@ -3072,6 +3459,14 @@ function renderPlans(v, back) {
       <input type="text" id="planTitle" placeholder="What shall we do together?" maxlength="200" style="border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px">
       <input type="text" id="planNote" placeholder="a little detail (optional)" maxlength="1000" style="border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:13px">
       <input type="text" id="planCl" placeholder="Packing list / to-dos (comma separated, optional)" maxlength="500" style="border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:13px">
+      <div class="plan-row">
+        <input type="datetime-local" id="planWhen" aria-label="Plan date and time">
+        <select id="planRepeat" aria-label="Repeat">
+          <option value="none">No repeat</option>
+          <option value="monthly">Repeats monthly</option>
+          <option value="yearly">Repeats yearly</option>
+        </select>
+      </div>
       <button type="button" class="btn ghost small" id="planIdea">Surprise me with a date idea</button>
       <button class="btn primary" type="submit">Add to our list</button>
     </form>
@@ -3099,7 +3494,9 @@ function renderPlans(v, back) {
     e.preventDefault();
     const title = $('planTitle').value.trim(); if (!title) return;
     const checklist = ($('planCl') ? $('planCl').value : '').split(',').map(t => t.trim()).filter(Boolean).slice(0, 20).map(t => ({ t, d: false }));
-    try { await api('POST', '/api/plans', { kind: pk, title, note: $('planNote').value.trim(), by: ME(), checklist }); $('planTitle').value = ''; $('planNote').value = ''; if ($('planCl')) $('planCl').value = ''; }
+    const whenMs = ($('planWhen') && $('planWhen').value) ? new Date($('planWhen').value).getTime() : null;
+    const repeat = sanitizeRepeat(($('planRepeat') || {}).value);
+    try { await api('POST', '/api/plans', { kind: pk, title, note: $('planNote').value.trim(), by: ME(), checklist, repeat, ...(whenMs && !isNaN(whenMs) ? { at: whenMs } : {}) }); $('planTitle').value = ''; $('planNote').value = ''; if ($('planCl')) $('planCl').value = ''; if ($('planWhen')) $('planWhen').value = ''; if ($('planRepeat')) $('planRepeat').value = 'none'; }
     catch (er) { errbar(er.message); }
   });
   v.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => togglePlan(b.dataset.toggle, b.dataset.done === '1'));
@@ -3128,7 +3525,7 @@ function planRow(p, kindLabel) {
   return `<div class="plan ${p.done ? 'done' : ''}">
     <div class="chk ${p.done ? 'chk-done' : ''}" data-toggle="${p.id}" data-done="${p.done ? '1' : '0'}" role="button" aria-label="${p.done ? 'Reopen' : 'Mark done'}">${p.done ? '<svg class="chk-svg" viewBox="0 0 24 24" aria-hidden="true"><path class="chk-path" d="M4 12.5l5.5 5.5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</div>
     <div style="flex:1;min-width:0">
-      <div class="pk">${kindLabel[p.kind] || 'Plan'}${p.by ? ' · ' + esc(NAME(p.by)) : ''}</div>
+      <div class="pk">${kindLabel[p.kind] || 'Plan'}${p.by ? ' · ' + esc(NAME(p.by)) : ''}${p.repeat && p.repeat !== 'none' ? ' · ↻ ' + p.repeat : ''}${p.at ? ' · ' + fmtDay(p.at) : ''}</div>
       <div class="pt" style="font-weight:700;font-size:14.5px">${esc(p.title)}</div>
       ${p.note ? `<div class="pn">${esc(p.note)}</div>` : ''}
       ${(p.checklist || []).length ? `<div class="plan-cl">${p.checklist.map((c, ci) => `<button type="button" class="plan-cl-item ${c.d ? 'done' : ''}" data-cltoggle="${p.id}:${ci}" aria-label="Toggle checklist item">${c.d ? '✓' : '·'} ${esc(c.t)}</button>`).join('')}</div>` : ''}
@@ -3149,7 +3546,7 @@ function downloadPlanIcs(p) {
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Babiii//Plans//EN', 'BEGIN:VEVENT',
     'UID:' + p.id + '@babiii', 'DTSTAMP:' + fmt(new Date()), 'DTSTART:' + fmt(start), 'DTEND:' + fmt(end),
-    'SUMMARY:' + escI(p.title), 'DESCRIPTION:' + escI(p.note || ''),
+    'SUMMARY:' + escI(p.title), ...(p.repeat === 'monthly' ? ['RRULE:FREQ=MONTHLY'] : p.repeat === 'yearly' ? ['RRULE:FREQ=YEARLY'] : []), 'DESCRIPTION:' + escI(p.note || ''),
     'BEGIN:VALARM', 'TRIGGER:-PT60M', 'ACTION:DISPLAY', 'DESCRIPTION:' + escI(p.title), 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR'
   ];
@@ -3159,7 +3556,29 @@ function downloadPlanIcs(p) {
   setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch {} }, 4000);
   buzz(10);
 }
-async function togglePlan(id, done) { try { await api('PUT', '/api/plans/' + id, { done: !done }); } catch (e) { errbar(e.message); } }
+async function togglePlan(id, done) {
+  const p = state.plans.find(x => x.id === id);
+  const prevDone = p ? p.done : done, prevAt = p ? p.at : null;
+  try {
+    if (!done && p && p.repeat && p.repeat !== 'none') {
+      const base = p.at && !isNaN(p.at) ? new Date(p.at) : new Date();
+      const nx = new Date(base);
+      if (p.repeat === 'monthly') nx.setMonth(nx.getMonth() + 1); else nx.setFullYear(nx.getFullYear() + 1);
+      await api('PUT', '/api/plans/' + id, { done: false, at: nx.getTime() });
+      p.at = nx.getTime(); p.done = false;
+      saveCache();
+      toast('Booked for next ' + (p.repeat === 'monthly' ? 'month' : 'year') + ' '); floatHearts(); buzz([15, 40, 15]);
+      renderCurrent();
+      return;
+    }
+    await api('PUT', '/api/plans/' + id, { done: !done });
+    if (p) p.done = !done;
+    saveCache(); renderCurrent();
+  } catch (e) {
+    if (p) { p.done = prevDone; p.at = prevAt; }
+    errbar(e.message); renderCurrent();
+  }
+}
 async function delPlan(id) { try { await api('DELETE', '/api/plans/' + id); } catch (e) { errbar(e.message); } }
 
 function renderNotify(v, back) {
@@ -3386,6 +3805,14 @@ function renderPing(v, back) {
     catch (e) { errbar(e.message); }
   };
 }
+function printYearbook() {
+  let area = document.getElementById('printArea');
+  if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
+  const year = new Date().getFullYear();
+  const photos = state.items.filter(i => !isGhost(i) && i.type === 'photo' && new Date(i.created_at).getFullYear() === year).sort((a, b) => a.created_at - b.created_at);
+  area.innerHTML = `<h1>Our ${year} — a Babiii yearbook</h1>` + (photos.length ? `<div class="print-grid">${photos.map(it => `<figure><img src="${esc(mediaUrlOf(it.thumb || it.media))}" alt=""><figcaption>${esc(it.caption || '')}<span>${esc(fmtDay(it.created_at))}</span></figcaption></figure>`).join('')}</div>` : '<p>No photos this year yet.</p>');
+  window.print();
+}
 function renderProfile(v, back) {
   const r = state.roomObj || {};
   const statCell = (icn, n, l) => `<div class="stat-cell"><span class="stat-ic">${icn}</span><b>${num(n)}</b><span>${l}</span></div>`;
@@ -3413,10 +3840,12 @@ function renderProfile(v, back) {
     <div class="card" style="margin-bottom:14px">
       <div style="font-weight:700;font-size:15px">Your memories</div>
       <div class="muted" style="font-size:12px;margin:4px 0 10px">Back up everything (photo files included) to a file — or restore a backup onto this phone.</div>
+      <div id="backupLine" class="muted" style="font-size:12px;margin-bottom:8px"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn ghost small" id="exportBtn" style="padding:9px 13px"> Backup (.zip)</button>
         <label class="btn ghost small" style="padding:9px 13px;cursor:pointer">Restore backup<input type="file" id="restoreFile" accept=".zip,.json,application/json,application/zip" hidden></label>
         <button type="button" class="btn ghost small" id="diagBtn" style="padding:9px 13px">${ic('activity', 'ic-sm')} Copy diagnostics</button>
+        <button type="button" class="btn ghost small" id="printBtn" style="padding:9px 13px">${ic('image', 'ic-sm')} Print yearbook</button>
       </div>
     </div>
     <div class="card" style="margin-bottom:14px">
@@ -3425,6 +3854,13 @@ function renderProfile(v, back) {
       <div class="accent-row">${Object.keys(ACCENTS).map(a => `<button type="button" class="accent-dot ${state.accentSel === a ? 'on' : ''}" data-accent="${a}" style="--acc:${ACCENTS[a]['--acc']}" aria-label="${a} accent"><span></span></button>`).join('')}</div>
       <div style="font-weight:700;font-size:15px;margin:14px 0 8px">Text size</div>
       <div class="textsize-row">${['s', 'm', 'l'].map(sz => `<button type="button" class="textsize-btn ${state.textSizeSel === sz ? 'on' : ''}" data-textsize="${sz}">${sz === 's' ? 'A−' : sz === 'm' ? 'A' : 'A+'}</button>`).join('')}</div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-weight:700;font-size:15px;margin-bottom:6px">Auto-lock</div>
+      <div class="muted" style="font-size:12px;margin-bottom:8px">Ask for the passcode again after idle time on this phone.</div>
+      <select id="autolockSel" style="border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;background:#fff;width:100%" aria-label="Auto-lock after idle time">
+        <option value="0">Off</option><option value="1">After 1 minute</option><option value="5">After 5 minutes</option>
+      </select>
     </div>
     <form id="profileForm" class="card" style="display:flex;flex-direction:column;gap:11px">
       <label class="field"><span>Your name</span><input id="pfName" value="${esc(ME() === 'him' ? (r.nameHim || '') : (r.nameHer || ''))}" maxlength="40"></label>
@@ -3437,10 +3873,17 @@ function renderProfile(v, back) {
   $('copyRoom').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(r.code); toast('Room code copied'); };
   v.querySelectorAll('[data-accent]').forEach(b => b.onclick = () => { state.accentSel = b.dataset.accent; applyAccent(b.dataset.accent); buzz(8); renderCurrent(); });
   v.querySelectorAll('[data-textsize]').forEach(b => b.onclick = () => { state.textSizeSel = b.dataset.textsize; applyTextSize(b.dataset.textsize); renderCurrent(); });
+  const alsEl = $('autolockSel');
+  if (alsEl) {
+    try { alsEl.value = localStorage.getItem('lh.autolock') || '0'; } catch { alsEl.value = '0'; }
+    alsEl.onchange = () => { try { if (alsEl.value === '0') localStorage.removeItem('lh.autolock'); else localStorage.setItem('lh.autolock', alsEl.value); } catch {} lastActiveAt = Date.now(); toast(alsEl.value === '0' ? 'Auto-lock off ' : 'Auto-lock on '); };
+  }
+  const printBtnEl = $('printBtn'); if (printBtnEl) printBtnEl.onclick = () => printYearbook();
   $('exportBtn').onclick = () => exportBackupZip($('exportBtn'));
   const rFile = $('restoreFile');
   if (rFile) rFile.onchange = () => { const f = rFile.files && rFile.files[0]; rFile.value = ''; if (f) restoreBackupFile(f, $('exportBtn')); };
   if (navigator.storage && navigator.storage.estimate) { navigator.storage.estimate().then(est => { const el = $('storageLine'); if (el) el.textContent = 'Storage on this phone: ' + fmtBytes(est.usage || 0) + (est.quota ? ' of ' + fmtBytes(est.quota) + ' available' : ''); }).catch(() => {}); }
+  try { const lb = +localStorage.getItem('lh.lastBackup') || 0; const bl = $('backupLine'); if (bl) bl.textContent = !lb ? 'No backup yet on this phone — a fresh one keeps your photos safe.' : (() => { const d = Math.floor((Date.now() - lb) / 864e5); return d <= 0 ? 'Backed up today — safe and sound.' : d === 1 ? 'Last backup: yesterday.' : 'Last backup: ' + d + ' days ago' + (d > 30 ? ' — time for a fresh one.' : '.'); })(); } catch {}
   $('diagBtn').onclick = async () => {
     let errs = []; try { errs = JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch {}
     const info = {
@@ -3507,6 +3950,10 @@ const _pollTabBtn = document.createElement('button');
 _pollTabBtn.type = 'button'; _pollTabBtn.dataset.ctab = 'poll'; _pollTabBtn.id = 'composePollTab';
 _pollTabBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg> Poll`;
 const _ctabs = $('composeTabs'); if (_ctabs) _ctabs.appendChild(_pollTabBtn);
+const _doodleTabBtn = document.createElement('button');
+_doodleTabBtn.type = 'button'; _doodleTabBtn.dataset.ctab = 'doodle'; _doodleTabBtn.id = 'composeDoodleTab';
+_doodleTabBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> Doodle`;
+if (_ctabs) _ctabs.appendChild(_doodleTabBtn);
 document.querySelectorAll('[data-ctab]').forEach(b => b.addEventListener('click', () => {
   const c = state.compose;
   if (c && c.tab === 'poll') {
@@ -3516,15 +3963,61 @@ document.querySelectorAll('[data-ctab]').forEach(b => b.addEventListener('click'
   state.compose.tab = b.dataset.ctab; paintCompose();
 }));
 
+const schedFieldHtml = () => `<label class="field sched-field"><span>Send later (optional)</span><input type="datetime-local" id="cSched"></label>`;
+let doodleColor = '#c21807', doodleDrawing = false, doodleLast = null;
+function doodlePos(cv, e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
+function doodleHtml() {
+  const cols = ['#c21807', '#ef3d7b', '#4361ee', '#2a9d8f', '#e36414', '#5b4a8a', '#333333'];
+  return `<p class="muted note-hint">Draw something for your favourite person, then send it as a keepsake photo.</p>
+    <canvas id="doodleCanvas" width="720" height="560"></canvas>
+    <div class="doodle-bar">${cols.map(c => `<button type="button" class="doodle-sw${c === doodleColor ? ' on' : ''}" data-dcol="${c}" style="background:${c}" aria-label="Ink color"></button>`).join('')}
+      <button type="button" class="btn ghost small" id="doodleClear">Clear</button>
+      <button type="button" class="btn primary small" id="doodleSave">Send doodle</button>
+    </div>`;
+}
+document.addEventListener('pointerdown', e => {
+  const cv = e.target && e.target.id === 'doodleCanvas' ? e.target : null; if (!cv) return;
+  const ctx = cv.getContext('2d');
+  if (!cv.dataset.filled) { ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, cv.width, cv.height); cv.dataset.filled = '1'; }
+  ctx.strokeStyle = doodleColor; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  doodleDrawing = true; doodleLast = doodlePos(cv, e);
+  ctx.beginPath(); ctx.moveTo(doodleLast.x, doodleLast.y); ctx.lineTo(doodleLast.x + 0.1, doodleLast.y + 0.1); ctx.stroke();
+});
+document.addEventListener('pointermove', e => {
+  if (!doodleDrawing) return;
+  const cv = document.getElementById('doodleCanvas'); if (!cv || !doodleLast) { doodleDrawing = false; return; }
+  const p = doodlePos(cv, e); const ctx = cv.getContext('2d');
+  ctx.beginPath(); ctx.moveTo(doodleLast.x, doodleLast.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+  doodleLast = p;
+});
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { doodleDrawing = false; doodleLast = null; }));
+document.addEventListener('click', async e => {
+  const sw = e.target.closest && e.target.closest('[data-dcol]');
+  if (sw) { doodleColor = sw.dataset.dcol; document.querySelectorAll('[data-dcol]').forEach(b => b.classList.toggle('on', b === sw)); buzz(6); return; }
+  const clearB = e.target.closest && e.target.closest('#doodleClear');
+  if (clearB) { const cv = document.getElementById('doodleCanvas'); if (cv) { const ctx = cv.getContext('2d'); ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, cv.width, cv.height); cv.dataset.filled = '1'; } return; }
+  const saveB = e.target.closest && e.target.closest('#doodleSave');
+  if (saveB) {
+    const cv = document.getElementById('doodleCanvas'); if (!cv || !state.compose) return;
+    if (!cv.dataset.filled) { errbar('Draw something first.'); return; }
+    cv.toBlob(async blob => {
+      if (!blob) { errbar('Could not save that doodle.'); return; }
+      const f = new File([blob], 'doodle.png', { type: 'image/png' });
+      try { await uploadPending(f, 'photo'); } catch (err) { errbar((err && err.message) || 'Doodle upload failed.'); }
+    }, 'image/png');
+  }
+});
 function paintCompose() {
   const c = state.compose; const body = $('composeBody');
   let html = '';
   const dateField = `<label class="field" style="margin-top:4px"><span>When did this happen? <em>(places it on your timeline)</em></span><input type="date" id="cDate" value="${esc(c.happened_on)}"></label>`;
   if (c.tab === 'message') {
-    html = `<textarea id="cText" placeholder="Write something sweet…" maxlength="4000">${esc(c.text)}</textarea>${dateField}`;
+    html = `<textarea id="cText" placeholder="Write something sweet…" maxlength="4000">${esc(c.text)}</textarea>${dateField}${schedFieldHtml()}`;
   } else if (c.tab === 'note') {
     html = `<input type="text" id="cTitle" placeholder="Title (optional)" maxlength="200" style="border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px">
-      <textarea id="cText" placeholder="Dear you…" maxlength="4000" style="min-height:120px">${esc(c.text)}</textarea>${dateField}`;
+      <textarea id="cText" placeholder="Dear you…" maxlength="4000" style="min-height:120px">${esc(c.text)}</textarea>${dateField}${schedFieldHtml()}`;
+  } else if (c.tab === 'doodle') {
+    html = doodleHtml();
   } else if (c.tab === 'poll') {
     html = `<p class="muted note-hint">Ask a question — you both vote right in chat.</p>
       <input type="text" id="cPollQ" placeholder="Question" maxlength="120" value="${esc(c.pollQ || '')}" style="border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px;margin-bottom:8px">
@@ -3870,7 +4363,17 @@ async function submitCompose() {
     const text = (($('cText') && $('cText').value) || '').trim();
     if (!text && !c.media) { errbar('Write something first '); return; }
     const payload = { type: c.tab, from: ME(), text, happened_on };
-    try { const res = await api('POST', '/api/items', payload); if (res && res.item) mergeItems([res.item], 'merge'); saveCache(); closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast('Saved '); if (c.tab === 'message') notifyPush('message'); }
+    const schedVal = ($('cSched') && $('cSched').value) || '';
+    let wasSched = false;
+    if (schedVal) {
+      const due = new Date(schedVal);
+      if (!isNaN(due) && due.getTime() > Date.now()) {
+        payload.caption = SCHED_MARK + due.toISOString() + '::' + (payload.caption || '');
+        payload.happened_on = due.toISOString().slice(0, 10);
+        wasSched = true;
+      }
+    }
+    try { const res = await api('POST', '/api/items', payload); if (res && res.item) mergeItems([res.item], 'merge'); saveCache(); closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast(wasSched ? 'Scheduled — it lands when the time comes ' : 'Saved '); if (c.tab === 'message' && !wasSched) notifyPush('message'); }
     catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will save when you are back '); }
   } else {
     if (c.uploading) { errbar('Still uploading — give it a moment'); return; }
@@ -4069,19 +4572,90 @@ if (_dlgMaskEl) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !_dlgMaskEl.hidden) closeLhDialog(null); });
 }
 
-async function delItem(id) {
-  if (!(await lhConfirm('Delete this? Unsend it for both of you ', { okText: 'Unsend ', danger: true }))) return false;
-  const it = state.items.find(i => i.id === id);
+/* ── scheduled-message watcher: reveal when due ── */
+let schedSeen = null;
+function checkSchedFlips() {
   try {
-    await api('DELETE', '/api/items/' + id);
-    state.items = state.items.filter(i => i.id !== id);
-    knownItemIds.delete(id);
-    saveCache();
-    renderCurrent();
-    toast('Unsend done ');
-    if (it && useSupabase) deleteMediaFiles(it).catch(() => {});
-    return true;
-  } catch (e) { errbar(e.message); return false; }
+    const pend = new Set(state.items.filter(isSchedPending).map(i => i.id));
+    if (schedSeen) {
+      for (const id of schedSeen) {
+        if (!pend.has(id) && state.items.some(i => i.id === id)) { renderCurrent(); toast('A scheduled keepsake just landed '); break; }
+      }
+    }
+    schedSeen = pend;
+  } catch {}
+}
+/* ── auto-lock: PIN again after idle ── */
+let lastActiveAt = Date.now(), autoLockWired = false;
+function autolockMins() { try { const v = localStorage.getItem('lh.autolock'); return v === '1' ? 1 : v === '5' ? 5 : 0; } catch { return 0; } }
+function relockNow() {
+  try { const ob = $('onboardCard'); if (ob && ob.style.display === 'flex') return; } catch {}
+  if (typeof state !== 'undefined' && !state.who) return;
+  try { $('app').hidden = true; } catch {}
+  const ob = $('onboardCard'); if (ob) ob.style.display = 'flex';
+  pinEntry = ''; try { paintPin(); } catch {}
+  const hint = $('obHint'); if (hint) hint.textContent = 'Welcome back — passcode please ';
+  lastActiveAt = Date.now();
+}
+function setupAutoLock() {
+  if (autoLockWired) return; autoLockWired = true;
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastActiveAt = Date.now(); }, { passive: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { const m = autolockMins(); if (m && Date.now() - lastActiveAt > m * 60000) relockNow(); }
+  });
+  setInterval(() => {
+    const m = autolockMins(); if (!m || document.hidden) return;
+    if (Date.now() - lastActiveAt > m * 60000) relockNow();
+  }, 15000);
+}
+/* ── undoable delete: 5-second grace before the server row goes ── */
+const pendingDeletes = new Map();
+let undoDeleteTimer = null, undoBarEl = null;
+function ensureUndoBar() {
+  if (undoBarEl) return undoBarEl;
+  const d = document.createElement('div');
+  d.id = 'undoBar'; d.className = 'undo-bar';
+  d.innerHTML = '<span id="undoBarTxt"></span><button type="button" id="undoBarBtn">Undo</button>';
+  document.body.appendChild(d);
+  undoBarEl = d;
+  d.querySelector('#undoBarBtn').onclick = () => undoDeletes();
+  return d;
+}
+function hideUndoBar() { if (undoBarEl) undoBarEl.classList.remove('show'); }
+function scheduleDeletes(list, label) {
+  const items = (list || []).filter(Boolean);
+  if (!items.length) return;
+  items.forEach(it => pendingDeletes.set(it.id, it));
+  state.items = state.items.filter(x => !pendingDeletes.has(x.id));
+  items.forEach(it => knownItemIds.delete(it.id));
+  saveCache();
+  renderCurrent();
+  const bar = ensureUndoBar();
+  const txt = bar.querySelector('#undoBarTxt');
+  if (txt) txt.textContent = label || (items.length === 1 ? 'Message deleted' : items.length + ' items deleted');
+  bar.classList.add('show');
+  clearTimeout(undoDeleteTimer);
+  undoDeleteTimer = setTimeout(commitDeletes, 5000);
+}
+function commitDeletes() {
+  const items = [...pendingDeletes.values()];
+  pendingDeletes.clear();
+  hideUndoBar();
+  items.forEach(it => { api('DELETE', '/api/items/' + it.id).catch(() => {}); if (useSupabase) deleteMediaFiles(it).catch(() => {}); });
+}
+function undoDeletes() {
+  clearTimeout(undoDeleteTimer);
+  const items = [...pendingDeletes.values()];
+  pendingDeletes.clear();
+  hideUndoBar();
+  if (items.length) { mergeItems(items, 'merge'); saveCache(); }
+  renderCurrent();
+}
+async function delItem(id) {
+  const it = state.items.find(i => i.id === id);
+  if (!it) return false;
+  scheduleDeletes([it], 'Message deleted');
+  return true;
 }
 async function deleteMediaFiles(it) {
   // Unsend should take the photo/video/voice file itself off the server,
@@ -4223,6 +4797,7 @@ async function exportBackupZip(btn) {
   try {
     if (btn) { btn.disabled = true; btn.textContent = 'Preparing backup… '; }
     await ensureAllItemsLoaded().catch(() => {});
+    try { localStorage.setItem('lh.lastBackup', String(Date.now())); } catch {}
     const stamp = todayStr();
     const files = [], missing = [], usedNames = new Set();
     const safeName = n => (String(n || 'file').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-80) || 'file');
