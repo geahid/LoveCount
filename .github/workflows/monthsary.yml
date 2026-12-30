@@ -1,0 +1,22 @@
+name: LoveHub monthsary reminder
+
+# The notify Edge Function only actually sends anything when today
+# (Asia/Manila) is the couple's monthsary, so this cheap daily check is
+# harmless on every other day. 01:07 UTC = 09:07 in the Philippines.
+on:
+  schedule:
+    - cron: '7 1 * * *'
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask LoveHub notify to check for a monthsary
+        run: |
+          curl -sS -X POST 'https://oxmuavutjjetdafgqowc.supabase.co/functions/v1/notify' \
+            -H 'Content-Type: application/json' \
+            -H 'apikey: sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8' \
+            -H 'Authorization: Bearer sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8' \
+            -d '{"kind":"monthsary","room":"geahid-sheamir","from":"him"}'
+          echo

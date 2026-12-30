@@ -703,3 +703,19 @@ h2.sec::before { content: ''; width: 4px; height: 16px; border-radius: 99px; bac
 
 /* ── Avatar initial fallback (v25) ── */
 .avatar .av-init { position: absolute; inset: 0; display: grid; place-items: center; }
+
+/* ── v26: favorites, caption edit, question of the day, monthsary ── */
+.tl-acts { margin-left: auto; display: inline-flex; gap: 2px; align-items: center; }
+button.tl-act { background: none; border: 0; font-size: 15px; line-height: 1; padding: 3px 4px; cursor: pointer; }
+.viewer-fav { left: 64px; right: auto; }
+.viewer-edit { right: 64px; }
+.qotd-card { background: #fff; border: 2px solid #ffd3e4; border-radius: 18px; padding: 14px 16px; margin-top: 14px; box-shadow: 0 4px 14px rgba(208,18,90,.08); }
+.qotd-head { font-weight: 700; font-size: 14px; color: #d0125a; margin-bottom: 6px; }
+.qotd-q { font-size: 16px; font-weight: 600; line-height: 1.45; margin-bottom: 10px; overflow-wrap: anywhere; }
+.qotd-ans { background: #fff0f6; border-radius: 12px; padding: 9px 12px; margin-bottom: 10px; }
+.qa-who { font-size: 11px; font-weight: 700; color: #d0125a; margin-bottom: 2px; }
+.qa-txt { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.qotd-wait { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+.qotd-card textarea { width: 100%; box-sizing: border-box; border: 1.5px solid #ffb9d2; border-radius: 12px; padding: 9px 11px; font: inherit; font-size: 14px; resize: vertical; margin-bottom: 9px; background: #fff; color: inherit; }
+.ms-banner { background: linear-gradient(135deg, #ff5c93, #d0125a); color: #fff; border-radius: 18px; padding: 14px 16px; margin-top: 14px; font-weight: 800; font-size: 17px; text-align: center; box-shadow: 0 6px 18px rgba(208,18,90,.25); }
+.ms-banner-sub { font-size: 12px; font-weight: 600; opacity: .92; margin-top: 3px; }

@@ -85,7 +85,7 @@ async function sendPush(sub: Record<string, string>, payload: string, privJwk: J
     },
     body,
   });
-  return res.ok;
+  return res.status;
 }
 
 Deno.serve(async (req) => {
@@ -110,15 +110,41 @@ Deno.serve(async (req) => {
   const kind = String(body.kind || 'message');
   if (!room) return json({ error: 'room required' }, 400);
 
-  const roomR = await fetch(`${SUPABASE_URL}/rest/v1/rooms?code=eq.${encodeURIComponent(room)}&select=name_him,name_her`, { headers: svc });
+  const roomR = await fetch(`${SUPABASE_URL}/rest/v1/rooms?code=eq.${encodeURIComponent(room)}&select=name_him,name_her,start`, { headers: svc });
   const roomRows = roomR.ok ? await roomR.json() : [];
   const names = { him: roomRows?.[0]?.name_him || 'He', her: roomRows?.[0]?.name_her || 'She' };
 
-  let title = 'LoveHub 💗', text = 'Thinking of you 💌', tag = 'lovehub';
+  let title = 'LoveHub 💗', text = 'Thinking of you 💌', tag = 'lovehub', url = './#chat';
+  let targets: 'partner' | 'self' | 'both' = 'partner';
   if (kind === 'ping') {
     title = '💗 Ping!';
     text = `${names[from]} is thinking of you`;
     tag = 'lh-ping';
+  } else if (kind === 'test') {
+    title = 'LoveHub 🔔 Test';
+    text = 'It works! Notifications reach this phone 💗';
+    tag = 'lh-test';
+    targets = 'self';
+  } else if (kind === 'monthsary') {
+    // Only ever sends on the real monthsary date (Asia/Manila), so the daily
+    // cron that calls this is harmless on every other day.
+    const start = String((roomRows?.[0] as Record<string, unknown> | undefined)?.start || '');
+    if (!start) return json({ skipped: 'no start date' });
+    const [ty, tm, td] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' })
+      .format(new Date()).split('-').map(Number);
+    const sd = Number(start.split('-')[2]) || 1;
+    const dim = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
+    const wantDay = Math.min(sd, dim);
+    if (td !== wantDay) return json({ skipped: 'not monthsary today', today: `${ty}-${tm}-${td}` });
+    const sy = Number(start.split('-')[0]), sm = Number(start.split('-')[1]);
+    let months = (ty - sy) * 12 + (tm - sm);
+    if (td < wantDay) months -= 1;
+    const suf = (n: number) => { const v = n % 100; const arr = ['th', 'st', 'nd', 'rd']; return arr[(v - 20) % 10] || arr[v] || arr[0]; };
+    title = '🎉 Happy monthsary!';
+    text = `${names.him} & ${names.her} — ${months}${suf(months)} monthsary 💗`;
+    tag = 'lh-monthsary';
+    url = './#home';
+    targets = 'both';
   } else {
     const ir = await fetch(
       `${SUPABASE_URL}/rest/v1/items?room_code=eq.${encodeURIComponent(room)}&from_who=eq.${from}&order=created_at.desc&limit=1&select=*`,
@@ -139,21 +165,32 @@ Deno.serve(async (req) => {
   }
 
   const sr = await fetch(
-    `${SUPABASE_URL}/rest/v1/subscriptions?room_code=eq.${encodeURIComponent(room)}&who=neq.${from}&select=*`,
+    `${SUPABASE_URL}/rest/v1/subscriptions?room_code=eq.${encodeURIComponent(room)}${targets === 'both' ? '' : targets === 'self' ? `&who=eq.${from}` : `&who=neq.${from}`}&select=*`,
     { headers: svc },
   );
   if (!sr.ok) return json({ error: 'subs fetch failed' }, 500);
   const subs = await sr.json();
-  const payload = JSON.stringify({ title, body: text, tag, url: './#chat' });
+  const payload = JSON.stringify({ title, body: text, tag, url });
   let sent = 0;
   const fails: string[] = [];
+  const dead: string[] = [];
   for (const sub of subs) {
     try {
-      if (await sendPush(sub, payload, privJwk)) sent++;
-      else fails.push('http');
+      const st = await sendPush(sub, payload, privJwk);
+      if (st >= 200 && st < 300) sent++;
+      else {
+        fails.push('http ' + st);
+        if (st === 404 || st === 410) dead.push(String(sub.endpoint));
+      }
     } catch (e) {
       fails.push(String(e).slice(0, 80));
     }
   }
-  return json({ sent, total: subs.length, fails: fails.slice(0, 3) });
+  // Prune gone subscriptions (uninstalled/reset browsers) instead of aiming at them forever.
+  if (dead.length) {
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/subscriptions?endpoint=in.(${dead.map((e) => `"${e}"`).join(',')})`, { method: 'DELETE', headers: svc });
+    } catch { /* best effort */ }
+  }
+  return json({ sent, total: subs.length, fails: fails.slice(0, 3), pruned: dead.length });
 });
