@@ -1041,7 +1041,7 @@ function renderRecent(items) {
   const wrap = elFrom(`<div class="list"></div>`);
   items.forEach(it => {
     let thumb = '';
-    if (it.type === 'photo') thumb = `<img src="${esc(mediaUrlOf(it.thumb || it.media))}" style="width:46px;height:46px;border-radius:12px;object-fit:cover" alt="">`;
+    if (it.type === 'photo') thumb = `<img src="${esc(mediaUrlOf(it.thumb || it.media))}" loading="lazy" decoding="async" style="width:46px;height:46px;border-radius:12px;object-fit:cover" alt="">`;
     else if (it.type === 'video') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">🎬</div>`;
     else if (it.type === 'voice') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">🎙️</div>`;
     else if (it.type === 'note') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">💌</div>`;
@@ -1132,7 +1132,7 @@ function timelineItem(it) {
   const who = NAME(it.from);
   const date = it.happened_on || todayStr();
   let media = '';
-  if (it.type === 'photo') media = `<img class="tl-media" src="${esc(mediaUrlOf(it.thumb || it.media))}" data-open="${it.id}" alt="">`;
+  if (it.type === 'photo') media = `<img class="tl-media" src="${esc(mediaUrlOf(it.thumb || it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt="">`;
   else if (it.type === 'video') media = `<video class="tl-media" src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" controls preload="metadata"></video>`;
   else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(mediaUrlOf(it.media))}" controls></audio>`;
   const cap = it.caption || it.text || '';
@@ -1286,7 +1286,7 @@ const replyLabel = it => `${NAME(it.from)}: ${previewOf(it)}`;
 const avatarOf = who => who === 'him' ? (state.roomObj && state.roomObj.avatarHim) : (state.roomObj && state.roomObj.avatarHer);
 function avatarHtml(who) {
   const a = avatarOf(who);
-  return a ? `<img src="${esc(mediaUrlOf(a))}" alt="">` : esc(NAME(who).charAt(0));
+  return a ? `<img src="${esc(mediaUrlOf(a))}" loading="lazy" decoding="async" alt="">` : esc(NAME(who).charAt(0));
 }
 function setReply(it) {
   state.replyTo = it; buzz(10);
@@ -1297,7 +1297,7 @@ function setReply(it) {
 function chatBubble(it, grp = {}) {
   const me = it.from === ME();
   let main = '', cap = '';
-  if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" alt=""></div>`;
+  if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt=""></div>`;
   else if (it.type === 'video') main = `<div class="bubble media"><video src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" controls preload="metadata"></video></div>`;
   else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(mediaUrlOf(it.media))}" controls></audio></div>`;
   else main = `<div class="bubble">${linkify(it.text || '')}</div>`;
