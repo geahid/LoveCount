@@ -737,3 +737,8 @@ img, video { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .lh-dlg-btns { display: flex; gap: 10px; justify-content: flex-end; }
 .btn.danger { background: linear-gradient(135deg, #ff5c7a, #e0265a); color: #fff; }
 .toast { background: linear-gradient(135deg, #ff5c93, #d0125a); color: #fff; border: 1.5px solid #ffb9d2; font-weight: 600; }
+
+/* ── v29: sheets & dialogs ride ABOVE the keyboard ── */
+.lh-dlg-mask { padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + 14px); }
+.sheet { bottom: var(--kb, 0px); max-height: calc(88vh - var(--kb, 0px)); max-height: min(88dvh, calc(100dvh - var(--kb, 0px) - 20px)); }
+.toast-wrap { bottom: calc(var(--nav-h) + 18px + var(--kb, 0px)); }
