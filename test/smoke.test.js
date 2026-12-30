@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v55'/);
+  assert.match(app, /APP_VERSION = 'v56'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -59,6 +59,8 @@ test('syntax and shipped security contracts', () => {
   assert.doesNotMatch(app, /(?<![A-Za-z_.])confirm\(/, 'no native confirm() dialogs');
   assert.doesNotMatch(app, /(?<![A-Za-z_.])prompt\(/, 'no native prompt() dialogs');
   assert.match(css, /lh-dlg/, 'themed dialog styles must ship');
+  assert.match(css, /@keyframes bsDraw/, 'splash heart must draw itself');
+  assert.match(css, /@keyframes bsFloat/, 'splash petals must float');
   assert.match(app, /syncKbVar/, 'keyboard inset must be tracked');
   assert.match(app, /kbPollBurst/, 'keyboard inset must keep re-measuring while the keyboard animates in');
   assert.match(css, /--kb/, 'sheets must ride above the keyboard');
@@ -152,7 +154,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v55/);
+  assert.match(sw, /babiii-v56/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
