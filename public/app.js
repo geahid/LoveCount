@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v23';
+const APP_VERSION = 'v24';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -1616,7 +1616,7 @@ function renderMore() {
       if (g === 'search') { openSearch(); return; }
       if (g === 'notify') { subscribePush(); return; }
       if (g === 'install') { installApp(); return; }
-      state.moreSub = g; renderMore();
+      state.moreSub = g; renderMore(); lhPushEntry('more', g);
     }));
     return;
   }
@@ -1630,7 +1630,7 @@ function renderMore() {
         <button class="del" data-delnote="${n.id}" style="position:absolute;top:10px;right:10px;color:var(--muted)">🗑</button>
       </div>`).join('') + `</div>` : `<div class="empty"><span class="e">💌</span>Write your first love note.</div>`;
     v.innerHTML = back + `<button class="btn primary block" id="addNote" style="margin-bottom:12px">+ Write a love note</button>` + body;
-    $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
+    $('moreBack').onclick = () => lhGoBackOrMoreMenu();
     $('addNote').onclick = () => openCompose('note');
     v.querySelectorAll('[data-delnote]').forEach(b => b.onclick = () => delItem(b.dataset.delnote));
   }
@@ -1656,7 +1656,7 @@ function renderPlans(v, back) {
   body += open.length ? `<div class="list">` + open.map(p => planRow(p, kindLabel)).join('') + `</div>` : `<div class="empty"><span class="e">🌱</span>Nothing planned yet — dream something up.</div>`;
   if (done.length) { body += `<h2 class="sec">Done & cherished</h2><div class="list">` + done.map(p => planRow(p, kindLabel)).join('') + `</div>`; }
   v.innerHTML = back + body;
-  $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
+  $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   let pk = 'date';
   $('planKind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pk = b.dataset.k; $('planKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
   $('planForm').addEventListener('submit', async e => {
@@ -1704,7 +1704,7 @@ function renderMoods(v, back) {
       <div class="m"><span class="e">${m.emoji}</span><span class="w">${esc(NAME(m.who))}</span><span class="t">${esc(m.note || '')}</span><span style="margin-left:auto;font-size:11px;color:var(--muted)">${fmtDay(m.at)}</span></div>`).join('') + `</div>`;
   }
   v.innerHTML = back + body;
-  $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
+  $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   $('moodGrid').addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
     try { await api('POST', '/api/moods', { who: ME(), emoji: b.dataset.e, note: $('moodNote').value.trim() }); toast('Saved your mood 💗'); }
@@ -1721,7 +1721,7 @@ function renderPing(v, back) {
       <div class="ping-last">${theirLast ? NAME(OTHER(ME())) + ' last pinged you ' + fmtDay(theirLast.at) : 'No pings yet — send the first one 💕'}</div>
       <div class="muted" style="font-size:12px;margin-top:6px">${mine} from you · ${total} total</div>
     </div>`;
-  $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
+  $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   $('pingBtn').onclick = async () => {
     try { await api('POST', '/api/pings', { from: ME() }); buzz(20); floatHearts(); toast('Ping sent 💗'); notifyPush('ping'); }
     catch (e) { errbar(e.message); }
@@ -1762,7 +1762,7 @@ function renderProfile(v, back) {
       <button class="btn primary" type="submit">Save</button>
     </form>
     <button class="btn ghost block" id="signout" style="margin-top:14px;color:#c0392b">Sign out of this phone</button>`;
-  $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
+  $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   $('copyRoom').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(r.code); toast('Room code copied'); };
   $('exportBtn').onclick = async () => {
     await ensureAllItemsLoaded().catch(() => {});
@@ -1828,10 +1828,12 @@ function openCompose(tab, autoPick = false) {
   $('composeMask').hidden = false; $('composeSheet').hidden = false;
   document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('on', b.dataset.ctab === tab));
   paintCompose();
+  lhPushOverlay('compose');
   // From the chat photo button: open the gallery right away (same tap gesture).
   if (autoPick && (tab === 'photo' || tab === 'video')) { const g = $('cFileGallery'); if (g) g.click(); }
 }
-function closeCompose() { $('composeMask').hidden = true; $('composeSheet').hidden = true; state.compose = null; stopRec(); }
+function hideComposeSheet() { $('composeMask').hidden = true; $('composeSheet').hidden = true; state.compose = null; stopRec(); }
+function closeCompose() { hideComposeSheet(); lhPopOverlay('compose'); }
 $('composeMask').addEventListener('click', closeCompose);
 document.querySelectorAll('[data-close="compose"]').forEach(b => b.addEventListener('click', closeCompose));
 document.querySelectorAll('[data-ctab]').forEach(b => b.addEventListener('click', () => { state.compose.tab = b.dataset.ctab; paintCompose(); }));
@@ -2093,8 +2095,10 @@ function openViewer(it) {
   if (cap && it.type !== 'note' && it.type !== 'message') wrap.appendChild(elFrom(`<div class="viewer-cap">${esc(cap)}</div>`));
   stage.appendChild(wrap);
   $('viewer').hidden = false;
+  lhPushOverlay('viewer');
 }
-$('viewerX').onclick = () => { $('viewer').hidden = true; };
+function closeViewer() { $('viewer').hidden = true; lhPopOverlay('viewer'); }
+$('viewerX').onclick = closeViewer;
 $('viewerShare').onclick = async () => {
   const it = viewerItem; if (!it) return;
   try {
@@ -2103,7 +2107,7 @@ $('viewerShare').onclick = async () => {
     else toast('Sharing is not supported here 💔');
   } catch (e) {}
 };
-$('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') $('viewer').hidden = true; });
+$('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') closeViewer(); });
 
 async function delItem(id) {
   if (!confirm('Delete this?')) return;
@@ -2151,7 +2155,7 @@ function installApp() {
   if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); return; }
   toast('If LoveHub is not installed yet: tap your browser menu ⋮ → “Install app” — on iPhone: Share → Add to Home Screen 📲');
 }
-function closeModalSheet() { $('modal').hidden = true; $('modalMask').hidden = true; }
+function closeModalSheet() { $('modal').hidden = true; $('modalMask').hidden = true; lhPopOverlay('search'); }
 function openSearch() {
   const m = $('modal');
   m.innerHTML = `<div class="sheet-head"><h2>🔍 Search memories</h2><button class="x" id="searchX" aria-label="Close">✕</button></div>
@@ -2166,6 +2170,7 @@ function openSearch() {
     ensureAllItemsLoaded().then(() => paintSearchResults(inp.value.trim().toLowerCase())).catch(() => paintSearchResults(inp.value.trim().toLowerCase()));
   }
   setTimeout(() => inp.focus(), 80);
+  lhPushOverlay('search');
 }
 function paintSearchResults(q) {
   const box = $('searchResults'); if (!box) return;
@@ -2195,14 +2200,43 @@ $('modalMask').addEventListener('click', closeModalSheet);
 
 /* ── nav / fab ──────────────────────────────────────────── */
 document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => goView(b.dataset.go)));
-function goView(v) {
-  state.view = v; if (v !== 'more') state.moreSub = null;
+/* ── system back button: walk the in-app history stack ── */
+let lhCurrentEntry = { v: 'home', sub: null };
+let lhOverlayKind = null;
+let lhPopGuard = false;
+function lhPushEntry(v, sub) {
+  sub = sub || null;
+  if (lhCurrentEntry.v === v && lhCurrentEntry.sub === sub) return;
+  lhCurrentEntry = { v, sub };
+  try { history.pushState({ lhView: v, lhSub: sub }, '', '#' + v); } catch (e) {}
+}
+function lhPushOverlay(kind) {
+  if (lhOverlayKind === kind) return;
+  lhOverlayKind = kind;
+  try { history.pushState({ lhOverlay: kind }, ''); } catch (e) {}
+}
+function lhPopOverlay(kind) {
+  if (lhOverlayKind !== kind) return;
+  lhOverlayKind = null;
+  lhPopGuard = true;
+  try { history.back(); } catch (e) { lhPopGuard = false; }
+}
+function lhGoBackOrMoreMenu() {
+  if (lhCurrentEntry.sub) { try { history.back(); return; } catch (e) {} }
+  state.moreSub = null; renderMore();
+}
+function lhApplyView(v, sub) {
+  state.view = v; state.moreSub = (v === 'more') ? (sub || null) : null;
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   ['home', 'timeline', 'chat', 'more'].forEach(n => { $('view-' + n).hidden = n !== v; });
   document.body.classList.toggle('chat-on', v === 'chat');
   if (v === 'chat') { pendingChatBottom = true; localStorage.setItem(CHAT_SEEN_KEY, String(Date.now())); paintChatBadge(); markSeen(); }
   renderCurrent();
-  try { history.replaceState(null, '', '#' + v); } catch (e) {}
+}
+function goView(v) {
+  const sub = v === 'more' ? (state.moreSub || null) : null;
+  lhApplyView(v, sub);
+  lhPushEntry(v, sub);
 }
 $('fab').addEventListener('click', () => openCompose('message'));
 $('settingsBtn').addEventListener('click', () => { state.view = 'more'; state.moreSub = 'profile'; goView('more'); });
@@ -2246,4 +2280,28 @@ if ('serviceWorker' in navigator) {
 }
 
 /* ── go ─────────────────────────────────────────────────── */
+/* ── system back button: seed the first entry (keeps any deep-link hash),
+      then let Android/desktop Back walk views, sub-screens and sheets ── */
+try {
+  const h0 = (location.hash || '').slice(1);
+  const v0 = ['home', 'timeline', 'chat', 'more'].includes(h0) ? h0 : (state.view || 'home');
+  lhCurrentEntry = { v: v0, sub: null };
+  history.replaceState({ lhView: v0, lhSub: null }, '');
+} catch (e) {}
+window.addEventListener('popstate', e => {
+  if (lhPopGuard) { lhPopGuard = false; return; }
+  const st = (e && e.state) || {};
+  if (lhOverlayKind) {
+    const kind = lhOverlayKind; lhOverlayKind = null;
+    if (kind === 'compose') hideComposeSheet();
+    else if (kind === 'viewer') $('viewer').hidden = true;
+    else if (kind === 'search') { $('modal').hidden = true; $('modalMask').hidden = true; }
+  }
+  if (st && st.lhOverlay) return; // forward onto a spent overlay entry: nothing to reopen
+  const v = st && ['home', 'timeline', 'chat', 'more'].includes(st.lhView) ? st.lhView : 'home';
+  const sub = v === 'more' ? (st.lhSub || null) : null;
+  lhCurrentEntry = { v, sub };
+  lhApplyView(v, sub);
+});
+
 boot();
