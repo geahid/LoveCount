@@ -46,6 +46,8 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /data-radial/, 'radial items pick a compose tab');
   assert.match(app, /lhPushOverlay\('radial'\)/, 'radial participates in system-back handling');
   assert.match(css, /radial-item/, 'v59 radial fan styles');
+  assert.match(read('.claude/skills/diagnosing-bugs/SKILL.md'), /feedback loop/i, 'agent skills must stay installed');
+  assert.match(read('AGENTS.md'), /Release flow/, 'agent guide must stay installed');
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
