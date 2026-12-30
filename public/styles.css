@@ -1317,3 +1317,54 @@ h2.sec { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 
 #bootSplash { background: #fbf3e7; }
 .onboard { background: #fbf3e7; }
 .who-card { border-color: #e8c39a; }
+
+/* ═══════════ v43: keepsake effects — falling petals, swaying flowers, developing polaroids ═══════════ */
+/* ambient petals drift DOWN through the page (JS spawns petal shapes) */
+.hfloat { top: -4vh; bottom: auto; animation-name: lhPetalFall; }
+@keyframes lhPetalFall {
+  0% { transform: translate3d(0, 0, 0) rotate(-10deg); }
+  25% { transform: translate3d(1.6vw, 28vh, 0) rotate(55deg); }
+  55% { transform: translate3d(-1.2vw, 62vh, 0) rotate(130deg); }
+  100% { transform: translate3d(2vw, 112vh, 0) rotate(215deg); }
+}
+/* pressed flowers sway gently on their stems */
+@keyframes flowerSway {
+  from { transform: translateX(-50%) rotate(calc(var(--fl-rot, -8deg) - 3deg)) scaleX(var(--fl-flip, 1)); }
+  to { transform: translateX(-50%) rotate(calc(var(--fl-rot, -8deg) + 3deg)) scaleX(var(--fl-flip, 1)); }
+}
+.tl-group .tl-item .tl-card::before { --fl-rot: -8deg; animation: flowerSway 3.8s ease-in-out infinite alternate; }
+.tl-group .tl-item:nth-child(3n) .tl-card::before { --fl-rot: 7deg; --fl-flip: -1; animation-delay: .5s; }
+.tl-group .tl-item:nth-child(4n) .tl-card::before { --fl-rot: -14deg; animation-delay: 1s; }
+.tl-group .tl-item:nth-child(5n) .tl-card::before { --fl-rot: 12deg; --fl-flip: -1; animation-delay: 1.5s; }
+.bubble.media::before { --fl-rot: -8deg; animation: flowerSway 3.4s ease-in-out infinite alternate; }
+.bubble-row.me .bubble.media::before { --fl-rot: 9deg; --fl-flip: -1; animation-delay: .6s; }
+.home-hero::after { --fl-rot: -6deg; animation: flowerSway 4.4s ease-in-out infinite alternate; }
+/* twinkling sparkles by the day ring */
+.ring-center::after {
+  content: ''; position: absolute; top: 15%; right: 17%; width: 15px; height: 15px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e8b34b' d='M12 2l1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8z'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: twinkleStar 2.8s ease-in-out infinite;
+}
+.ring-wrap::after {
+  content: ''; position: absolute; bottom: 13%; left: 15%; width: 11px; height: 11px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23dd7f95' d='M12 2l1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8z'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: twinkleStar 3.4s ease-in-out infinite .9s;
+}
+@keyframes twinkleStar { 0%, 100% { transform: scale(.6) rotate(0deg); opacity: .35; } 50% { transform: scale(1.15) rotate(35deg); opacity: 1; } }
+/* fresh polaroids "develop" as they land */
+.bubble-row:last-child .bubble.media img { animation: polDev 1s ease both; }
+@keyframes polDev { from { filter: sepia(.55) brightness(1.3) contrast(.92); } to { filter: none; } }
+/* sheets glide up with a little bounce */
+@keyframes lhSheetUp { from { transform: translateX(-50%) translateY(26px); opacity: .5; } }
+.sheet { animation: lhSheetUp .34s cubic-bezier(.22,1.3,.36,1) both; }
+/* playful hover: polaroids straighten, cards lift */
+.tl-card { transition: transform .3s ease, box-shadow .3s ease; }
+.tl-item .tl-card:hover { transform: rotate(0deg) translateY(-2px); }
+.bubble.media img:not(.vid-poster) { transition: transform .35s ease; }
+.bubble.media img:not(.vid-poster):hover { transform: rotate(0deg) scale(1.02); }
+@media (prefers-reduced-motion: reduce) {
+  .tl-group .tl-item .tl-card::before, .bubble.media::before, .bubble-row.me .bubble.media::before,
+  .home-hero::after, .ring-center::after, .ring-wrap::after,
+  .bubble-row:last-child .bubble.media img, .sheet { animation: none !important; }
+  .tl-item .tl-card:hover, .bubble.media img:not(.vid-poster):hover { transform: none; }
+}

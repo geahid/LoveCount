@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v42';
+const APP_VERSION = 'v43';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -2508,7 +2508,7 @@ async function submitCompose() {
       const res = await api('POST', '/api/items', payload);
       if (res && res.item) mergeItems([res.item], 'merge');
       saveCache();
-      closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast('Shared '); notifyPush(c.tab);
+      closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast('Shared '); floatHearts(); notifyPush(c.tab);
       collectAndSign().then(n => { if (n > 0) renderCurrent(); }).catch(() => {});
     } catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will share when you are back '); }
   }
@@ -3059,13 +3059,13 @@ function startAmbientHearts() {
   const layer = $('floatLayer');
   if (!layer || layer.dataset.on) return;
   layer.dataset.on = '1';
-  const heartFills = ['#f48fb1', '#f06292', '#ef3d7b', '#f8bbd0', '#ff8fab'];
+  const heartFills = ['#e5a3b4', '#f2c9ce', '#dda3ae', '#e8b34b', '#aebf9d', '#f7d9de'];
   setInterval(() => {
     if (document.hidden || layer.childElementCount > 22) return;
     const s = document.createElement('span');
     s.className = 'hfloat';
     const fsz = 13 + Math.random() * 15;
-    s.innerHTML = `<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path d="${HEART24}" fill="${heartFills[Math.floor(Math.random() * heartFills.length)]}"/></svg>`;
+    s.innerHTML = `<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path d="M12 2C7.5 7.5 4.5 11.5 4.5 15.8a7.5 7.5 0 0 0 15 0C19.5 11.5 16.5 7.5 12 2z" fill="${heartFills[Math.floor(Math.random() * heartFills.length)]}"/></svg>`;
     s.style.left = (Math.random() * 96) + 'vw';
     s.style.width = fsz + 'px'; s.style.height = fsz + 'px';
     s.style.animationDuration = (7 + Math.random() * 6) + 's';
@@ -3075,14 +3075,21 @@ function startAmbientHearts() {
   }, 1300);
 }
 function floatHearts() {
-  const fills = ['#f43f7a', '#ef3d7b', '#f06292', '#ff8fab'];
+  /* petal burst: petals flutter up from the nav bar, then drift down */
+  if (reducedMotion()) return;
+  const fills = ['#e5a3b4', '#f2c9ce', '#dda3ae', '#e8b34b', '#aebf9d', '#f7d9de'];
+  const PETAL = 'M12 2C7.5 7.5 4.5 11.5 4.5 15.8a7.5 7.5 0 0 0 15 0C19.5 11.5 16.5 7.5 12 2z';
   for (let i = 0; i < 14; i++) {
-    const sz = 16 + Math.random() * 18;
-    const h = elFrom(`<div style="position:fixed;left:${30 + Math.random() * 40}%;bottom:80px;width:${sz}px;height:${sz}px;pointer-events:none;z-index:85"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path d="${HEART24}" fill="${fills[i % fills.length]}"/></svg></div>`);
+    const sz = 13 + Math.random() * 15;
+    const h = elFrom(`<div style="position:fixed;left:${30 + Math.random() * 40}%;bottom:80px;width:${sz}px;height:${sz}px;pointer-events:none;z-index:85"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path d="${PETAL}" fill="${fills[i % fills.length]}"/></svg></div>`);
     document.body.appendChild(h);
-    const dx = (Math.random() - 0.5) * 120, dy = -(120 + Math.random() * 160);
-    h.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(1.1)`, opacity: 0 }], { duration: 1400 + Math.random() * 800, easing: 'ease-out' });
-    setTimeout(() => h.remove(), 2300);
+    const dx = (Math.random() - 0.5) * 150, dy = -(130 + Math.random() * 170), rot = Math.round((Math.random() - 0.5) * 420);
+    h.animate([
+      { transform: 'translate(0,0) rotate(0deg) scale(.6)', opacity: 1 },
+      { transform: `translate(${Math.round(dx * 0.55)}px,${dy}px) rotate(${Math.round(rot * 0.4)}deg) scale(1.08)`, opacity: 1, offset: .35 },
+      { transform: `translate(${Math.round(dx)}px,${Math.round(dy * 0.12 + 90)}px) rotate(${rot}deg) scale(.92)`, opacity: 0 }
+    ], { duration: 1700 + Math.random() * 900, easing: 'ease-out' });
+    setTimeout(() => h.remove(), 2800);
   }
 }
 
