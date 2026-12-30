@@ -179,8 +179,19 @@ const mediaPathOf = m => {
   if (i >= 0) return decodeURIComponent(String(m).slice(i + '/lovecount-media/'.length).split('?')[0]);
   return m;
 };
-const mediaUrlOf = m => { if (!m) return m; const p = mediaPathOf(m); return signedMap[p] || m; };
-async function signMediaPaths(paths) {
+const mediaUrlOf = m => {
+  if (!m) return m;
+  const p = mediaPathOf(m);
+  if (signedMap[p]) return signedMap[p];
+  // Not signed (yet): fall back to the public object URL for storage paths so
+  // photos never render as broken icons while signing is in flight/failed.
+  // Once signing lands, every render swaps in the short-lived signed URL.
+  if (useSupabase && p && !/^https?:\/\//i.test(String(p)) && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')) {
+    return SUPABASE_URL + '/storage/v1/object/public/' + MEDIA_BUCKET + '/' + String(p).split('/').map(encodeURIComponent).join('/');
+  }
+  return m;
+};
+async function signMediaPaths(paths, _retried = false) {
   const need = [...new Set((paths || []).filter(p => p && useSupabase && !signedMap[p] && !String(p).startsWith('http') && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')))];
   for (let i = 0; i < need.length; i += 200) {
     try {
@@ -189,10 +200,13 @@ async function signMediaPaths(paths) {
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sbBearer(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ paths: need.slice(i, i + 200), expiresIn: 604800 })
       }, 10000);
-      if (!r.ok) return;
+      if (r.status === 401 && !_retried && getTokens()) {
+        if (await sbRefresh()) return signMediaPaths(paths, true);
+      }
+      if (!r.ok) { logErr('media sign failed: HTTP ' + r.status); return; }
       const d = await r.json();
       (Array.isArray(d) ? d : []).forEach(o => { if (o && o.signedURL) signedMap[o.path] = o.signedURL.startsWith('http') ? o.signedURL : SUPABASE_URL + o.signedURL; });
-    } catch { return; }
+    } catch (e) { logErr('media sign failed: ' + ((e && e.message) || e)); return; }
   }
 }
 async function collectAndSign() {
@@ -215,7 +229,7 @@ function hydrateCache() {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     if (c && c.roomObj && c.roomObj.code === state.room) {
       state.roomObj = c.roomObj; state.items = c.items || []; state.moods = c.moods || []; state.plans = c.plans || []; state.itemsComplete = c.itemsComplete !== false;
-      collectAndSign();
+      collectAndSign().then(() => { try { renderCurrent(); } catch {} }).catch(() => {});
       return true;
     }
   } catch {}
