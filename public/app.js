@@ -44,8 +44,19 @@ const NAME = who => {
 const OTHER = who => who === 'him' ? 'her' : 'him';
 const ME = () => state.who;
 
-/* ── api ─────────────────────────────────────────────────── */
+/* ── backend ───────────────────────────────────────────────
+   Production (Vercel): the frontend talks directly to Supabase
+   (Postgres via PostgREST + Storage for media) using the publishable
+   key. Row-level security policies protect the tables; the room code
+   is the couple's shared secret (same model as the original LoveCount).
+   Local dev: open with ?backend=local to use the Express server (server/). */
+const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
+const MEDIA_BUCKET = 'lovecount-media';
+const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
+
 async function api(method, path, body, form = false) {
+  if (useSupabase && path.startsWith('/api/')) return sbApi(method, path, body);
   let url = path + (path.includes('?') ? '&' : '?') + 'room=' + encodeURIComponent(state.room);
   const opt = { method, headers: {} };
   if (form) opt.body = body;
@@ -55,6 +66,209 @@ async function api(method, path, body, form = false) {
   if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
   return data;
 }
+
+/* ── Supabase adapter: translates the existing /api/* calls ── */
+async function sbFetch(path, opt = {}) {
+  const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    method: opt.method || 'GET',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json',
+      ...(opt.prefer ? { Prefer: opt.prefer } : {})
+    },
+    body: opt.body === undefined ? undefined : JSON.stringify(opt.body)
+  });
+  const text = await r.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch {}
+  if (!r.ok) {
+    const msg = (data && (data.message || data.error_description || data.error)) || text || ('HTTP ' + r.status);
+    throw new Error(msg);
+  }
+  return data;
+}
+const sbTs = v => (v == null ? null : Date.parse(v) || null);
+const roomFromRow = r => ({ code: r.code, start: r.start, createdBy: r.created_by, createdAt: sbTs(r.created_at), nameHim: r.name_him, nameHer: r.name_her });
+const itemFromRow = r => ({ id: r.id, room: r.room_code, type: r.type, from: r.from_who, text: r.text || '', caption: r.caption || '', media: r.media, mediaType: r.media_type, mime: r.mime, duration: r.duration, happened_on: r.happened_on, created_at: sbTs(r.created_at) });
+const moodFromRow = r => ({ id: r.id, who: r.who, emoji: r.emoji, note: r.note, at: sbTs(r.at) });
+const pingFromRow = r => ({ id: r.id, from: r.from_who, at: sbTs(r.at) });
+const planFromRow = r => ({ id: r.id, room: r.room_code, kind: r.kind, title: r.title, note: r.note, by: r.by_who, done: r.done, at: sbTs(r.at) });
+
+async function sbApi(method, path, body) {
+  const clean = path.split('?')[0];
+  const seg = clean.split('/').filter(Boolean); // ['api', resource, id?]
+  const resource = seg[1];
+  const id = seg[2] ? decodeURIComponent(seg[2]) : null;
+  const roomCode = (body && body.code) || state.room || '';
+  const q = encodeURIComponent(roomCode);
+  const RET = 'return=representation';
+
+  if (resource === 'room') {
+    if (method === 'GET') {
+      const rows = await sbFetch(`rooms?code=eq.${encodeURIComponent(id)}&select=*`);
+      if (!rows.length) throw new Error('No room with that code yet.');
+      return { room: roomFromRow(rows[0]) };
+    }
+    if (method === 'POST') {
+      const { code, who, name, partner, start } = body || {};
+      const exRows = await sbFetch(`rooms?code=eq.${encodeURIComponent(code)}&select=*`);
+      const ex = exRows[0] || null;
+      const row = ex ? { ...ex } : { code, start: null, name_him: null, name_her: null, created_by: who };
+      const myName = (name || '').toString().trim().slice(0, 40);
+      if (myName) row[who === 'him' ? 'name_him' : 'name_her'] = myName;
+      if (partner && !ex) row[who === 'him' ? 'name_her' : 'name_him'] = partner.toString().trim().slice(0, 40);
+      if (start && !isNaN(Date.parse(start))) row.start = new Date(start).toISOString().slice(0, 10);
+      const rows = await sbFetch('rooms?on_conflict=code', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates,' + RET });
+      return { room: roomFromRow(rows[0]) };
+    }
+  }
+
+  if (resource === 'items') {
+    if (method === 'GET') {
+      const rows = await sbFetch(`items?room_code=eq.${q}&order=created_at.desc&select=*`);
+      return { items: rows.map(itemFromRow) };
+    }
+    if (method === 'POST') {
+      const b = body || {};
+      const type = ['message', 'photo', 'video', 'voice', 'note'].includes(b.type) ? b.type : 'message';
+      const row = {
+        room_code: roomCode,
+        type, from_who: b.from,
+        text: (b.text || '').toString().slice(0, 4000),
+        caption: (b.caption || '').toString().slice(0, 4000),
+        media: b.media || null,
+        media_type: b.mediaType || (type === 'voice' ? 'audio' : type === 'video' ? 'video' : type === 'photo' ? 'image' : null),
+        mime: b.mime || null,
+        duration: b.duration ? Number(b.duration) || null : null,
+        happened_on: b.happened_on && !isNaN(Date.parse(b.happened_on)) ? new Date(b.happened_on).toISOString().slice(0, 10) : todayStr()
+      };
+      const rows = await sbFetch('items', { method: 'POST', body: row, prefer: RET });
+      return { item: itemFromRow(rows[0]) };
+    }
+    if (method === 'DELETE') {
+      await sbFetch(`items?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      return { ok: true };
+    }
+  }
+
+  if (resource === 'moods') {
+    if (method === 'GET') {
+      const rows = await sbFetch(`moods?room_code=eq.${q}&order=at.desc&select=*`);
+      return { moods: rows.map(moodFromRow) };
+    }
+    if (method === 'POST') {
+      const rows = await sbFetch('moods', { method: 'POST', body: { room_code: roomCode, who: body.who, emoji: (body.emoji || '').slice(0, 8), note: (body.note || '').slice(0, 200) }, prefer: RET });
+      return { mood: moodFromRow(rows[0]) };
+    }
+  }
+
+  if (resource === 'pings') {
+    if (method === 'GET') {
+      const rows = await sbFetch(`pings?room_code=eq.${q}&order=at.desc&select=*`);
+      return { pings: rows.map(pingFromRow) };
+    }
+    if (method === 'POST') {
+      const rows = await sbFetch('pings', { method: 'POST', body: { room_code: roomCode, from_who: body.from }, prefer: RET });
+      return { ping: pingFromRow(rows[0]) };
+    }
+  }
+
+  if (resource === 'plans') {
+    if (method === 'GET') {
+      const rows = await sbFetch(`plans?room_code=eq.${q}&order=done.asc,at.desc&select=*`);
+      return { plans: rows.map(planFromRow) };
+    }
+    if (method === 'POST') {
+      const b = body || {};
+      const row = {
+        room_code: roomCode,
+        kind: ['date', 'goal', 'trip', 'wish'].includes(b.kind) ? b.kind : 'date',
+        title: (b.title || '').toString().slice(0, 200),
+        note: (b.note || '').toString().slice(0, 1000),
+        by_who: b.by === 'him' || b.by === 'her' ? b.by : null
+      };
+      const rows = await sbFetch('plans', { method: 'POST', body: row, prefer: RET });
+      return { plan: planFromRow(rows[0]) };
+    }
+    if (method === 'PUT') {
+      const patch = {};
+      if (typeof body.done === 'boolean') patch.done = body.done;
+      if (body.title != null) patch.title = String(body.title).slice(0, 200);
+      if (body.note != null) patch.note = String(body.note).slice(0, 1000);
+      if (body.kind != null) patch.kind = String(body.kind).slice(0, 10);
+      const rows = await sbFetch(`plans?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, prefer: RET });
+      if (!rows.length) throw new Error('Not found.');
+      return { plan: planFromRow(rows[0]) };
+    }
+    if (method === 'DELETE') {
+      await sbFetch(`plans?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      return { ok: true };
+    }
+  }
+
+  throw new Error('Unknown endpoint: ' + path);
+}
+
+/* ── presence (Supabase mode) ────────────────────────────── */
+async function heartbeat() {
+  if (!useSupabase || !state.room || !state.who) return;
+  try {
+    await sbFetch('presence?on_conflict=room_code,who', {
+      method: 'POST',
+      body: { room_code: state.room, who: state.who, last_seen: new Date().toISOString() },
+      prefer: 'resolution=merge-duplicates'
+    });
+  } catch {}
+}
+async function fetchPresence() {
+  const rows = await sbFetch(`presence?room_code=eq.${encodeURIComponent(state.room)}&select=*`);
+  const now = Date.now(), p = { him: false, her: false };
+  rows.forEach(r => { if (Date.parse(r.last_seen) > now - 45000) p[r.who] = true; });
+  return p;
+}
+async function pollOnce() {
+  try {
+    const [itemsR, moodsR, plansR, pingsR] = await Promise.all([
+      api('GET', '/api/items'), api('GET', '/api/moods'), api('GET', '/api/plans'), api('GET', '/api/pings')
+    ]);
+    const presence = await fetchPresence().catch(() => null);
+    if (presence) { state.presence = presence; paintPresence(); }
+
+    const fresh = itemsR.items.filter(i => !knownItemIds.has(i.id));
+    if (fresh.length || itemsR.items.length !== state.items.length) {
+      fresh.slice().reverse().forEach(it => {
+        if (it.from !== ME()) {
+          const label = { message: 'sent a message', photo: 'shared a photo', video: 'shared a video', voice: 'sent a voice note', note: 'wrote a love note' }[it.type] || 'added something';
+          toast('💌 ' + NAME(it.from) + ' ' + label);
+        }
+      });
+      knownItemIds = new Set(itemsR.items.map(i => i.id));
+      state.items = itemsR.items;
+      renderCurrent();
+    }
+    if (JSON.stringify(moodsR.moods) !== JSON.stringify(state.moods)) {
+      state.moods = moodsR.moods;
+      if (state.moreSub === 'moods') renderMore();
+    }
+    if (JSON.stringify(plansR.plans) !== JSON.stringify(state.plans)) {
+      state.plans = plansR.plans;
+      if (state.moreSub === 'plans') renderMore();
+    }
+    state.pings = pingsR.pings;
+    const latest = pingsR.pings[0];
+    if (latest && latest.id !== lastPingId) {
+      if (lastPingId !== null && latest.from !== ME()) {
+        toast('💗 ' + NAME(latest.from) + ' is thinking of you');
+        floatHearts();
+      }
+      lastPingId = latest.id;
+      if (state.moreSub === 'ping') renderMore();
+    }
+  } catch (e) { /* transient network error — next poll retries */ }
+}
+let knownItemIds = new Set();
+let lastPingId = null;
 
 /* ── toasts / errors ─────────────────────────────────────── */
 function toast(msg) {
@@ -160,7 +374,7 @@ function showOnboard() {
 // quick local check (optimistic) to tweak the form copy
 async function dbRoomExists(code) {
   if (!code) return false;
-  try { const r = await fetch('/api/room/' + encodeURIComponent(code)); return r.ok; } catch { return false; }
+  try { await api('GET', '/api/room/' + encodeURIComponent(code)); return true; } catch { return false; }
 }
 
 /* ── connect: load everything + live stream ──────────────── */
@@ -189,6 +403,16 @@ async function loadAll() {
 }
 
 function connectLive() {
+  if (useSupabase) {
+    // Supabase/Vercel deployment: poll + heartbeat instead of SSE.
+    knownItemIds = new Set(state.items.map(i => i.id));
+    lastPingId = state.pings[0] ? state.pings[0].id : null;
+    heartbeat();
+    fetchPresence().then(p => { state.presence = p; paintPresence(); }).catch(() => {});
+    setInterval(heartbeat, 15000);
+    setInterval(pollOnce, 5000);
+    return;
+  }
   const es = new EventSource('/api/stream?room=' + encodeURIComponent(state.room) + '&who=' + state.who);
   es.addEventListener('new', e => { try { ingest(JSON.parse(e.data).item); } catch {} });
   es.addEventListener('items', e => { try { state.items = JSON.parse(e.data).items; renderCurrent(); } catch {} });
@@ -660,12 +884,40 @@ function wireMediaInput(tab) {
   });
   $('pickLabel').addEventListener('click', () => inp.click());
 }
+async function sbUpload(file) {
+  // Upload straight from the phone to Supabase Storage (bypasses Vercel's 4.5 MB function limit).
+  const byMime = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/wav': 'wav' };
+  const ext = (String(file.name || '').toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || byMime[file.type] || 'bin';
+  const safeRoom = String(state.room).replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+  const path = `${safeRoom}/${crypto.randomUUID()}.${ext}`;
+  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${MEDIA_BUCKET}/${path}`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-upsert': 'false'
+    },
+    body: file
+  });
+  if (!r.ok) {
+    let msg = 'HTTP ' + r.status;
+    try { const d = await r.json(); msg = d.message || d.error || msg; } catch {}
+    throw new Error(msg);
+  }
+  return { url: `${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/${path}`, mime: file.type, size: file.size };
+}
 async function uploadPending(file, type) {
-  const fd = new FormData(); fd.append('file', file);
   try {
-    const r = await fetch('/api/upload?room=' + encodeURIComponent(state.room), { method: 'POST', body: fd });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || 'upload failed');
+    let d;
+    if (useSupabase) {
+      d = await sbUpload(file);
+    } else {
+      const fd = new FormData(); fd.append('file', file);
+      const r = await fetch('/api/upload?room=' + encodeURIComponent(state.room), { method: 'POST', body: fd });
+      d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'upload failed');
+    }
     const mediaType = type === 'voice' ? 'audio' : type === 'video' ? 'video' : 'image';
     state.compose.media = d.url; state.compose.mediaType = mediaType; state.compose.mime = d.mime;
     toast('Uploaded ✔');
