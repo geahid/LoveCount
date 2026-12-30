@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v37';
+const APP_VERSION = 'v38';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -2574,7 +2574,7 @@ function openViewer(it) {
   const wrap = elFrom(`<div style="display:flex;flex-direction:column;align-items:center;gap:12px"></div>`);
   if (it.type === 'video') wrap.appendChild(elFrom(`<video src="${esc(mediaUrlOf(it.media))}"${it.thumb ? ` poster="${esc(mediaUrlOf(it.thumb))}"` : ''} controls autoplay style="max-width:100%"></video>`));
   else if (it.type === 'voice') wrap.appendChild(elFrom(`<audio src="${esc(mediaUrlOf(it.media))}" controls autoplay preload="metadata" style="width:min(90vw,420px)"></audio>`));
-  else if (it.type === 'photo') wrap.appendChild(elFrom(`<img src="${esc(mediaUrlOf(it.media))}" alt="">`));
+  else if (it.type === 'photo') wrap.appendChild(elFrom(`<img src="${esc(mediaUrlOf(it.media))}" data-mp="${esc(mediaPathOf(it.media))}" alt="">`));
   else wrap.appendChild(elFrom(`<div class="card" style="max-width:420px;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(it.text || it.caption || '')}</div>`));
   const cap = (it.caption || '').trim();
   if (cap && it.type !== 'note' && it.type !== 'message') wrap.appendChild(elFrom(`<div class="viewer-cap">${esc(cap)}</div>`));
