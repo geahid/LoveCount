@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v32';
+const APP_VERSION = 'v33';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -331,7 +331,7 @@ async function processOutbox() {
       catch { break; }
     }
     saveOutbox(q);
-    if (sent) { toast('Sent ' + sent + ' queued message' + (sent > 1 ? 's' : '') + ' 💌'); pollOnce(); }
+    if (sent) { toast('Sent ' + sent + ' queued message' + (sent > 1 ? 's' : '') + ' '); pollOnce(); }
   } finally { outboxBusy = false; }
 }
 window.addEventListener('online', () => setTimeout(processOutbox, 700));
@@ -602,7 +602,7 @@ async function pollOnce() {
       fresh.slice().reverse().forEach(it => {
         if (it.from !== ME()) {
           const label = { message: 'sent a message', photo: 'shared a photo', video: 'shared a video', voice: 'sent a voice note', note: 'wrote a love note' }[it.type] || 'added something';
-          toast('💌 ' + NAME(it.from) + ' ' + label);
+          toast(' ' + NAME(it.from) + ' ' + label);
         }
       });
       knownItemIds = new Set(state.items.map(i => i.id));
@@ -626,7 +626,7 @@ async function pollOnce() {
     const latest = pingsR.pings[0];
     if (latest && latest.id !== lastPingId) {
       if (lastPingId !== null && latest.from !== ME()) {
-        toast('💗 ' + NAME(latest.from) + ' is thinking of you');
+        toast(' ' + NAME(latest.from) + ' is thinking of you');
         floatHearts();
       }
       lastPingId = latest.id;
@@ -664,10 +664,10 @@ function monthsSince(start, date) {
 function ord(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 function milestoneMeta(start, date) {
   const k = monthsSince(start, date);
-  if (k < 0) return { k, title: 'Before we met', sub: '🌟 the story before us', icon: '🌟', anni: false };
-  if (k === 0) return { k, title: 'Just the beginning', sub: '🌱 our very first days', icon: '🌱', anni: false };
-  if (k % 12 === 0) { const y = k / 12; return { k, title: ord(y) + ' Anniversary', sub: '🎉 ' + y + ' year' + (y > 1 ? 's' : '') + ' together', icon: '🎉', anni: true }; }
-  return { k, title: ord(k) + ' Monthsary', sub: '💖 ' + k + ' month' + (k > 1 ? 's' : ''), icon: '💖', anni: false };
+  if (k < 0) return { k, title: 'Before we met', sub: 'the story before us', icon: 'star', anni: false };
+  if (k === 0) return { k, title: 'Just the beginning', sub: 'our very first days', icon: 'sprout', anni: false };
+  if (k % 12 === 0) { const y = k / 12; return { k, title: ord(y) + ' Anniversary', sub: y + ' year' + (y > 1 ? 's' : '') + ' together', icon: 'party', anni: true }; }
+  return { k, title: ord(k) + ' Monthsary', sub: k + ' month' + (k > 1 ? 's' : ''), icon: 'heart', anni: false };
 }
 function daysTogether() {
   if (!state.roomObj || !state.roomObj.start) return 0;
@@ -704,12 +704,12 @@ async function checkMonthsaryLocal() {
     const key = 'lh.ms.' + todayStr();
     if (localStorage.getItem(key)) return true;
     localStorage.setItem(key, '1');
-    const msg = `Happy ${ord(monthsaryNumber())} monthsary, ${NAME(ME())} & ${NAME(OTHER(ME()))}! 💗`;
+    const msg = `Happy ${ord(monthsaryNumber())} monthsary, ${NAME(ME())} & ${NAME(OTHER(ME()))}! `;
     toast(msg); floatHearts();
     if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
       try {
         const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification(msg, { body: 'Another month of us — tap to open Babiii 💌', icon: '/icon-192.png', badge: '/icon-192.png', tag: 'lh-monthsary' });
+        await reg.showNotification(msg, { body: 'Another month of us — tap to open Babiii ', icon: '/icon-192.png', badge: '/icon-192.png', tag: 'lh-monthsary' });
       } catch {}
     }
     return true;
@@ -755,7 +755,7 @@ function qotdPromptText() {
 async function saveQotdAnswer() {
   const ta = $('qotdText'); if (!ta) return;
   const ans = ta.value.trim().slice(0, 500);
-  if (!ans) { toast('Write a little answer first 💌'); return; }
+  if (!ans) { toast('Write a little answer first '); return; }
   const btn = $('qotdSave');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
   try {
@@ -764,11 +764,11 @@ async function saveQotdAnswer() {
       const old = mine.text; mine.text = ans;
       const res = await api('PATCH', '/api/items/' + mine.id, { text: ans });
       if (res && res.item) mine.text = res.item.text || ans;
-      toast('Answer updated 💗');
+      toast('Answer updated ');
     } else {
       const res = await api('POST', '/api/items', { type: 'note', from: ME(), text: ans, caption: QOTD_MARK + ' — ' + qotdPromptText(), happened_on: todayStr() });
       if (res && res.item) mergeItems([res.item], 'merge');
-      toast('Answer saved 💌');
+      toast('Answer saved ');
     }
     saveCache(); renderHome();
   } catch (e) { errbar(e.message); renderHome(); }
@@ -801,7 +801,7 @@ function armSplashFailsafe() {
     if (!state.roomObj && state.room) {
       state.roomObj = { code: state.room, start: OUR_START, nameHim: OUR_NAMES.him, nameHer: OUR_NAMES.her, createdBy: state.who };
     }
-    errbar('Still loading… check your connection 💔');
+    errbar('Still loading… check your connection ');
     try { renderAll(); } catch {}
   }, 9000);
 }
@@ -814,8 +814,8 @@ function boot() {
   $('onboardCard').style.display = 'none'; // lock screen must never cover the app for returning users
   $('app').hidden = false;
   armSplashFailsafe();
-  if (hydrateCache()) { setBootProgress(65, 'Opening your saved memories… 💗'); renderAll(); }
-  else setBootProgress(20, 'Loading your memories… 💗');
+  if (hydrateCache()) { setBootProgress(65, 'Opening your saved memories… '); renderAll(); }
+  else setBootProgress(20, 'Loading your memories… ');
   connect();
 }
 
@@ -850,7 +850,7 @@ async function tryUnlock() {
   const who = pinWho === 'her' ? 'her' : 'him';
   const enteredPin = pinEntry;
   unlockBusy = true;
-  $('obHint').textContent = 'Checking… 💗';
+  $('obHint').textContent = 'Checking… ';
   try {
     if (useSupabase) {
       await sbUnlock(who, enteredPin);
@@ -863,7 +863,7 @@ async function tryUnlock() {
     unlockBusy = false;
     const card = $('onboardCard');
     card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
-    $('obHint').textContent = (e && (e.status === 401 || /401/.test(String(e.message)))) ? 'Wrong passcode 💔 try again' : 'Could not check your passcode — check connection 💔';
+    $('obHint').textContent = (e && (e.status === 401 || /401/.test(String(e.message)))) ? 'Wrong passcode try again' : 'Could not check your passcode — check connection ';
     buzz(90);
     pinEntry = '';
     setTimeout(paintPin, 400);
@@ -871,7 +871,7 @@ async function tryUnlock() {
   }
   unlockBusy = false;
   localStorage.setItem('lh.unlocked', '1');
-  $('obHint').textContent = 'Welcome home 💗';
+  $('obHint').textContent = 'Welcome home ';
   floatHearts(); buzz([15, 50, 15]);
   pinEntry = ''; paintPin();
   setTimeout(() => enterAs(who, { sessionReady: true }), 500);
@@ -889,14 +889,14 @@ async function enterAs(who, opt = {}) {
     if (!t || !t.access_token) {
       $('app').hidden = true;
       showOnboard();
-      $('obHint').textContent = 'Enter your passcode to continue 💗';
+      $('obHint').textContent = 'Enter your passcode to continue ';
       return;
     }
     if (t.exp && Date.now() > t.exp - 60000) await sbRefresh();
   }
   armSplashFailsafe();
-  if (hydrateCache()) { setBootProgress(65, 'Opening your saved memories… 💗'); renderAll(); }
-  else setBootProgress(30, 'Welcome home 💗…');
+  if (hydrateCache()) { setBootProgress(65, 'Opening your saved memories… '); renderAll(); }
+  else setBootProgress(30, 'Welcome home …');
   try {
     const { room } = await api('POST', '/api/room', {
       code: OUR_ROOM, who, name: OUR_NAMES[who],
@@ -1054,7 +1054,7 @@ async function loadAll() {
     state.moods = moods.moods;
     state.pings = pings.pings;
     state.plans = plans.plans;
-    setBootProgress(78, 'Almost there… 💗');
+    setBootProgress(78, 'Almost there… ');
     saveCache();
     // Sign photo URLs in the background — the app must render immediately,
     // even on a slow connection. A second render follows once signed.
@@ -1090,13 +1090,13 @@ function ingest(item) {
   renderCurrent();
   if (item.from !== ME()) {
     const label = { message: 'sent a message', photo: 'shared a photo', video: 'shared a video', voice: 'sent a voice note', note: 'wrote a love note' }[item.type] || 'added something';
-    toast('💌 ' + NAME(item.from) + ' ' + label);
+    toast(' ' + NAME(item.from) + ' ' + label);
   }
 }
 function onPing(p) {
   state.pings.unshift(p);
   if (p.from !== ME()) {
-    toast('💗 ' + NAME(p.from) + ' is thinking of you');
+    toast(' ' + NAME(p.from) + ' is thinking of you');
     floatHearts();
   }
   if (state.moreSub === 'ping') renderMore();
@@ -1119,7 +1119,7 @@ function paintBrand() {
 function paintPresence() {
   const on = state.presence[OTHER(ME())];
   $('presenceDot').classList.toggle('on', !!on);
-  $('presenceBtn').title = on ? NAME(OTHER(ME())) + ' is online 💚' : NAME(OTHER(ME())) + ' is offline';
+  $('presenceBtn').title = on ? NAME(OTHER(ME())) + ' is online ' : NAME(OTHER(ME())) + ' is offline';
   paintTypingRow();
   paintSeen();
 }
@@ -1172,7 +1172,7 @@ function renderHome() {
     const t = new Date(todayStr() + 'T00:00:00').getTime();
     const a = new Date(lastD + 'T00:00:00').getTime(), b = new Date(nextD + 'T00:00:00').getTime();
     const pct = b > a ? Math.max(0, Math.min(100, Math.round((t - a) / (b - a) * 100))) : 0;
-    progress = `<div class="ms-progress"><div class="ms-track"><div class="ms-fill" style="width:${pct}%"></div></div><div class="ms-plabel">💗 ${pct}% of the way to your ${ord(kNow + 1)} monthsary</div></div>`;
+    progress = `<div class="ms-progress"><div class="ms-track"><div class="ms-fill" style="width:${pct}%"></div></div><div class="ms-plabel"> ${pct}% of the way to your ${ord(kNow + 1)} monthsary</div></div>`;
   }
   const plus = state.itemsComplete ? '' : '+';
   const memories = state.items.filter(i => ['photo', 'video'].includes(i.type)).length;
@@ -1200,17 +1200,17 @@ function renderHome() {
   const qotdCard = `<div class="qotd-card" id="qotdCard">
       <div class="qotd-head">${ic('help', 'ic-sm')} Question of the day</div>
       <div class="qotd-q">“${esc(qotdPromptText())}”</div>
-      ${partnerQ ? `<div class="qotd-ans"><div class="qa-who">${esc(NAME(OTHER(ME())))}</div><div class="qa-txt">“${esc(partnerQ.text || '')}”</div></div>` : `<div class="qotd-wait">${esc(NAME(OTHER(ME())))} hasn't answered yet — yours first? 💭</div>`}
+      ${partnerQ ? `<div class="qotd-ans"><div class="qa-who">${esc(NAME(OTHER(ME())))}</div><div class="qa-txt">“${esc(partnerQ.text || '')}”</div></div>` : `<div class="qotd-wait">${esc(NAME(OTHER(ME())))} hasn't answered yet — yours first? </div>`}
       <textarea id="qotdText" rows="2" maxlength="500" placeholder="${myQ ? 'Edit your answer…' : 'Your answer…'}" aria-label="Your answer to today's question">${esc(myQ ? (myQ.text || '') : '')}</textarea>
-      <button type="button" class="btn primary small" id="qotdSave">${myQ ? 'Update answer' : 'Save answer 💌'}</button>
+      <button type="button" class="btn primary small" id="qotdSave">${myQ ? 'Update answer' : 'Save answer '}</button>
     </div>`;
-  const msBanner = isMonthsaryToday() ? `<div class="ms-banner">🎉 Happy ${ord(monthsaryNumber())} monthsary! 💗<div class="ms-banner-sub">${esc(NAME('him'))} & ${esc(NAME('her'))} — another beautiful month of us</div></div>` : '';
+  const msBanner = isMonthsaryToday() ? `<div class="ms-banner"> Happy ${ord(monthsaryNumber())} monthsary! <div class="ms-banner-sub">${esc(NAME('him'))} & ${esc(NAME('her'))} — another beautiful month of us</div></div>` : '';
 
   v.innerHTML = `
     <div class="hero home-hero">
       <div class="hh-avs"><span class="avatar av-him">${avatarHtml('him')}</span><span class="hh-heart">${ic('heart', '', true)}</span><span class="avatar av-her">${avatarHtml('her')}</span></div>
       <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
-      <div class="hh-sub">our little corner of forever ✨</div>
+      <div class="hh-sub">our little corner of forever </div>
     </div>
     ${msBanner}
     <div class="ring-wrap">
@@ -1271,10 +1271,10 @@ function renderRecent(items) {
   items.forEach(it => {
     let thumb = '';
     if (it.type === 'photo') thumb = `<img src="${esc(mediaUrlOf(it.thumb || it.media))}" loading="lazy" decoding="async" style="width:46px;height:46px;border-radius:12px;object-fit:cover" alt="">`;
-    else if (it.type === 'video') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">🎬</div>`;
-    else if (it.type === 'voice') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">🎙️</div>`;
-    else if (it.type === 'note') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">💌</div>`;
-    else thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">💬</div>`;
+    else if (it.type === 'video') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('video', 'thumb-ic')}</div>`;
+    else if (it.type === 'voice') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('mic', 'thumb-ic')}</div>`;
+    else if (it.type === 'note') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('mail', 'thumb-ic')}</div>`;
+    else thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('chat', 'thumb-ic')}</div>`;
     const txt = (it.text || it.caption || (it.type === 'voice' ? 'Voice note' : it.type === 'note' ? 'Love note' : 'Message'));
     wrap.appendChild(elFrom(`
       <div class="row" data-open="${it.id}">
@@ -1322,7 +1322,7 @@ function renderTimeline() {
       </div>
     </div>
     <div class="tl-chips" id="tlChips">
-      ${[['all', 'All ✨'], ['photo', '📷 Photos'], ['video', '🎬 Videos'], ['voice', '🎙️ Voice'], ['message', '💬 Messages'], ['note', '💌 Notes'], ['fav', '⭐ Favorites']].map(([k, l]) => `<button type="button" data-f="${k}" class="${state.tlFilter === k ? 'on' : ''}">${l}</button>`).join('')}
+      ${[['all', 'All', 'heart'], ['photo', 'Photos', 'camera'], ['video', 'Videos', 'video'], ['voice', 'Voice', 'mic'], ['message', 'Messages', 'chat'], ['note', 'Notes', 'mail'], ['fav', 'Favorites', 'star']].map(([k, l, icn]) => `<button type="button" data-f="${k}" class="${state.tlFilter === k ? 'on' : ''}">${ic(icn, 'ic-sm')} ${l}</button>`).join('')}
     </div>`;
 
   let html = head + (keys.length ? '' : `<div class="empty"><span class="e">${ic('search', 'empty-art')}</span>Nothing in this filter yet — add one with the + button.</div>`);
@@ -1337,14 +1337,14 @@ function renderTimeline() {
     list.forEach(it => { itemsHtml += timelineItem(it); });
     html += `<div class="tl-group">
       <div class="tl-badge ${meta.anni ? 'anni' : ''}">
-        <span class="ic">${meta.icon}</span>
+        <span class="ic">${meta.icon === 'sprout' ? ic('sprout', 'group-ic') : stickerSVG(meta.icon === 'party' ? 'star' : meta.icon, 'group-ic')}</span>
         <span class="t">${esc(meta.title)}</span>
         <span class="s">${esc(meta.sub)}</span>
       </div>
       ${itemsHtml}
     </div>`;
   });
-  if (!state.itemsComplete) html += `<button type="button" class="btn ghost block" id="loadOlderTl" style="margin:4px 0 18px">${loadingOlderItems ? 'Loading older memories…' : '💗 Load older memories'}</button>`;
+  if (!state.itemsComplete) html += `<button type="button" class="btn ghost block" id="loadOlderTl" style="margin:4px 0 18px">${loadingOlderItems ? 'Loading older memories…' : `${ic('heart', 'ic-sm', true)} Load older memories`}</button>`;
   v.innerHTML = html;
   const loadTlBtn = $('loadOlderTl');
   if (loadTlBtn) loadTlBtn.onclick = () => loadOlderItems();
@@ -1373,7 +1373,7 @@ function timelineItem(it) {
   let media = '';
   if (it.type === 'photo') media = `<img class="tl-media" src="${esc(mediaUrlOf(it.thumb || it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt="">`;
   else if (it.type === 'video') media = `<video class="tl-media" src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" controls preload="metadata"></video>`;
-  else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur">🎙️ ${fmtClock(it.duration)}</div>` : ''}`;
+  else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur"> ${fmtClock(it.duration)}</div>` : ''}`;
   const cap = it.caption || it.text || '';
   const label = { message: 'Message', photo: 'Photo', video: 'Video', voice: 'Voice note', note: 'Love note' }[it.type] || '';
   return `<div class="tl-item" data-mid="${it.id}">
@@ -1461,7 +1461,7 @@ function syncChatRows(scroll, chat) {
   if (!state.itemsComplete) desired.push({
     key: 'older', sig: loadingOlderItems ? 'loading' : 'ready',
     make: () => {
-      const b = elFrom(`<button type="button" class="load-older" id="loadOlderChat">${loadingOlderItems ? 'Loading older messages…' : '💗 Older messages'}</button>`);
+      const b = elFrom(`<button type="button" class="load-older" id="loadOlderChat">${loadingOlderItems ? 'Loading older messages…' : `${ic('heart', 'ic-sm', true)} Older messages`}</button>`);
       b.onclick = () => loadOlderItems();
       return b;
     }
@@ -1724,7 +1724,7 @@ async function editCaptionOf(it) {
   if (clean === cur) return;
   const old = it.caption; it.caption = clean;
   renderCurrent(); syncViewerCaption(it);
-  try { await api('PATCH', '/api/items/' + it.id, { caption: clean }); toast('Caption saved 💗'); }
+  try { await api('PATCH', '/api/items/' + it.id, { caption: clean }); toast('Caption saved '); }
   catch (e) { it.caption = old; errbar(e.message); renderCurrent(); syncViewerCaption(it); }
 }
 function syncViewerCaption(it) {
@@ -1737,8 +1737,8 @@ function syncViewerCaption(it) {
     stage.firstElementChild.appendChild(elFrom(`<div class="viewer-cap">${esc(cap)}</div>`));
   }
 }
-const typeIcon = t => ({ message: '💬', photo: '📷', video: '🎬', voice: '🎙️', note: '💌' }[t] || '💬');
-const previewOf = it => it.type === 'photo' ? '📷 Photo' : it.type === 'video' ? '🎬 Video' : it.type === 'voice' ? '🎙️ Voice note' : (it.text || it.caption || '').slice(0, 80);
+const typeIcon = t => ({ message: ic('chat', 'ic-sm'), photo: ic('camera', 'ic-sm'), video: ic('video', 'ic-sm'), voice: ic('mic', 'ic-sm'), note: ic('mail', 'ic-sm') }[t] || ic('chat', 'ic-sm'));
+const previewOf = it => it.type === 'photo' ? 'Photo' : it.type === 'video' ? 'Video' : it.type === 'voice' ? 'Voice note' : (it.text || it.caption || '').slice(0, 80);
 const replyLabel = it => `${NAME(it.from)}: ${previewOf(it)}`;
 const avatarOf = who => who === 'him' ? (state.roomObj && state.roomObj.avatarHim) : (state.roomObj && state.roomObj.avatarHer);
 function avatarHtml(who) {
@@ -1762,7 +1762,7 @@ function chatBubble(it, grp = {}) {
   let main = '', cap = '';
   if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt=""></div>`;
   else if (it.type === 'video') main = `<div class="bubble media"><video src="${esc(mediaUrlOf(it.media))}" data-open="${it.id}" controls preload="metadata"></video></div>`;
-  else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur">🎙️ ${fmtClock(it.duration)}</div>` : ''}</div>`;
+  else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur"> ${fmtClock(it.duration)}</div>` : ''}</div>`;
   else main = `<div class="bubble">${linkify(it.text || '')}</div>`;
   const quote = it.reply ? `<div class="quote"><div class="q-from">${esc(NAME(it.reply.from))}</div><div class="q-text">${esc(it.reply.text || '')}</div></div>` : '';
   if ((it.type === 'photo' || it.type === 'video') && it.caption) cap = `<div class="cap-bubble">${linkify(it.caption)}</div>`;
@@ -1797,7 +1797,7 @@ async function sendChat() {
   } catch (e) {
     state.items = state.items.filter(i => i.id !== tempId); knownItemIds.delete(tempId);
     enqueueItem(payload); pendingChatBottom = true; renderCurrent();
-    toast('No signal — will send when you are back 📴');
+    toast('No signal — will send when you are back ');
   }
 }
 
@@ -1807,20 +1807,20 @@ function renderMore() {
   if (!state.moreSub) {
     v.innerHTML = `<h2 class="sec">More ways to connect</h2>
       <div class="list">
-        <div class="row" data-go="notes"><div class="ic">💌</div><div class="body"><div class="t">Love notes</div><div class="s">${state.items.filter(i => i.type === 'note').length} saved</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="plans"><div class="ic">🌟</div><div class="body"><div class="t">Plans & goals</div><div class="s">${state.plans.filter(p => !p.done).length} open</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="moods"><div class="ic">😊</div><div class="body"><div class="t">How we feel</div><div class="s">track moods together</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="ping"><div class="ic">💗</div><div class="body"><div class="t">Send a ping</div><div class="s">tap to say “thinking of you”</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="search"><div class="ic">🔍</div><div class="body"><div class="t">Search memories</div><div class="s">find any message, photo or note</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="notify"><div class="ic">🔔</div><div class="body"><div class="t">Notifications</div><div class="s">${pushStateText()}</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="notifytest"><div class="ic">🧪</div><div class="body"><div class="t">Send test notification</div><div class="s">see if alerts reach this phone</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="install"><div class="ic">📲</div><div class="body"><div class="t">Install app</div><div class="s">add Babiii to your home screen</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="profile"><div class="ic">⚙️</div><div class="body"><div class="t">Our profile</div><div class="s">names, start date, room</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="notes"><div class="ic">${ic('mail')}</div><div class="body"><div class="t">Love notes</div><div class="s">${state.items.filter(i => i.type === 'note').length} saved</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="plans"><div class="ic">${stickerSVG('star')}</div><div class="body"><div class="t">Plans & goals</div><div class="s">${state.plans.filter(p => !p.done).length} open</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="moods"><div class="ic">${moodFaceSVG('happy', 'row-face')}</div><div class="body"><div class="t">How we feel</div><div class="s">track moods together</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="ping"><div class="ic">${ic('heart', '', true)}</div><div class="body"><div class="t">Send a ping</div><div class="s">tap to say “thinking of you”</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="search"><div class="ic">${ic('search')}</div><div class="body"><div class="t">Search memories</div><div class="s">find any message, photo or note</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="notify"><div class="ic">${ic('bell')}</div><div class="body"><div class="t">Notifications</div><div class="s">${pushStateText()}</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="notifytest"><div class="ic">${ic('send')}</div><div class="body"><div class="t">Send test notification</div><div class="s">see if alerts reach this phone</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="install"><div class="ic">${ic('download')}</div><div class="body"><div class="t">Install app</div><div class="s">add Babiii to your home screen</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="profile"><div class="ic">${ic('gear')}</div><div class="body"><div class="t">Our profile</div><div class="s">names, start date, room</div></div><div class="chev">›</div></div>
       </div>`;
     v.querySelectorAll('[data-go]').forEach(n => n.addEventListener('click', () => {
       const g = n.dataset.go;
       if (g === 'search') { openSearch(); return; }
-      if (g === 'notifytest') { if (!('Notification' in window) || Notification.permission !== 'granted') { toast('Turn Notifications on first (row above) 🔔'); subscribePush(); } else { notifyPush('test'); toast('Test sent — watch for the notification 🔔'); } return; }
+      if (g === 'notifytest') { if (!('Notification' in window) || Notification.permission !== 'granted') { toast('Turn Notifications on first (row above) '); subscribePush(); } else { notifyPush('test'); toast('Test sent — watch for the notification '); } return; }
       if (g === 'notify') { subscribePush(); return; }
       if (g === 'install') { installApp(); return; }
       state.moreSub = g; renderMore(); lhPushEntry('more', g);
@@ -1835,7 +1835,7 @@ function renderMore() {
         <div class="meta" style="font-size:11px;color:var(--muted);margin-bottom:5px">${esc(NAME(n.from))} · ${esc(n.happened_on || todayStr())}</div>
         ${n.caption && n.caption.startsWith(QOTD_MARK) ? `<div style="font-size:12px;color:var(--muted);font-style:italic;margin-bottom:4px;overflow-wrap:anywhere">${esc(n.caption)}</div>` : ''}
         <div style="font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.text || n.caption || '')}</div>
-        <button class="del" data-delnote="${n.id}" style="position:absolute;top:10px;right:10px;color:var(--muted)">🗑</button>
+        <button class="del" data-delnote="${n.id}" style="position:absolute;top:10px;right:10px;color:var(--muted)">${ic('trash', 'ic-sm')}</button>
       </div>`).join('') + `</div>` : `<div class="empty"><span class="e">${ic('mail', 'empty-art')}</span>Write your first love note.</div>`;
     v.innerHTML = back + `<button class="btn primary block" id="addNote" style="margin-bottom:12px">+ Write a love note</button>` + body;
     $('moreBack').onclick = () => lhGoBackOrMoreMenu();
@@ -1987,12 +1987,12 @@ function renderPing(v, back) {
   v.innerHTML = back + `
     <div class="ping-wrap">
       <button class="ping-btn" id="pingBtn" aria-label="Send a ping">${ic('heart', 'ping-heart', true)}</button>
-      <div class="ping-last">${theirLast ? NAME(OTHER(ME())) + ' last pinged you ' + fmtDay(theirLast.at) : 'No pings yet — send the first one 💕'}</div>
+      <div class="ping-last">${theirLast ? NAME(OTHER(ME())) + ' last pinged you ' + fmtDay(theirLast.at) : 'No pings yet — send the first one '}</div>
       <div class="muted" style="font-size:12px;margin-top:6px">${mine} from you · ${total} total</div>
     </div>`;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   $('pingBtn').onclick = async () => {
-    try { await api('POST', '/api/pings', { from: ME() }); buzz(20); floatHearts(); toast('Ping sent 💗'); notifyPush('ping'); }
+    try { await api('POST', '/api/pings', { from: ME() }); buzz(20); floatHearts(); toast('Ping sent '); notifyPush('ping'); }
     catch (e) { errbar(e.message); }
   };
 }
@@ -2009,7 +2009,7 @@ function renderProfile(v, back) {
     <div class="card" style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <div style="min-width:0"><div style="font-weight:700;font-size:15px">Couple photos</div><div class="muted" style="font-size:12px">shown beside your messages instead of initials</div></div>
-        <label class="btn ghost small" style="padding:8px 12px;cursor:pointer">📷 Change mine<input type="file" id="pfAvatar" accept="image/*" hidden></label>
+        <label class="btn ghost small" style="padding:8px 12px;cursor:pointer">${ic('camera', 'ic-sm')} Change mine<input type="file" id="pfAvatar" accept="image/*" hidden></label>
       </div>
       <div style="display:flex;gap:22px;margin-top:12px;justify-content:center">
         <div style="text-align:center"><div class="avatar av-him prof-av">${avatarHtml('him')}</div><div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(NAME('him'))}</div></div>
@@ -2020,8 +2020,8 @@ function renderProfile(v, back) {
       <div style="font-weight:700;font-size:15px">Your memories</div>
       <div class="muted" style="font-size:12px;margin:4px 0 10px">Download everything as a file, or copy a quick diagnosis if something looks broken.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn ghost small" id="exportBtn" style="padding:9px 13px">⬇ Backup (.zip)</button>
-        <button type="button" class="btn ghost small" id="diagBtn" style="padding:9px 13px">🩺 Copy diagnostics</button>
+        <button type="button" class="btn ghost small" id="exportBtn" style="padding:9px 13px"> Backup (.zip)</button>
+        <button type="button" class="btn ghost small" id="diagBtn" style="padding:9px 13px">${ic('activity', 'ic-sm')} Copy diagnostics</button>
       </div>
     </div>
     <form id="profileForm" class="card" style="display:flex;flex-direction:column;gap:11px">
@@ -2045,8 +2045,8 @@ function renderProfile(v, back) {
       swController: (navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL) || null,
       swCaches: ('caches' in window) ? await caches.keys().catch(() => []) : []
     };
-    try { await navigator.clipboard.writeText(JSON.stringify(info, null, 2)); toast('Diagnostics copied 🩺'); }
-    catch { toast('Could not copy 💔'); }
+    try { await navigator.clipboard.writeText(JSON.stringify(info, null, 2)); toast('Diagnostics copied '); }
+    catch { toast('Could not copy '); }
   };
   const avInp = $('pfAvatar');
   if (avInp) avInp.onchange = async () => {
@@ -2057,7 +2057,7 @@ function renderProfile(v, back) {
       const { room } = await api('POST', '/api/room', { code: state.room, who: ME(), ...patch });
       state.roomObj = room;
       await collectAndSign();
-      toast('Photo updated 💗');
+      toast('Photo updated ');
       renderProfile(v, back);
     } catch (e) { errbar(e.message); }
   };
@@ -2070,7 +2070,7 @@ function renderProfile(v, back) {
         partner: $('pfOther').value.trim(),
         start: $('pfStart').value
       });
-      state.roomObj = room; paintBrand(); toast('Saved 💗'); renderProfile(v, back);
+      state.roomObj = room; paintBrand(); toast('Saved '); renderProfile(v, back);
     } catch (er) { errbar(er.message); }
   });
   $('signout').onclick = () => {
@@ -2111,7 +2111,7 @@ function paintCompose() {
     html = mediaPicker(c.tab) + (c.media ? previewMedia(c) : '') +
       `<textarea id="cCap" placeholder="Say something about it…" maxlength="4000">${esc(c.caption)}</textarea>${dateField}`;
   } else if (c.tab === 'voice') {
-    html = voiceUI(c) + `<div class="media-pick slim"><button type="button" class="mp-btn" id="pickAudio">🎵 Choose an audio file instead</button><input type="file" id="cFileAudio" accept="audio/*" hidden></div>` + (c.media ? previewMedia(c) : '') +
+    html = voiceUI(c) + `<div class="media-pick slim"><button type="button" class="mp-btn" id="pickAudio">${ic('music', 'ic-sm')} Choose an audio file instead</button><input type="file" id="cFileAudio" accept="audio/*" hidden></div>` + (c.media ? previewMedia(c) : '') +
       `<textarea id="cCap" placeholder="A caption for your voice note…" maxlength="4000">${esc(c.caption)}</textarea>${dateField}`;
   }
   const label = { message: 'Share', note: 'Save note', photo: 'Share photo', video: 'Share video', voice: 'Share voice note' }[c.tab];
@@ -2129,12 +2129,12 @@ function paintCompose() {
 function mediaPicker(tab) {
   const isPhoto = tab === 'photo';
   const accept = isPhoto ? 'image/*' : 'video/*';
-  return `<div class="media-pick">
-      <div class="e">${isPhoto ? '📷' : '🎬'}</div>
+  return `<div class="media-pick" role="button" aria-label="Add a ${isPhoto ? 'photo' : 'video'} — tap to open your gallery">
+      <div class="e mp-art">${isPhoto ? ic('camera', 'mp-big') : ic('video', 'mp-big')}</div>
       <div class="mp-title">Add a ${isPhoto ? 'photo' : 'video'}</div>
       <div class="mp-row">
-        <button type="button" class="mp-btn" id="pickGallery">🖼️ Gallery</button>
-        <button type="button" class="mp-btn primary" id="pickCamera">${isPhoto ? '📸 Take photo' : '🎥 Record video'}</button>
+        <button type="button" class="mp-btn" id="pickGallery">${ic('image', 'ic-sm')} Gallery</button>
+        <button type="button" class="mp-btn primary" id="pickCamera">${isPhoto ? ic('camera', 'ic-sm') + ' Take photo' : ic('video', 'ic-sm') + ' Record video'}</button>
       </div>
       <input type="file" id="cFileGallery" accept="${accept}" hidden>
       <input type="file" id="cFileCamera" accept="${accept}" capture="environment" hidden>
@@ -2148,7 +2148,7 @@ function previewMedia(c) {
 }
 function voiceUI(c) {
   return `<div class="rec" id="recBox">
-    <button class="ping-btn" id="recBtn" style="width:84px;height:84px;font-size:34px;animation:none">🎙️</button>
+    <button class="ping-btn" id="recBtn" aria-label="Tap to record, tap again to stop">${ic('mic', 'rec-mic')}</button>
     <div class="time" id="recTime">00:00</div>
     <div class="muted" style="font-size:12px">tap to record, tap again to stop</div>
   </div>`;
@@ -2167,6 +2167,14 @@ function wireMediaInput(tab) {
   const g = $('pickGallery'), c = $('pickCamera');
   if (g) g.onclick = () => $('cFileGallery').click();
   if (c) c.onclick = () => $('cFileCamera').click();
+  const mp = document.querySelector('.media-pick');
+  if (mp) mp.onclick = e => {
+    if (e.target.closest('button') || e.target.closest('input')) return;
+    buzz(10);
+    const art = mp.querySelector('.mp-art svg');
+    if (art) { art.classList.remove('flash'); void art.getBoundingClientRect; art.classList.add('flash'); }
+    $('cFileGallery').click();
+  };
 }
 async function sbStoragePut(path, blob, type) {
   const r = await fetchTimeout(`${SUPABASE_URL}/storage/v1/object/${MEDIA_BUCKET}/${path}`, {
@@ -2239,7 +2247,7 @@ async function sbUpload(file) {
         thumbBlob = await rasterizeImage(file, 480);
         if (!mainBlob) throw new Error('unreadable photo');
         ext = 'jpg';
-      } catch { throw new Error('That photo format cannot be shown in Babiii yet — please pick a JPG or PNG photo 💗'); }
+      } catch { throw new Error('That photo format cannot be shown in Babiii yet — please pick a JPG or PNG photo '); }
     }
   }
   const path = `${safeRoom}/${id}.${ext}`;
@@ -2273,7 +2281,7 @@ async function uploadPending(file, type) {
     if (!state.compose) return;
     state.compose.media = d.url; state.compose.mediaThumb = d.thumb || null; state.compose.mediaType = mediaType; state.compose.mime = d.mime;
     paintCompose();
-    toast('Uploaded ✔');
+    toast('Uploaded ');
   } catch (e) { errbar('Upload failed: ' + e.message); }
 }
 
@@ -2329,7 +2337,7 @@ function wireVoice() {
       };
       recStart = Date.now();
       rec.start();
-      btn.style.background = '#ff3b3b'; btn.textContent = '■';
+      btn.style.background = '#ff3b3b'; btn.classList.add('recording'); btn.innerHTML = ic('stop', 'rec-mic', true);
       recTimer = setInterval(() => {
         const s = Math.floor((Date.now() - recStart) / 1000);
         const t = $('recTime'); if (t) t.textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60);
@@ -2344,10 +2352,10 @@ async function submitCompose() {
   const happened_on = ($('cDate') && $('cDate').value) || todayStr();
   if (c.tab === 'message' || c.tab === 'note') {
     const text = (($('cText') && $('cText').value) || '').trim();
-    if (!text && !c.media) { errbar('Write something first 💕'); return; }
+    if (!text && !c.media) { errbar('Write something first '); return; }
     const payload = { type: c.tab, from: ME(), text, happened_on };
-    try { const res = await api('POST', '/api/items', payload); if (res && res.item) mergeItems([res.item], 'merge'); saveCache(); closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast('Saved 💗'); if (c.tab === 'message') notifyPush('message'); }
-    catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will save when you are back 📴'); }
+    try { const res = await api('POST', '/api/items', payload); if (res && res.item) mergeItems([res.item], 'merge'); saveCache(); closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast('Saved '); if (c.tab === 'message') notifyPush('message'); }
+    catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will save when you are back '); }
   } else {
     if (!c.media) { errbar('Add a ' + c.tab + ' first'); return; }
     const caption = (($('cCap') && $('cCap').value) || '').trim();
@@ -2359,9 +2367,9 @@ async function submitCompose() {
       const res = await api('POST', '/api/items', payload);
       if (res && res.item) mergeItems([res.item], 'merge');
       saveCache();
-      closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast('Shared 💗'); notifyPush(c.tab);
+      closeCompose(); if (state.view === 'chat') pendingChatBottom = true; renderCurrent(); toast('Shared '); notifyPush(c.tab);
       collectAndSign().then(n => { if (n > 0) renderCurrent(); }).catch(() => {});
-    } catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will share when you are back 📴'); }
+    } catch (e) { enqueueItem(payload); closeCompose(); toast('No signal — will share when you are back '); }
   }
 }
 
@@ -2393,9 +2401,9 @@ $('viewerEdit').onclick = () => { const it = viewerItem; if (it) editCaptionOf(i
 $('viewerShare').onclick = async () => {
   const it = viewerItem; if (!it) return;
   try {
-    if (navigator.share) await navigator.share({ title: 'Babiii 💗', text: it.caption || it.text || '', url: location.href.split('#')[0] + '#item=' + it.id });
-    else if (navigator.clipboard) { await navigator.clipboard.writeText(it.media || location.href); toast('Link copied 🔗'); }
-    else toast('Sharing is not supported here 💔');
+    if (navigator.share) await navigator.share({ title: 'Babiii', text: it.caption || it.text || '', url: location.href.split('#')[0] + '#item=' + it.id });
+    else if (navigator.clipboard) { await navigator.clipboard.writeText(it.media || location.href); toast('Link copied '); }
+    else toast('Sharing is not supported here ');
   } catch (e) {}
 };
 $('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') closeViewer(); });
@@ -2442,7 +2450,7 @@ if (_dlgMaskEl) {
 }
 
 async function delItem(id) {
-  if (!(await lhConfirm('Delete this? Unsend it for both of you 💌', { okText: 'Unsend 🗑', danger: true }))) return false;
+  if (!(await lhConfirm('Delete this? Unsend it for both of you ', { okText: 'Unsend ', danger: true }))) return false;
   const it = state.items.find(i => i.id === id);
   try {
     await api('DELETE', '/api/items/' + id);
@@ -2450,7 +2458,7 @@ async function delItem(id) {
     knownItemIds.delete(id);
     saveCache();
     renderCurrent();
-    toast('Unsend done 💌');
+    toast('Unsend done ');
     if (it && useSupabase) deleteMediaFiles(it).catch(() => {});
     return true;
   } catch (e) { errbar(e.message); return false; }
@@ -2481,23 +2489,23 @@ function urlBase64ToUint8Array(b64) {
   return out;
 }
 function pushStateText() {
-  if (!('Notification' in window)) return 'not supported on this browser 💔';
-  if (Notification.permission === 'granted') return 'on 🔔 — tap to re-link, or test below';
-  if (Notification.permission === 'denied') return 'blocked in browser settings ⚙️';
-  return 'tap to get pinged when she/he writes 💗';
+  if (!('Notification' in window)) return 'not supported on this browser ';
+  if (Notification.permission === 'granted') return 'on — tap to re-link, or test below';
+  if (Notification.permission === 'denied') return 'blocked in browser settings ';
+  return 'tap to get pinged when she/he writes ';
 }
 async function subscribePush() {
-  if (!useSupabase) { toast('Notifications work in the hosted Babiii app 💌'); return; }
-  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { toast('Push is not supported on this browser 💔'); return; }
+  if (!useSupabase) { toast('Notifications work in the hosted Babiii app '); return; }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { toast('Push is not supported on this browser '); return; }
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { toast(perm === 'denied' ? 'Blocked 🔕 — tap the ⋮ menu → Site settings → Notifications to allow' : 'Notifications not allowed 🔕'); renderMore(); return; }
+    if (perm !== 'granted') { toast(perm === 'denied' ? 'Blocked — tap the ⋮ menu → Site settings → Notifications to allow' : 'Notifications not allowed '); renderMore(); return; }
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
     const j = sub.toJSON();
     await sbFetch('subscriptions?on_conflict=endpoint', { method: 'POST', body: { room_code: state.room, who: ME(), endpoint: sub.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, prefer: 'resolution=merge-duplicates' });
-    toast('Notifications on 🔔');
+    toast('Notifications on ');
     notifyPush('test'); // immediately proves alerts reach this phone
   } catch (e) { errbar('Could not enable notifications: ' + e.message); }
   renderMore();
@@ -2515,7 +2523,7 @@ async function ensurePushQuiet() {
 }
 function installApp() {
   if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); return; }
-  toast('If Babiii is not installed yet: tap your browser menu ⋮ → “Install app” — on iPhone: Share → Add to Home Screen 📲');
+  toast('If Babiii is not installed yet: tap your browser menu ⋮ → “Install app” — on iPhone: Share → Add to Home Screen ');
 }
 /* ── ZIP backup (store-only writer, no library) ─────────── */
 const CRC_TABLE = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
@@ -2593,7 +2601,7 @@ async function fetchMediaBlob(value) {
 async function exportBackupZip(btn) {
   const origLabel = btn ? btn.textContent : '';
   try {
-    if (btn) { btn.disabled = true; btn.textContent = 'Preparing backup… 💌'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Preparing backup… '; }
     await ensureAllItemsLoaded().catch(() => {});
     const stamp = todayStr();
     const files = [], missing = [], usedNames = new Set();
@@ -2630,14 +2638,14 @@ async function exportBackupZip(btn) {
     const readme = [
       'Babiii backup — ' + new Date().toISOString(),
       '',
-      'lovehub-data.json  every message, photo, video, voice note, love note,',
-      '                   mood and plan as data (photo/video files live in media/).',
-      'media/             the actual photo, video and voice files.',
-      'avatars/           profile photos.',
+      'lovehub-data.json every message, photo, video, voice note, love note,',
+      ' mood and plan as data (photo/video files live in media/).',
+      'media/ the actual photo, video and voice files.',
+      'avatars/ profile photos.',
       '',
       missing.length ? ('Files that could not be downloaded this time (' + missing.length + '):\n' + missing.join('\n')) : 'All files downloaded successfully.',
       '',
-      'Made with Babiii 💗'
+      'Made with Babiii '
     ].join('\n');
     files.unshift({ name: 'lovehub-data.json', data: utf8Bytes(JSON.stringify(data, null, 2)), date: new Date() });
     files.splice(1, 0, { name: 'README.txt', data: utf8Bytes(readme), date: new Date() });
@@ -2649,23 +2657,23 @@ async function exportBackupZip(btn) {
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     }
-    toast(`Backup ready 💾 ${files.length} files${missing.length ? ' (' + missing.length + ' missing)' : ''}`);
+    toast(`Backup ready ${files.length} files${missing.length ? ' (' + missing.length + ' missing)' : ''}`);
   } catch (e) { errbar('Backup failed: ' + e.message); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = origLabel || '⬇ Backup (.zip)'; } }
+  finally { if (btn) { btn.disabled = false; btn.textContent = origLabel || ' Backup (.zip)'; } }
 }
 
 function closeModalSheet() { $('modal').hidden = true; $('modalMask').hidden = true; lhPopOverlay('search'); }
 function openSearch() {
   const m = $('modal');
-  m.innerHTML = `<div class="sheet-head"><h2>🔍 Search memories</h2><button class="x" id="searchX" aria-label="Close">✕</button></div>
+  m.innerHTML = `<div class="sheet-head"><h2>${ic('search')} Search memories</h2><button class="x" id="searchX" aria-label="Close">✕</button></div>
     <div class="search-box"><input id="searchInput" type="search" placeholder="Search messages, photos, notes…" autocomplete="off"></div>
-    <div class="search-results" id="searchResults"><p class="muted center" style="padding:16px">Type to search everything 💗</p></div>`;
+    <div class="search-results" id="searchResults"><p class="muted center" style="padding:16px">Type to search everything </p></div>`;
   $('modalMask').hidden = false; m.hidden = false;
   $('searchX').onclick = closeModalSheet;
   const inp = $('searchInput');
   inp.addEventListener('input', () => paintSearchResults(inp.value.trim().toLowerCase()));
   if (!state.itemsComplete) {
-    $('searchResults').innerHTML = '<p class="muted center" style="padding:16px">Loading older memories… 💗</p>';
+    $('searchResults').innerHTML = '<p class="muted center" style="padding:16px">Loading older memories… </p>';
     ensureAllItemsLoaded().then(() => paintSearchResults(inp.value.trim().toLowerCase())).catch(() => paintSearchResults(inp.value.trim().toLowerCase()));
   }
   setTimeout(() => inp.focus(), 80);
@@ -2673,11 +2681,11 @@ function openSearch() {
 }
 function paintSearchResults(q) {
   const box = $('searchResults'); if (!box) return;
-  if (!q) { box.innerHTML = '<p class="muted center" style="padding:16px">Type to search everything 💗</p>'; return; }
+  if (!q) { box.innerHTML = '<p class="muted center" style="padding:16px">Type to search everything </p>'; return; }
   const res = state.items.filter(it => (it.text || '').toLowerCase().includes(q) || (it.caption || '').toLowerCase().includes(q)).sort((a, b) => b.created_at - a.created_at).slice(0, 30);
   box.innerHTML = res.length
     ? res.map(it => `<button type="button" class="sr-row" data-sr="${it.id}"><span class="sr-ic">${typeIcon(it.type)}</span><span class="sr-body"><span class="sr-txt">${esc(previewOf(it))}</span><span class="sr-meta">${esc(NAME(it.from))} · ${fmtDay(it.created_at)} · ${fmtTime(it.created_at)}</span></span></button>`).join('')
-    : '<p class="muted center" style="padding:16px">Nothing found 💔</p>';
+    : '<p class="muted center" style="padding:16px">Nothing found </p>';
   box.querySelectorAll('[data-sr]').forEach(b => b.onclick = () => jumpToItem(b.dataset.sr));
 }
 function jumpToItem(id) {
@@ -2742,7 +2750,7 @@ function goView(v) {
 }
 $('fab').addEventListener('click', () => openCompose('message'));
 $('settingsBtn').addEventListener('click', () => { state.view = 'more'; state.moreSub = 'profile'; goView('more'); });
-$('presenceBtn').addEventListener('click', () => toast(state.presence[OTHER(ME())] ? NAME(OTHER(ME())) + ' is online 💚' : NAME(OTHER(ME())) + ' is offline'));
+$('presenceBtn').addEventListener('click', () => toast(state.presence[OTHER(ME())] ? NAME(OTHER(ME())) + ' is online ' : NAME(OTHER(ME())) + ' is offline'));
 
 /* ── floating hearts (delight) ───────────────────────────── */
 /* ── Babiii sticker system (v32) ──────────────────────────────────────────
@@ -2873,6 +2881,14 @@ const ICON_PATHS = {
 };
 ICON_PATHS.heart = `<path d="${HEART24}"/>`;
 ICON_PATHS.star = `<path d="${STAR24}"/>`;
+ICON_PATHS.bell = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>';
+ICON_PATHS.send = '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>';
+ICON_PATHS.download = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>';
+ICON_PATHS.gear = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
+ICON_PATHS.activity = '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>';
+ICON_PATHS.image = '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>';
+ICON_PATHS.music = '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>';
+ICON_PATHS.stop = '<rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/>';
 function ic(name, cls, filled) {
   return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
 }
