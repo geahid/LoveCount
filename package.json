@@ -1,0 +1,19 @@
+{
+  "name": "lovehub",
+  "version": "2.0.0",
+  "private": true,
+  "description": "LoveHub — a full-stack couple app to grow and stay connected. Stores messages, photos, videos and voice notes, and auto-arranges every memory by monthsary & anniversary.",
+  "type": "commonjs",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^2.0.1"
+  }
+}
