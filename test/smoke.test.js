@@ -29,10 +29,12 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v17'/);
+  assert.match(app, /APP_VERSION = 'v18'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
-  assert.match(app, /wasNearBottom/, 'chat repaint must preserve scroll/draft');
+  assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
+  assert.match(app, /pendingChatBottom/, 'opening chat must land on the newest message');
+  assert.match(app, /ResizeObserver/, 'chat must re-pin while photos/videos settle');
   assert.match(app, /tmp-/, 'chat send must be optimistic');
 
   const indexHtml = read('public/index.html');
@@ -42,7 +44,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /lovehub-v17/);
+  assert.match(sw, /lovehub-v18/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 

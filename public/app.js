@@ -99,7 +99,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v17';
+const APP_VERSION = 'v18';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -843,13 +843,6 @@ async function loadOlderItems() {
   const ta = $('chatText');
   const draft = ta ? ta.value : '';
   const hadFocus = !!ta && document.activeElement === ta;
-  let anchor = null, anchorDy = 0;
-  const sc = $('chatScroll');
-  if (sc && state.view === 'chat') {
-    const top = sc.getBoundingClientRect().top + 90;
-    const el = [...sc.querySelectorAll('[data-react]')].find(n => n.getBoundingClientRect().bottom > top);
-    if (el) { anchor = el.dataset.react; anchorDy = el.getBoundingClientRect().top - sc.getBoundingClientRect().top; }
-  }
   const btn = document.querySelector('#loadOlderTl, #loadOlderChat');
   if (btn) { btn.disabled = true; btn.textContent = 'Loading older memories…'; }
   const restoreDraft = () => {
@@ -869,11 +862,8 @@ async function loadOlderItems() {
     saveCache();
     renderCurrent();
     restoreDraft();
-    if (anchor) {
-      const sc2 = $('chatScroll');
-      const el = sc2 && sc2.querySelector('[data-react="' + String(anchor).replace(/["\\]/g, '') + '"]');
-      if (sc2 && el) sc2.scrollTop += el.getBoundingClientRect().top - sc2.getBoundingClientRect().top - anchorDy;
-    }
+    // renderChat re-anchors on the first visible bubble itself, and keeps
+    // re-anchoring while photos settle — no manual fix-up here (it doubled).
     return added > 0;
   } catch (e) {
     errbar('Could not load older memories: ' + e.message);
@@ -1209,6 +1199,21 @@ function timelineItem(it) {
 }
 
 /* ── CHAT ────────────────────────────────────────────────── */
+/* Chat scroll state: stick to the newest message (on entering chat, or while
+   near the bottom) until the reader deliberately scrolls up; otherwise keep
+   their reading spot anchored on the first visible bubble. */
+let pendingChatBottom = false;
+let chatStickBottom = true;
+let chatAnchorId = null, chatAnchorDy = 0;
+let chatScrollFreezeUntil = 0;
+let chatMediaRO = null;
+function recaptureChatAnchor() {
+  const sc = $('chatScroll'); if (!sc || state.view !== 'chat') return;
+  const sr = sc.getBoundingClientRect();
+  const row = [...sc.querySelectorAll('[data-react]')].find(n => n.getBoundingClientRect().bottom > sr.top + 8);
+  chatAnchorId = row ? row.dataset.react : null;
+  chatAnchorDy = row ? row.getBoundingClientRect().top - sr.top : 0;
+}
 function renderChat() {
   const v = $('view-chat');
   const prevTa = $('chatText');
@@ -1218,7 +1223,13 @@ function renderChat() {
   const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
   const prevScrollH = prevScrollEl ? prevScrollEl.scrollHeight : 0;
   const prevClientH = prevScrollEl ? prevScrollEl.clientHeight : 0;
-  const wasNearBottom = !prevScrollEl || (prevScrollH - prevScrollTop - prevClientH < 180);
+  if (prevScrollEl && prevClientH > 0 && !pendingChatBottom) recaptureChatAnchor();
+  else { chatAnchorId = null; chatAnchorDy = 0; }
+  // Stick to the newest message when entering chat (pendingChatBottom), when
+  // already near the bottom, or when the previous view was hidden (zeroed
+  // metrics). The old height-delta math broke whenever photos collapsed.
+  chatStickBottom = pendingChatBottom || !prevScrollEl || prevClientH === 0 || (prevScrollH - prevScrollTop - prevClientH < 180);
+  pendingChatBottom = false;
   const chat = state.items.filter(i => ['message', 'photo', 'video', 'voice'].includes(i.type))
     .sort((a, b) => a.created_at - b.created_at);
   let html = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
@@ -1257,8 +1268,16 @@ function renderChat() {
   paintSeen();
   scroll.appendChild(elFrom(`<div class="typing-row" id="typingRow" hidden><div class="avatar ${OTHER(ME()) === 'him' ? 'av-him' : 'av-her'}" id="typingAvatar"></div><div class="bubble tdots"><span></span><span></span><span></span></div></div>`));
   paintTypingRow();
-  if (wasNearBottom) scroll.scrollTop = scroll.scrollHeight;
-  else scroll.scrollTop = Math.max(0, scroll.scrollHeight - prevScrollH + prevScrollTop);
+  const applyScroll = () => {
+    if (!chatStickBottom && Date.now() < chatScrollFreezeUntil) return; // search jump in flight
+    if (chatStickBottom) { scroll.scrollTop = scroll.scrollHeight; return; }
+    if (chatAnchorId) {
+      const el = scroll.querySelector('[data-react="' + String(chatAnchorId).replace(/["\\]/g, '') + '"]');
+      if (el) scroll.scrollTop += el.getBoundingClientRect().top - scroll.getBoundingClientRect().top - chatAnchorDy;
+    }
+  };
+  applyScroll();
+  if (window.requestAnimationFrame) requestAnimationFrame(applyScroll);
 
   $('chatAttach').addEventListener('click', () => openCompose('photo', true));
   $('chatVoice').addEventListener('click', () => openCompose('voice'));
@@ -1277,9 +1296,33 @@ function renderChat() {
   $('chatSend').addEventListener('click', sendChat);
   const downBtn = $('chatDown');
   const paintDown = () => { if (downBtn) downBtn.classList.toggle('show', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 160); };
-  scroll.addEventListener('scroll', paintDown, { passive: true });
-  if (downBtn) downBtn.addEventListener('click', () => { scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' }); buzz(8); });
+  // Only genuine gestures change stick/anchor state; programmatic pinning and
+  // browser scroll-anchoring must not fight their own fixes.
+  let userArmed = false, scrollArmTimer = null, anchorRaf = 0;
+  ['pointerdown', 'touchstart', 'wheel'].forEach(ev => scroll.addEventListener(ev, () => { userArmed = true; }, { passive: true }));
+  scroll.addEventListener('scroll', () => {
+    paintDown();
+    if (!userArmed) return;
+    chatStickBottom = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 180;
+    if (!chatStickBottom && !anchorRaf && window.requestAnimationFrame) {
+      anchorRaf = requestAnimationFrame(() => { anchorRaf = 0; recaptureChatAnchor(); });
+    }
+    clearTimeout(scrollArmTimer);
+    scrollArmTimer = setTimeout(() => { userArmed = false; }, 300);
+  }, { passive: true });
+  if (downBtn) downBtn.addEventListener('click', () => { chatStickBottom = true; scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' }); buzz(8); });
   paintDown();
+  // Photos/videos grow from height 0 as they load — that used to push the
+  // newest message below the fold right after opening chat. Re-pin (or
+  // re-anchor) whenever any media resizes until everything settles.
+  if (chatMediaRO) { chatMediaRO.disconnect(); chatMediaRO = null; }
+  if ('ResizeObserver' in window) {
+    const mediaEls = scroll.querySelectorAll('img, video');
+    if (mediaEls.length) {
+      chatMediaRO = new ResizeObserver(() => { applyScroll(); paintDown(); });
+      mediaEls.forEach(m => chatMediaRO.observe(m));
+    }
+  }
   const paintReplyBar = () => {
     const bar = $('replyBar'); if (bar) bar.hidden = !state.replyTo;
     if (state.replyTo) { const t = $('replyBarText'); if (t) t.textContent = replyLabel(state.replyTo); }
@@ -1961,9 +2004,12 @@ function jumpToItem(id) {
   if (it.type === 'photo' || it.type === 'video') { openViewer(it); return; }
   if (it.type === 'note') state.tlFilter = 'all';
   goView(it.type === 'note' ? 'timeline' : 'chat');
+  chatStickBottom = false;
+  chatScrollFreezeUntil = Date.now() + 2500; // don't let media re-pinning fight this jump
   setTimeout(() => {
     const el = document.querySelector('[data-mid="' + id + '"]');
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1900); }
+    setTimeout(recaptureChatAnchor, 900);
   }, 90);
 }
 $('searchBtn').addEventListener('click', openSearch);
@@ -1976,7 +2022,7 @@ function goView(v) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   ['home', 'timeline', 'chat', 'more'].forEach(n => { $('view-' + n).hidden = n !== v; });
   document.body.classList.toggle('chat-on', v === 'chat');
-  if (v === 'chat') { localStorage.setItem(CHAT_SEEN_KEY, String(Date.now())); paintChatBadge(); markSeen(); }
+  if (v === 'chat') { pendingChatBottom = true; localStorage.setItem(CHAT_SEEN_KEY, String(Date.now())); paintChatBadge(); markSeen(); }
   renderCurrent();
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
