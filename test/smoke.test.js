@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v47'/);
+  assert.match(app, /APP_VERSION = 'v48'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -83,6 +83,16 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /lh\.theme/, 'evening theme persistence must exist');
   assert.match(css, /lhShimmer/, 'paper loading shimmer must exist');
   assert.match(css, /data-theme="evening"/, 'evening keepsake theme must ship');
+  assert.match(app, /home-greet/, 'time greeting must exist');
+  assert.match(app, /otd-card|On this day/, 'on-this-day card must exist');
+  assert.match(app, /chatUnreadCutoff/, 'new-messages ribbon cutoff must exist');
+  assert.match(app, /setAppBadge/, 'app icon badge must exist');
+  assert.match(app, /refreshOutboxPill/, 'offline queue pill must exist');
+  assert.match(app, /tlGrid/, 'timeline grid toggle must exist');
+  assert.match(app, /renderQotdArchive/, 'question archive must exist');
+  assert.match(app, /renderNotify/, 'notifications health page must exist');
+  assert.match(css, /mood-cal/, 'mood calendar must be styled');
+  assert.match(css, /new-sep/, 'new messages ribbon must be styled');
   assert.match(app, /mp-big/, 'compose picker art must be svg');
   assert.doesNotMatch(indexPage, /data-ctab="video"/, 'video sending must be removed');
   assert.match(app, /function vidTileHtml/, 'videos render as poster tiles');
@@ -113,7 +123,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v47/);
+  assert.match(sw, /babiii-v48/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
