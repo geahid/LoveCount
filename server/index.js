@@ -344,7 +344,7 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n  💖 LoveHub running at http://0.0.0.0:${PORT}\n`);
+  console.log(`\n  💖 Babiii running at http://0.0.0.0:${PORT}\n`);
 });
 
 module.exports = app;

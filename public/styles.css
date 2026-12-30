@@ -742,3 +742,51 @@ img, video { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .lh-dlg-mask { padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + 14px); }
 .sheet { bottom: var(--kb, 0px); max-height: calc(88vh - var(--kb, 0px)); max-height: min(88dvh, calc(100dvh - var(--kb, 0px) - 20px)); }
 .toast-wrap { bottom: calc(var(--nav-h) + 18px + var(--kb, 0px)); }
+
+/* ── v31: Babiii — compact Home that fits the screen + playful motion ── */
+.hero { padding: 4px 4px 0; }
+.home-hero .hh-avs { margin-bottom: 4px; }
+.home-hero .hh-avs .avatar { width: 44px; height: 44px; flex-basis: 44px; font-size: 17px; }
+.home-hero .who { font-size: 25px; }
+.home-hero .hh-heart { font-size: 20px; cursor: pointer; }
+.home-hero .hh-heart.burst { animation: lhPop .38s cubic-bezier(.34,1.56,.64,1) both; }
+.ring-wrap { width: 132px; height: 132px; padding: 6px; margin: 0 auto 6px; }
+.ring-days { font-size: 30px; }
+.ring-label { font-size: 9.5px; }
+.milestones { margin-top: 6px; gap: 10px; }
+.milestones .ms { padding: 9px 10px; }
+.ms .n { font-size: clamp(15px, 4.4vw, 19px); }
+.ms-progress { margin: 8px 2px 0; }
+.mood-card { padding: 10px 14px 8px; margin-bottom: 10px; }
+.mood-head { margin-bottom: 6px; font-size: 14px; }
+.mood-who { padding: 8px 6px 6px; }
+.mood-who .mood-emoji { font-size: 24px; }
+.qotd-card { padding: 11px 14px 10px; margin-top: 10px; }
+.qotd-q { font-size: 15px; margin-bottom: 7px; }
+.qotd-card textarea { padding: 8px 10px; margin-bottom: 8px; min-height: 42px; }
+.quick { margin-top: 10px; gap: 8px; }
+.quick .q { padding: 9px 6px; }
+.quick .q .e { font-size: 19px; }
+h2.sec { margin: 11px 2px 6px; }
+@media (max-width: 360px) { .ring-wrap { width: 118px; height: 118px; } .ring-days { font-size: 27px; } }
+/* view transitions + staggered entrances (only while .view-enter is on) */
+@keyframes viewIn { from { opacity: .3; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.view-enter .view:not([hidden]) { animation: viewIn .32s ease both; }
+.view-enter .tl-item, .view-enter .card, .view-enter .row, .view-enter .tl-group { animation: lhFadeUp .45s ease both; }
+.view-enter .mood-card, .view-enter .qotd-card { animation: lhFadeUp .5s ease both; }
+.view-enter .qotd-card { animation-delay: .07s; }
+.view-enter .ring-fg { animation: ringSweep 1.15s cubic-bezier(.22,.9,.3,1) both; }
+@keyframes ringSweep { from { stroke-dashoffset: 540.35; } }
+/* gentle idle life */
+@keyframes moodBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.mood-who .mood-emoji { animation: moodBob 2.6s ease-in-out infinite; }
+.home-hero .hh-avs .avatar { animation: moodBob 3.2s ease-in-out infinite; }
+.home-hero .hh-avs .avatar:last-child { animation-delay: .5s; }
+@keyframes qWiggle { 0%, 88%, 100% { transform: rotate(0); } 92% { transform: rotate(-6deg) scale(1.1); } 96% { transform: rotate(5deg); } }
+.qotd-head { animation: qWiggle 4s ease-in-out infinite; }
+/* press feedback everywhere */
+.btn:active, .q:active, .nav-btn:active { transform: scale(.96); }
+.tl-act:active { transform: scale(1.25); }
+@media (prefers-reduced-motion: reduce) {
+  .mood-who .mood-emoji, .home-hero .hh-avs .avatar, .qotd-head { animation: none !important; }
+}

@@ -1,4 +1,4 @@
-// LoveHub push notify — called by the sender's phone right after posting a
+// Babiii push notify — called by the sender's phone right after posting a
 // message/photo/ping. Looks up the latest activity from that person, then
 // sends a Web Push notification to the partner's subscribed devices.
 // VAPID private key lives in the locked `app_secrets` table (service-role).
@@ -90,7 +90,7 @@ async function sendPush(sub: Record<string, string>, payload: string, privJwk: J
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-  if (req.method === 'GET') return json({ ok: true, service: 'lovehub-notify' });
+  if (req.method === 'GET') return json({ ok: true, service: 'babiii-notify' });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
 
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -114,14 +114,14 @@ Deno.serve(async (req) => {
   const roomRows = roomR.ok ? await roomR.json() : [];
   const names = { him: roomRows?.[0]?.name_him || 'He', her: roomRows?.[0]?.name_her || 'She' };
 
-  let title = 'LoveHub 💗', text = 'Thinking of you 💌', tag = 'lovehub', url = './#chat';
+  let title = 'Babiii 💗', text = 'Thinking of you 💌', tag = 'lovehub', url = './#chat';
   let targets: 'partner' | 'self' | 'both' = 'partner';
   if (kind === 'ping') {
     title = '💗 Ping!';
     text = `${names[from]} is thinking of you`;
     tag = 'lh-ping';
   } else if (kind === 'test') {
-    title = 'LoveHub 🔔 Test';
+    title = 'Babiii 🔔 Test';
     text = 'It works! Notifications reach this phone 💗';
     tag = 'lh-test';
     targets = 'self';
@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
         const label =
           ({ message: 'sent a message', photo: 'shared a photo 📷', video: 'shared a video 🎬', voice: 'sent a voice note 🎙️', note: 'wrote a love note 💌' } as Record<string, string>)[it.type] ||
           'added something';
-        title = 'LoveHub 💌';
+        title = 'Babiii 💌';
         tag = 'lh-msg';
         text = `${names[from]} ${label}${it.text ? ': ' + String(it.text).slice(0, 60) : ''}`;
       }

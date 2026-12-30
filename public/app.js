@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-   LoveHub 2.0 — frontend
+   Babiii 2.0 — frontend
    A private couple space: days together, a timeline that auto-arranges
    every message / photo / video / voice note by monthsary & anniversary,
    plus chat, love notes, plans, moods and "thinking of you" pings.
@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v30';
+const APP_VERSION = 'v31';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -709,7 +709,7 @@ async function checkMonthsaryLocal() {
     if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
       try {
         const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification(msg, { body: 'Another month of us — tap to open LoveHub 💌', icon: '/icon-192.png', badge: '/icon-192.png', tag: 'lh-monthsary' });
+        await reg.showNotification(msg, { body: 'Another month of us — tap to open Babiii 💌', icon: '/icon-192.png', badge: '/icon-192.png', tag: 'lh-monthsary' });
       } catch {}
     }
     return true;
@@ -1059,7 +1059,7 @@ async function loadAll() {
     // Sign photo URLs in the background — the app must render immediately,
     // even on a slow connection. A second render follows once signed.
     collectAndSign().then(n => { if (n > 0) renderCurrent(); }).catch(() => {});
-  } catch (e) { errbar('Could not reach LoveHub: ' + e.message); }
+  } catch (e) { errbar('Could not reach Babiii: ' + e.message); }
 }
 
 function connectLive() {
@@ -1189,7 +1189,7 @@ function renderHome() {
     anCard = `<div class="ms a"><div class="k">Count up</div><div class="n">together</div><div class="d">love you</div></div>`;
   }
 
-  const recent = state.items.slice().sort((a, b) => b.created_at - a.created_at).slice(0, 4);
+  const recent = state.items.slice().sort((a, b) => b.created_at - a.created_at).slice(0, 3);
   const moodOf = w => state.moods.find(m => m.who === w);
   const himMood = moodOf('him'), herMood = moodOf('her');
   const qDraftEl = $('qotdText');
@@ -1217,7 +1217,7 @@ function renderHome() {
       <svg viewBox="0 0 200 200">
         <defs><linearGradient id="rg" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9ec3"/><stop offset="1" stop-color="#d0125a"/></linearGradient></defs>
         <circle class="ring-bg" cx="100" cy="100" r="86"/>
-        <circle class="ring-fg" cx="100" cy="100" r="86" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - ring)}"/>
+        <circle class="ring-fg" cx="100" cy="100" r="86" stroke-dasharray="${C}" style="--off:${C * (1 - ring)}" stroke-dashoffset="${C * (1 - ring)}"/>
       </svg>
       <div class="ring-center">
         <div class="ring-days" id="homeDays">${num(days)}</div>
@@ -1254,6 +1254,8 @@ function renderHome() {
     else { state.tlFilter = q === 'photo' ? 'photo' : 'all'; goView('timeline'); }
   }));
   $('homeMoods').addEventListener('click', () => { state.moreSub = 'moods'; goView('more'); });
+  const hhHeart = v.querySelector('.hh-heart');
+  if (hhHeart) hhHeart.onclick = () => { buzz(15); floatHearts(); hhHeart.classList.remove('burst'); void hhHeart.offsetWidth; hhHeart.classList.add('burst'); setTimeout(() => hhHeart.classList.remove('burst'), 400); };
   $('homeRecent').appendChild(renderRecent(recent));
   const qtEl = $('qotdText');
   if (qtEl && qDraft !== null) qtEl.value = qDraft;
@@ -1811,7 +1813,7 @@ function renderMore() {
         <div class="row" data-go="search"><div class="ic">🔍</div><div class="body"><div class="t">Search memories</div><div class="s">find any message, photo or note</div></div><div class="chev">›</div></div>
         <div class="row" data-go="notify"><div class="ic">🔔</div><div class="body"><div class="t">Notifications</div><div class="s">${pushStateText()}</div></div><div class="chev">›</div></div>
         <div class="row" data-go="notifytest"><div class="ic">🧪</div><div class="body"><div class="t">Send test notification</div><div class="s">see if alerts reach this phone</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="install"><div class="ic">📲</div><div class="body"><div class="t">Install app</div><div class="s">add LoveHub to your home screen</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="install"><div class="ic">📲</div><div class="body"><div class="t">Install app</div><div class="s">add Babiii to your home screen</div></div><div class="chev">›</div></div>
         <div class="row" data-go="profile"><div class="ic">⚙️</div><div class="body"><div class="t">Our profile</div><div class="s">names, start date, room</div></div><div class="chev">›</div></div>
       </div>`;
     v.querySelectorAll('[data-go]').forEach(n => n.addEventListener('click', () => {
@@ -2175,7 +2177,7 @@ async function sbUpload(file) {
         thumbBlob = await rasterizeImage(file, 480);
         if (!mainBlob) throw new Error('unreadable photo');
         ext = 'jpg';
-      } catch { throw new Error('That photo format cannot be shown in LoveHub yet — please pick a JPG or PNG photo 💗'); }
+      } catch { throw new Error('That photo format cannot be shown in Babiii yet — please pick a JPG or PNG photo 💗'); }
     }
   }
   const path = `${safeRoom}/${id}.${ext}`;
@@ -2329,14 +2331,14 @@ $('viewerEdit').onclick = () => { const it = viewerItem; if (it) editCaptionOf(i
 $('viewerShare').onclick = async () => {
   const it = viewerItem; if (!it) return;
   try {
-    if (navigator.share) await navigator.share({ title: 'LoveHub 💗', text: it.caption || it.text || '', url: location.href.split('#')[0] + '#item=' + it.id });
+    if (navigator.share) await navigator.share({ title: 'Babiii 💗', text: it.caption || it.text || '', url: location.href.split('#')[0] + '#item=' + it.id });
     else if (navigator.clipboard) { await navigator.clipboard.writeText(it.media || location.href); toast('Link copied 🔗'); }
     else toast('Sharing is not supported here 💔');
   } catch (e) {}
 };
 $('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') closeViewer(); });
 
-/* ── themed dialogs (pink LoveHub bubbles, replaces native confirm/prompt) ── */
+/* ── themed dialogs (pink Babiii bubbles, replaces native confirm/prompt) ── */
 let dlgResolve = null, dlgUnderlay = null;
 function closeLhDialog(value, fromPop) {
   const mask = $('lhDlgMask'), box = $('lhDlg');
@@ -2423,7 +2425,7 @@ function pushStateText() {
   return 'tap to get pinged when she/he writes 💗';
 }
 async function subscribePush() {
-  if (!useSupabase) { toast('Notifications work in the hosted LoveHub app 💌'); return; }
+  if (!useSupabase) { toast('Notifications work in the hosted Babiii app 💌'); return; }
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { toast('Push is not supported on this browser 💔'); return; }
   try {
     const perm = await Notification.requestPermission();
@@ -2451,7 +2453,7 @@ async function ensurePushQuiet() {
 }
 function installApp() {
   if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); return; }
-  toast('If LoveHub is not installed yet: tap your browser menu ⋮ → “Install app” — on iPhone: Share → Add to Home Screen 📲');
+  toast('If Babiii is not installed yet: tap your browser menu ⋮ → “Install app” — on iPhone: Share → Add to Home Screen 📲');
 }
 /* ── ZIP backup (store-only writer, no library) ─────────── */
 const CRC_TABLE = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
@@ -2562,9 +2564,9 @@ async function exportBackupZip(btn) {
     const roomDate = room.createdAt ? new Date(room.createdAt) : new Date();
     if (room.avatarHim) await addFile(room.avatarHim, 'avatars/', 'him', roomDate);
     if (room.avatarHer) await addFile(room.avatarHer, 'avatars/', 'her', roomDate);
-    const data = { exportedAt: new Date().toISOString(), app: 'LoveHub', version: APP_VERSION, room: state.roomObj, items: state.items, moods: state.moods, plans: state.plans, missingFiles: missing };
+    const data = { exportedAt: new Date().toISOString(), app: 'Babiii', version: APP_VERSION, room: state.roomObj, items: state.items, moods: state.moods, plans: state.plans, missingFiles: missing };
     const readme = [
-      'LoveHub backup — ' + new Date().toISOString(),
+      'Babiii backup — ' + new Date().toISOString(),
       '',
       'lovehub-data.json  every message, photo, video, voice note, love note,',
       '                   mood and plan as data (photo/video files live in media/).',
@@ -2573,7 +2575,7 @@ async function exportBackupZip(btn) {
       '',
       missing.length ? ('Files that could not be downloaded this time (' + missing.length + '):\n' + missing.join('\n')) : 'All files downloaded successfully.',
       '',
-      'Made with LoveHub 💗'
+      'Made with Babiii 💗'
     ].join('\n');
     files.unshift({ name: 'lovehub-data.json', data: utf8Bytes(JSON.stringify(data, null, 2)), date: new Date() });
     files.splice(1, 0, { name: 'README.txt', data: utf8Bytes(readme), date: new Date() });
@@ -2666,6 +2668,9 @@ function lhApplyView(v, sub) {
   ['home', 'timeline', 'chat', 'more'].forEach(n => { $('view-' + n).hidden = n !== v; });
   document.body.classList.toggle('chat-on', v === 'chat');
   if (v === 'chat') { pendingChatBottom = true; localStorage.setItem(CHAT_SEEN_KEY, String(Date.now())); paintChatBadge(); markSeen(); }
+  document.body.classList.add('view-enter');
+  clearTimeout(window.__veTimer);
+  window.__veTimer = setTimeout(() => document.body.classList.remove('view-enter'), 700);
   renderCurrent();
 }
 function goView(v) {

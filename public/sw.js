@@ -1,7 +1,7 @@
-/* LoveHub service worker — caches the app shell so it opens instantly and
+/* Babiii service worker — caches the app shell so it opens instantly and
    works offline. When online the freshest files are always served first
    (network-first), so the app can never get stuck on a stale mix. */
-const CACHE = 'lovehub-v30';
+const CACHE = 'babiii-v31';
 const SHELL = ['./', './index.html', './styles.css', './boot-guard.js', './app.js', './manifest.webmanifest', './icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -32,12 +32,12 @@ self.addEventListener('fetch', e => {
   );
 });
 
-/* ── Web Push: partner activity arrives even when LoveHub is closed ── */
+/* ── Web Push: partner activity arrives even when Babiii is closed ── */
 self.addEventListener('push', e => {
   let data = {};
   try { data = e.data ? e.data.json() : {}; }
-  catch { data = { title: 'LoveHub 💗', body: e.data ? e.data.text() : 'New activity 💌' }; }
-  const title = data.title || 'LoveHub 💗';
+  catch { data = { title: 'Babiii 💗', body: e.data ? e.data.text() : 'New activity 💌' }; }
+  const title = data.title || 'Babiii 💗';
   const options = {
     body: data.body || data.text || 'New activity 💌',
     icon: './icon-192.png',

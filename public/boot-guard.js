@@ -1,4 +1,4 @@
-/* LoveHub boot guard — runs BEFORE app.js on purpose.
+/* Babiii boot guard — runs BEFORE app.js on purpose.
    If the main script fails to load/run (stale cache, old browser, update
    glitch), this tiny watchdog still:
    1. animates the splash progress bar so loading is visible,
@@ -23,7 +23,7 @@
     heart.textContent = '💔';
     var title = document.createElement('div');
     title.className = 'lh-fix-title';
-    title.textContent = 'LoveHub got stuck while loading';
+    title.textContent = 'Babiii got stuck while loading';
     var sub = document.createElement('div');
     sub.className = 'lh-fix-sub';
     sub.textContent = 'This can happen once after a big update. Tap below to clear the saved app files and reopen fresh — your memories on the server are safe 💗';
@@ -77,7 +77,7 @@
       if (!isBooted) {
         var eb = document.getElementById('errbar');
         if (eb) {
-          eb.textContent = 'LoveHub took too long to load — tap “fix & reopen” when it appears 💔';
+          eb.textContent = 'Babiii took too long to load — tap “fix & reopen” when it appears 💔';
           eb.hidden = false;
           setTimeout(function () { eb.hidden = true; }, 9000);
         }
