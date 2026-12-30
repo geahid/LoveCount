@@ -30,7 +30,7 @@ Then open `http://localhost:3000/?backend=local`. On phones, install it as a PWA
 
 ## What it includes
 
-- **Private couple room** — create a room code or join your partner's; choose him/her, add both names and your start date.
+- **Private couple room, zero setup** — Geahid & Sheamir and together-since 05/10/2025 are built in: tap who you are, enter passcode `1005`, and you're in (remembered per phone; sign out in Profile to lock again).
 - **Days together** — live day counter plus countdowns to the next monthsary and anniversary.
 - **Timeline auto-arranged by milestone** — every message, photo, video, voice note and love note is grouped by monthsary/anniversary buckets based on the date it happened.
 - **Chat + media** — send text messages, upload photos and videos, and record voice messages in the browser.
