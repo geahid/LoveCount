@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v44';
+const APP_VERSION = 'v45';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -1377,11 +1377,6 @@ function renderHome() {
   const msBanner = isMonthsaryToday() ? `<div class="ms-banner"> Happy ${ord(monthsaryNumber())} monthsary! <div class="ms-banner-sub">${esc(NAME('him'))} & ${esc(NAME('her'))} — another beautiful month of us</div></div>` : '';
 
   v.innerHTML = `
-    <div class="hero home-hero">
-      <div class="hh-avs"><span class="avatar av-him">${avatarHtml('him')}</span><span class="hh-heart">${ic('heart', '', true)}</span><span class="avatar av-her">${avatarHtml('her')}</span></div>
-      <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
-      <div class="hh-sub">our little corner of forever </div>
-    </div>
     ${msBanner}
     <div class="ring-wrap">
       <svg viewBox="0 0 200 200">
@@ -1393,6 +1388,11 @@ function renderHome() {
         <div class="ring-days" id="homeDays">${num(days)}</div>
         <div class="ring-label">days together</div>
       </div>
+    </div>
+    <div class="hero home-hero">
+      <div class="hh-avs"><span class="avatar av-him">${avatarHtml('him')}</span><span class="hh-heart">${ic('heart', '', true)}</span><span class="avatar av-her">${avatarHtml('her')}</span></div>
+      <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
+      <div class="hh-sub">our little corner of forever </div>
     </div>
     <div class="milestones">${msCard}${anCard}</div>
     ${progress}
