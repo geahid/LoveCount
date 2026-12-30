@@ -191,8 +191,8 @@ app.patch('/api/items/:id', (req, res) => {
   const patch = {};
   if (b.reaction && typeof b.reaction === 'object') {
     patch.reaction = {};
-    if (b.reaction.him) patch.reaction.him = String(b.reaction.him).slice(0, 8);
-    if (b.reaction.her) patch.reaction.her = String(b.reaction.her).slice(0, 8);
+    if (b.reaction.him) patch.reaction.him = String(b.reaction.him).slice(0, 32);
+    if (b.reaction.her) patch.reaction.her = String(b.reaction.her).slice(0, 32);
   }
   if (b.text !== undefined) patch.text = (b.text || '').toString().slice(0, 4000);
   if (b.caption !== undefined) patch.caption = (b.caption || '').toString().slice(0, 4000);
@@ -250,7 +250,7 @@ app.post('/api/moods', (req, res) => {
   if (!db.getRoom(room)) return fail(res, 404, 'Unknown room.');
   const who = b.who === 'him' || b.who === 'her' ? b.who : null;
   if (!who) return fail(res, 400, 'who required.');
-  const mood = { id: uid(), who, emoji: (b.emoji || '').slice(0, 8), note: (b.note || '').slice(0, 200), at: Date.now() };
+  const mood = { id: uid(), who, emoji: (b.emoji || '').slice(0, 32), note: (b.note || '').slice(0, 200), at: Date.now() };
   db.addMood(room, mood).then(() => {
     live.broadcast(room, 'moods', { moods: db.getMoods(room) });
     ok(res, { mood });

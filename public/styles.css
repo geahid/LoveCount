@@ -790,3 +790,77 @@ h2.sec { margin: 11px 2px 6px; }
 @media (prefers-reduced-motion: reduce) {
   .mood-who .mood-emoji, .home-hero .hh-avs .avatar, .qotd-head { animation: none !important; }
 }
+
+/* ── v32: Babiii sticker system — illustrated mood faces + SVG icons ── */
+.ic { width: 22px; height: 22px; flex: 0 0 auto; }
+.ic-sm { width: 16px; height: 16px; vertical-align: -3px; }
+.ob-heart { width: 14px; height: 14px; vertical-align: -2px; }
+.hh-heart svg { width: 24px; height: 24px; color: #ef3d7b; display: block; }
+.mh-title { display: inline-flex; align-items: center; gap: 6px; }
+.mh-title svg { width: 16px; height: 16px; color: #ef3d7b; }
+.quick .q .e svg { width: 26px; height: 26px; color: #d81b60; }
+.qotd-head svg { width: 17px; height: 17px; color: var(--pink-deep); vertical-align: -3px; margin-right: 2px; }
+.compose-tabs button svg { width: 15px; height: 15px; vertical-align: -2.5px; margin-right: 5px; }
+.tl-act { display: inline-flex; align-items: center; justify-content: center; color: var(--pink-deep); }
+.tl-act svg { width: 16px; height: 16px; }
+.tl-act.on { color: #e8930c; }
+.del svg { width: 17px; height: 17px; vertical-align: -4px; }
+.ping-heart { width: 56px; height: 56px; color: #fff; }
+.empty .e svg { width: 44px; height: 44px; color: #f06292; display: block; margin: 0 auto; }
+.empty .e svg.empty-art { color: #f06292; }
+.viewer-x svg { width: 19px; height: 19px; display: block; margin: auto; }
+.hfloat svg { width: 100%; height: 100%; display: block; }
+.mood-emoji .mood-face { width: 46px; height: 46px; display: block; margin: 1px auto 0; }
+.mood-none { color: var(--muted); }
+.legacy-emo { font-size: 30px; }
+.mood-hearts { display: flex; gap: 2px; justify-content: center; align-items: center; margin-top: 3px; }
+.mood-hearts.left { justify-content: flex-start; margin: 2px 0 3px; }
+.mood-hearts svg { width: 12px; height: 12px; }
+.mh-on { color: #f43f7a; }
+.mh-off { color: #ffc7dd; }
+.mood-stage { text-align: center; padding: 6px 0 0; }
+.mood-preview { width: 118px; height: 118px; margin: 2px auto 0; cursor: pointer; transition: transform .18s ease-out; -webkit-tap-highlight-color: transparent; }
+.mood-preview svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 6px 12px rgba(216,27,96,.18)); }
+.mood-preview.pop { animation: mfPop .35s cubic-bezier(.34,1.56,.64,1); }
+.mood-preview.squish { animation: mfSquish .32s ease; }
+@keyframes mfPop { 0% { transform: scale(.6) rotate(-6deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes mfSquish { 0% { transform: scale(1,1); } 35% { transform: scale(1.18,.78); } 65% { transform: scale(.9,1.12); } 100% { transform: scale(1,1); } }
+@keyframes mfBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
+.mf-blink { transform-box: fill-box; transform-origin: center; animation: mfBlink 4.8s infinite; }
+.mp-label { font-weight: 800; color: var(--pink-deep); font-size: 16px; margin-top: 4px; }
+.mp-hearts { display: flex; justify-content: center; gap: 4px; margin-top: 5px; }
+.mp-hearts button { background: none; border: 0; padding: 3px; cursor: pointer; }
+.mp-hearts button svg { width: 27px; height: 27px; color: #ffc7dd; transition: transform .12s ease; display: block; }
+.mp-hearts button.on svg { color: #f43f7a; }
+.mp-hearts button:active svg { transform: scale(1.35); }
+.mp-hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.mood-grid2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.mood-grid2 button { background: #fff; border: 2px solid transparent; border-radius: 16px; padding: 7px 2px 5px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; gap: 3px; transition: transform .12s ease, border-color .12s ease; cursor: pointer; }
+.mood-grid2 button:active { transform: scale(.92); }
+.mood-grid2 button.on { border-color: var(--pink); background: #fff0f6; }
+.mg-face svg { width: 42px; height: 42px; display: block; transition: transform .15s ease; }
+.mood-grid2 button:hover .mg-face svg { transform: scale(1.09) rotate(-3deg); }
+.mg-label { font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1.15; text-align: center; }
+.mood-grid2 button.on .mg-label { color: var(--pink-deep); }
+.mood-save { width: 100%; margin-top: 12px; }
+.mood-partner { display: flex; gap: 12px; align-items: center; }
+.mp-face svg { width: 64px; height: 64px; display: block; }
+.mp-face .legacy-emo { font-size: 40px; }
+.mp-partner-label { font-weight: 800; color: var(--pink-deep); font-size: 15px; }
+.mood-log .m .mf-thumb svg { width: 34px; height: 34px; display: block; flex: 0 0 auto; }
+.mood-log .m .mf-thumb .legacy-emo { font-size: 24px; }
+.mood-log .m[data-previewmood] { cursor: pointer; }
+.mood-log .m[data-previewmood]:active { transform: scale(.985); }
+.rx-sticker { width: 22px; height: 22px; display: block; }
+.rx-badge svg { width: 15px; height: 15px; display: block; }
+.chat-actions .ic { width: 20px; height: 20px; }
+@media (prefers-reduced-motion: reduce) {
+  .mf-blink, .mood-preview.pop, .mood-preview.squish { animation: none !important; }
+  .mood-preview { transition: none; }
+}
+
+/* v32b: long-press bar must never clip its buttons off-screen */
+.chat-actions { gap: 0; max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; }
+.chat-actions::-webkit-scrollbar { display: none; }
+.chat-actions button { padding: 5px 4px; flex: 0 0 auto; }
+.chat-actions .rx-sticker { width: 20px; height: 20px; }
