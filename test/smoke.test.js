@@ -32,7 +32,16 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v57'/);
+  assert.match(app, /APP_VERSION = 'v58'/);
+  assert.match(app, /recent-rail/, 'home recent moments render as a polaroid rail');
+  assert.match(app, /home-pair/, 'home mood + next plan sit as a pair');
+  assert.match(app, /qotdSurprise/, 'question card gets a Surprise me action');
+  assert.match(app, /chat-head2/, 'chat gets a couple header');
+  assert.match(app, /media-card/, 'chat media renders as a photo card');
+  assert.match(app, /tl-polaroid/, 'timeline photos render as polaroids');
+  assert.match(app, /tlJumpFab/, 'timeline gets a month-jump button');
+  assert.match(css, /recent-rail/, 'v58 home rail styles');
+  assert.match(css, /tl-jump-fab/, 'v58 month jump styles');
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -155,7 +164,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v57/);
+  assert.match(sw, /babiii-v58/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
