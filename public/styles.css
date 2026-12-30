@@ -452,3 +452,31 @@ body::before { animation: lhPatternDrift 22s linear infinite; }
 .bubble-row .bubble.media { padding: 0; background: transparent; border: 0; box-shadow: none; }
 /* the + button would sit on top of the chat input — chat has its own buttons */
 body.chat-on .fab { display: none !important; }
+
+/* ═══════════ UX polish: tap targets, reactions, badge, banners ═══════════ */
+body { touch-action: manipulation; }
+input, textarea, select { font-size: 16px !important; } /* ≥16px stops iOS focus-zoom */
+.bubble-row { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.bubble, .cap-bubble { overflow-wrap: anywhere; }
+.bubble a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+.nav-btn { position: relative; }
+.nav-badge { position: absolute; top: 5px; right: calc(50% - 23px); min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--pink); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(216,27,96,.4); animation: lhPop .35s cubic-bezier(.34,1.56,.64,1) both; }
+.nav-badge[hidden] { display: none; }
+
+.rx-row { display: flex; gap: 4px; margin-top: 3px; }
+.bubble-row.me .rx-row { justify-content: flex-end; }
+.rx-badge { background: #fff; border: 1px solid #ffe3ef; border-radius: 999px; font-size: 12px; line-height: 1; padding: 3px 6px; box-shadow: 0 2px 6px rgba(216,27,96,.18); animation: lhPop .35s cubic-bezier(.34,1.56,.64,1) both; }
+
+.chat-wrap { position: relative; }
+.chat-down { position: absolute; right: 14px; bottom: 86px; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--pink-deep); font-size: 19px; font-weight: 700; box-shadow: var(--shadow-2); display: grid; place-items: center; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .22s ease, transform .22s ease; z-index: 32; border: 1px solid #ffe3ef; }
+.chat-down.show { opacity: 1; transform: none; pointer-events: auto; }
+
+.viewer-share { left: 16px; right: auto; }
+
+.net-bar { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%); z-index: 70; background: #2b1522; color: #ffe3ef; font-size: 12.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px; box-shadow: var(--shadow-2); white-space: nowrap; max-width: 92vw; }
+.net-bar[hidden], .install-bar[hidden] { display: none; }
+.install-bar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 12px); z-index: 55; background: #fff; border: 1px solid #ffd3e4; border-radius: 16px; box-shadow: var(--shadow-2); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.ib-btns { display: flex; gap: 8px; flex: 0 0 auto; }
+.ib-btns button { padding: 8px 13px; border-radius: 999px; font-weight: 700; font-size: 13px; background: #ffe9f2; color: var(--pink-deep); }
+.ib-btns button:first-child { background: var(--me); color: #fff; }

@@ -20,6 +20,28 @@ if ('serviceWorker' in navigator) {
     if (lhSwReload) return; lhSwReload = true; location.reload();
   });
 }
+
+/* ── feel & links ────────────────────────────────────────── */
+const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+const linkify = txt => esc(txt).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+/* connection banner + install prompt */
+const netBar = $('netBar');
+const paintNet = () => { if (netBar) netBar.hidden = navigator.onLine; };
+window.addEventListener('online', paintNet);
+window.addEventListener('offline', paintNet);
+paintNet();
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredInstall = e;
+  if (!localStorage.getItem('lh.installHide')) { const bar = $('installBar'); if (bar) bar.hidden = false; }
+});
+document.addEventListener('click', e => {
+  if (e.target.id === 'installYes' && deferredInstall) {
+    deferredInstall.prompt();
+    deferredInstall.userChoice.finally(() => { const bar = $('installBar'); if (bar) bar.hidden = true; deferredInstall = null; });
+  }
+  if (e.target.id === 'installNo') { localStorage.setItem('lh.installHide', '1'); const bar = $('installBar'); if (bar) bar.hidden = true; }
+});
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const pad = n => String(n).padStart(2, '0');
 function fmtTime(ts) { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
@@ -98,7 +120,8 @@ async function sbFetch(path, opt = {}) {
 }
 const sbTs = v => (v == null ? null : Date.parse(v) || null);
 const roomFromRow = r => ({ code: r.code, start: r.start, createdBy: r.created_by, createdAt: sbTs(r.created_at), nameHim: r.name_him, nameHer: r.name_her });
-const itemFromRow = r => ({ id: r.id, room: r.room_code, type: r.type, from: r.from_who, text: r.text || '', caption: r.caption || '', media: r.media, mediaType: r.media_type, mime: r.mime, duration: r.duration, happened_on: r.happened_on, created_at: sbTs(r.created_at) });
+const parseReaction = v => { if (!v) return {}; if (typeof v === 'object') return v; try { return JSON.parse(v) || {}; } catch { return {}; } };
+const itemFromRow = r => ({ id: r.id, room: r.room_code, type: r.type, from: r.from_who, text: r.text || '', caption: r.caption || '', media: r.media, mediaType: r.media_type, mime: r.mime, duration: r.duration, happened_on: r.happened_on, reaction: parseReaction(r.reaction), created_at: sbTs(r.created_at) });
 const moodFromRow = r => ({ id: r.id, who: r.who, emoji: r.emoji, note: r.note, at: sbTs(r.at) });
 const pingFromRow = r => ({ id: r.id, from: r.from_who, at: sbTs(r.at) });
 const planFromRow = r => ({ id: r.id, room: r.room_code, kind: r.kind, title: r.title, note: r.note, by: r.by_who, done: r.done, at: sbTs(r.at) });
@@ -152,6 +175,15 @@ async function sbApi(method, path, body) {
         happened_on: b.happened_on && !isNaN(Date.parse(b.happened_on)) ? new Date(b.happened_on).toISOString().slice(0, 10) : todayStr()
       };
       const rows = await sbFetch('items', { method: 'POST', body: row, prefer: RET });
+      return { item: itemFromRow(rows[0]) };
+    }
+    if (method === 'PATCH') {
+      const b = body || {};
+      const patch = {};
+      if (b.reaction !== undefined) patch.reaction = b.reaction && Object.keys(b.reaction).length ? JSON.stringify(b.reaction) : null;
+      if (b.text !== undefined) patch.text = (b.text || '').toString().slice(0, 4000);
+      if (b.caption !== undefined) patch.caption = (b.caption || '').toString().slice(0, 4000);
+      const rows = await sbFetch(`items?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, prefer: RET });
       return { item: itemFromRow(rows[0]) };
     }
     if (method === 'DELETE') {
@@ -361,6 +393,7 @@ function paintPin() {
   document.querySelectorAll('#pinDots span').forEach((d, i) => d.classList.toggle('filled', i < pinEntry.length));
 }
 function pinPress(v) {
+  buzz(v === 'back' ? 8 : 5);
   if (v === 'back') pinEntry = pinEntry.slice(0, -1);
   else if (/^\d$/.test(v) && pinEntry.length < 4) pinEntry += v;
   paintPin();
@@ -370,13 +403,13 @@ function tryUnlock() {
   if (pinEntry === PASSCODE) {
     localStorage.setItem('lh.unlocked', '1');
     $('obHint').textContent = 'Welcome home 💗';
-    floatHearts();
+    floatHearts(); buzz([15, 50, 15]);
     pinEntry = ''; paintPin();
     setTimeout(() => enterAs(pinWho), 500);
   } else {
     const card = $('onboardCard');
     card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
-    $('obHint').textContent = 'Wrong passcode 💔 try again';
+    $('obHint').textContent = 'Wrong passcode 💔 try again'; buzz(90);
     pinEntry = '';
     setTimeout(paintPin, 400);
   }
@@ -498,11 +531,20 @@ function paintPresence() {
   $('presenceDot').classList.toggle('on', !!on);
   $('presenceBtn').title = on ? NAME(OTHER(ME())) + ' is online 💚' : NAME(OTHER(ME())) + ' is offline';
 }
+const CHAT_SEEN_KEY = 'lh.chatSeen';
+function paintChatBadge() {
+  const b = $('chatBadge'); if (!b) return;
+  if (!localStorage.getItem(CHAT_SEEN_KEY)) localStorage.setItem(CHAT_SEEN_KEY, String(Date.now()));
+  const seen = Number(localStorage.getItem(CHAT_SEEN_KEY) || 0);
+  const n = state.items.filter(i => ['message', 'photo', 'video', 'voice'].includes(i.type) && i.from !== ME() && i.created_at > seen).length;
+  b.hidden = n === 0; b.textContent = n > 9 ? '9+' : String(n);
+}
 function renderCurrent() {
   if (state.view === 'home') renderHome();
   else if (state.view === 'timeline') renderTimeline();
   else if (state.view === 'chat') renderChat();
   else if (state.view === 'more') renderMore();
+  paintChatBadge();
 }
 
 /* ── HOME ───────────────────────────────────────────────── */
@@ -680,7 +722,7 @@ function renderChat() {
   const v = $('view-chat');
   const chat = state.items.filter(i => ['message', 'photo', 'video', 'voice'].includes(i.type))
     .sort((a, b) => a.created_at - b.created_at);
-  let html = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div>
+  let html = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
     <div class="chat-input">
       <button class="oi" id="chatAttach" aria-label="Send a photo or video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
       <button class="oi" id="chatVoice" aria-label="Send a voice note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -710,6 +752,17 @@ function renderChat() {
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; paintSend(); });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
   $('chatSend').addEventListener('click', sendChat);
+  const downBtn = $('chatDown');
+  const paintDown = () => { if (downBtn) downBtn.classList.toggle('show', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 160); };
+  scroll.addEventListener('scroll', paintDown, { passive: true });
+  if (downBtn) downBtn.addEventListener('click', () => { scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' }); buzz(8); });
+  paintDown();
+  scroll.addEventListener('dblclick', e => {
+    const row = e.target.closest('[data-react]');
+    if (!row || e.target.closest('.bubble.media') || e.target.closest('audio') || e.target.closest('a')) return;
+    const it = state.items.find(i => i.id === row.dataset.react);
+    if (it) toggleHeart(it);
+  });
   // keep the newest messages in view when the phone keyboard opens, Messenger-style
   ta.addEventListener('focus', () => setTimeout(() => { scroll.scrollTop = scroll.scrollHeight; }, 350));
   if (!document.body.dataset.vvBound) {
@@ -720,25 +773,36 @@ function renderChat() {
     });
   }
 }
+async function toggleHeart(it) {
+  const key = ME(); if (!key) return;
+  const cur = { ...(it.reaction || {}) };
+  if (cur[key]) delete cur[key]; else cur[key] = '❤️';
+  it.reaction = cur; buzz(25);
+  renderCurrent();
+  try { await api('PATCH', '/api/items/' + it.id, { reaction: cur }); }
+  catch (e) { errbar(e.message); renderCurrent(); }
+}
 function chatBubble(it, grp = {}) {
   const me = it.from === ME();
   let main = '', cap = '';
   if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(it.media)}" data-open="${it.id}" alt=""></div>`;
   else if (it.type === 'video') main = `<div class="bubble media"><video src="${esc(it.media)}" data-open="${it.id}" controls preload="metadata"></video></div>`;
   else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(it.media)}" controls></audio></div>`;
-  else main = `<div class="bubble">${esc(it.text || '')}</div>`;
-  if ((it.type === 'photo' || it.type === 'video') && it.caption) cap = `<div class="cap-bubble">${esc(it.caption)}</div>`;
+  else main = `<div class="bubble">${linkify(it.text || '')}</div>`;
+  if ((it.type === 'photo' || it.type === 'video') && it.caption) cap = `<div class="cap-bubble">${linkify(it.caption)}</div>`;
+  const rx = it.reaction || {};
+  const rxHtml = Object.keys(rx).length ? `<div class="rx-row">${Object.entries(rx).map(([w, e]) => `<span class="rx-badge" title="${esc(NAME(w))}">${esc(e)}</span>`).join('')}</div>` : '';
   const time = grp.last ? `<span class="msg-time">${fmtTime(it.created_at)}</span>` : '';
-  return elFrom(`<div class="bubble-row ${me ? 'me' : 'them'}${grp.first ? ' first' : ''}${grp.last ? ' last' : ''}">
+  return elFrom(`<div class="bubble-row ${me ? 'me' : 'them'}${grp.first ? ' first' : ''}${grp.last ? ' last' : ''}" data-react="${it.id}">
     <div class="avatar ${it.from === 'him' ? 'av-him' : 'av-her'}">${esc(NAME(it.from).charAt(0))}</div>
-    <div class="bubble-col">${main}${cap}${time}</div>
+    <div class="bubble-col">${main}${cap}${rxHtml}${time}</div>
   </div>`);
 }
 async function sendChat() {
   const ta = $('chatText'); const text = ta.value.trim(); if (!text) return;
   ta.value = ''; ta.style.height = 'auto';
   const snd = $('chatSend'); if (snd) snd.classList.remove('ready');
-  try { await api('POST', '/api/items', { type: 'message', from: ME(), text, happened_on: todayStr() }); }
+  try { await api('POST', '/api/items', { type: 'message', from: ME(), text, happened_on: todayStr() }); buzz(18); }
   catch (e) { errbar(e.message); }
 }
 
@@ -860,7 +924,7 @@ function renderPing(v, back) {
     </div>`;
   $('moreBack').onclick = () => { state.moreSub = null; renderMore(); };
   $('pingBtn').onclick = async () => {
-    try { await api('POST', '/api/pings', { from: ME() }); floatHearts(); toast('Ping sent 💗'); }
+    try { await api('POST', '/api/pings', { from: ME() }); buzz(20); floatHearts(); toast('Ping sent 💗'); }
     catch (e) { errbar(e.message); }
   };
 }
@@ -1081,7 +1145,9 @@ async function submitCompose() {
 
 /* ── viewer ─────────────────────────────────────────────── */
 function openViewerById(id) { const it = state.items.find(i => i.id === id); if (it) openViewer(it); }
+let viewerItem = null;
 function openViewer(it) {
+  viewerItem = it;
   const stage = $('viewerStage'); stage.innerHTML = '';
   if (it.type === 'video') stage.appendChild(elFrom(`<video src="${esc(it.media)}" controls autoplay style="max-width:100%"></video>`));
   else if (it.type === 'voice') stage.appendChild(elFrom(`<audio src="${esc(it.media)}" controls autoplay style="width:min(90vw,420px)"></audio>`));
@@ -1090,6 +1156,14 @@ function openViewer(it) {
   $('viewer').hidden = false;
 }
 $('viewerX').onclick = () => { $('viewer').hidden = true; };
+$('viewerShare').onclick = async () => {
+  const it = viewerItem; if (!it) return;
+  try {
+    if (navigator.share) await navigator.share({ title: 'LoveHub 💗', text: it.caption || it.text || '', url: it.media || location.href });
+    else if (navigator.clipboard) { await navigator.clipboard.writeText(it.media || location.href); toast('Link copied 🔗'); }
+    else toast('Sharing is not supported here 💔');
+  } catch (e) {}
+};
 $('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') $('viewer').hidden = true; });
 
 async function delItem(id) {
@@ -1104,6 +1178,7 @@ function goView(v) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   ['home', 'timeline', 'chat', 'more'].forEach(n => { $('view-' + n).hidden = n !== v; });
   document.body.classList.toggle('chat-on', v === 'chat');
+  if (v === 'chat') { localStorage.setItem(CHAT_SEEN_KEY, String(Date.now())); paintChatBadge(); }
   renderCurrent();
 }
 $('fab').addEventListener('click', () => openCompose('message'));
