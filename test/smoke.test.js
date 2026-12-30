@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v49'/);
+  assert.match(app, /APP_VERSION = 'v50'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -94,7 +94,11 @@ test('syntax and shipped security contracts', () => {
   assert.match(css, /mood-cal/, 'mood calendar must be styled');
   assert.match(css, /new-sep/, 'new messages ribbon must be styled');
   assert.match(app, /data-vspeed/, 'voice speed control must exist');
-  assert.match(app, /findBar/, 'in-chat find bar must exist');
+  assert.match(app, /isSealedLetter/, 'sealed letters must exist');
+  assert.match(app, /restoreBackupFile/, 'backup restore must exist');
+  assert.match(app, /loveStreak/, 'streak flower must exist');
+  assert.match(app, /lh\.chatBg/, 'chat wallpaper must exist');
+  assert.doesNotMatch(app, /findBar/, 'find in chat was removed in v50');
   assert.match(app, /celebratePlan/, 'plan celebration must exist');
   assert.match(app, /DATE_IDEAS/, 'date ideas must exist');
   assert.match(app, /mp-big/, 'compose picker art must be svg');
@@ -127,7 +131,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v49/);
+  assert.match(sw, /babiii-v50/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
