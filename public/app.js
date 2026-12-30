@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v48';
+const APP_VERSION = 'v49';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -402,6 +402,26 @@ document.addEventListener('contextmenu', e => {
   if (t && t.closest && (t.closest('img, video') || t.closest('.chat-scroll, .tl-item, .viewer, .avatar'))) e.preventDefault();
 });
 window.addEventListener('unhandledrejection', e => logErr(e.reason || 'promise rejected'));
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-vspeed]'); if (!b) return;
+  const wrap = b.closest('.bubble, .tl-card, .voice-row');
+  const au = wrap && wrap.querySelector('audio'); if (!au) return;
+  const rates = [1, 1.5, 2];
+  const cur = rates.includes(au.playbackRate) ? au.playbackRate : 1;
+  const nx = rates[(rates.indexOf(cur) + 1) % rates.length];
+  au.playbackRate = nx; b.textContent = rateLabel(nx);
+  try { localStorage.setItem('lh.voiceRate', String(nx)); } catch {}
+  buzz(8);
+});
+document.addEventListener('play', e => {
+  const t = e.target;
+  if (!t || t.tagName !== 'AUDIO') return;
+  const r = voiceRate();
+  if (Math.abs((t.playbackRate || 1) - r) > 0.01) t.playbackRate = r;
+  const wrap = t.closest('.bubble, .tl-card');
+  const btn = wrap && wrap.querySelector('[data-vspeed]');
+  if (btn) btn.textContent = rateLabel(r);
+}, true);
 const sbTs = v => (v == null ? null : Date.parse(v) || null);
 const roomFromRow = r => ({ code: r.code, start: r.start, createdBy: r.created_by, createdAt: sbTs(r.created_at), nameHim: r.name_him, nameHer: r.name_her, avatarHim: r.avatar_him || null, avatarHer: r.avatar_her || null });
 const parseReaction = v => { if (!v) return {}; if (typeof v === 'object') return v; try { return JSON.parse(v) || {}; } catch { return {}; } };
@@ -1591,6 +1611,7 @@ function renderTimeline() {
   });
   v.querySelectorAll('[data-fav]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); const it = state.items.find(x => x.id === n.dataset.fav); if (it) toggleFav(it); }));
   v.querySelectorAll('[data-editcap]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); const it = state.items.find(x => x.id === n.dataset.editcap); if (it) editCaptionOf(it); }));
+  v.querySelectorAll('[data-editmsg]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); const it = state.items.find(x => x.id === n.dataset.editmsg); if (it) editMessageText(it); }));
   v.querySelectorAll('[data-delitem]').forEach(n => n.addEventListener('click', e => { e.stopPropagation(); delItem(n.dataset.delitem); }));
   v.querySelectorAll('[data-open]').forEach(n => n.addEventListener('click', () => openViewerById(n.dataset.open)));
 }
@@ -1606,13 +1627,13 @@ function timelineItem(it) {
   let media = '';
   if (it.type === 'photo') media = `<img class="tl-media" src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" data-open="${it.id}" loading="lazy" decoding="async" alt="">`;
   else if (it.type === 'video') media = vidTileHtml(it, 'tl-vid');
-  else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur"> ${fmtClock(it.duration)}</div>` : ''}`;
+  else if (it.type === 'voice') media = `<div class="voice-row"><audio class="tl-audio" src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio><button type="button" class="voice-speed" data-vspeed aria-label="Voice playback speed">${rateLabel(voiceRate())}</button></div>${it.duration ? `<div class="voice-dur"> ${fmtClock(it.duration)}</div>` : ''}`;
   const cap = it.caption || it.text || '';
   const label = { message: 'Message', photo: 'Photo', video: 'Video', voice: 'Voice note', note: 'Love note' }[it.type] || '';
   return `<div class="tl-item" data-mid="${it.id}">
     <div class="tl-rail"><div class="tl-dot"></div></div>
     <div class="tl-card">
-      <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span><span class="tl-acts">${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" class="tl-act" data-editcap="${it.id}" aria-label="Edit caption">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() ? `<button type="button" class="tl-act" data-delitem="${it.id}" aria-label="Unsend / delete this">${ic('trash', 'ic-sm')}</button>` : ''}<button type="button" class="tl-act ${it.fav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${starHtml(it.fav, 'ic-sm')}</button></span></div>
+      <div class="meta"><span class="who">${esc(who)}</span><span>·</span><span>${esc(date)}</span><span>·</span><span class="tl-type">${label}</span><span class="tl-acts">${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? `<button type="button" class="tl-act" data-editcap="${it.id}" aria-label="Edit caption">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() && it.type === 'message' ? `<button type="button" class="tl-act" data-editmsg="${it.id}" aria-label="Edit message">${ic('pen', 'ic-sm')}</button>` : ''}${it.from === ME() ? `<button type="button" class="tl-act" data-delitem="${it.id}" aria-label="Unsend / delete this">${ic('trash', 'ic-sm')}</button>` : ''}<button type="button" class="tl-act ${it.fav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.fav ? 'Remove from favorites' : 'Add to favorites'}">${starHtml(it.fav, 'ic-sm')}</button></span></div>
       ${cap ? `<div class="txt">${esc(cap)}</div>` : ''}
       ${media}
     </div>
@@ -1765,10 +1786,63 @@ function syncChatRows(scroll, chat) {
   paintTypingRow();
   refreshChatMediaSrcs();
 }
+let findMatches = [], findIdx = -1;
+function chatFindItems(q) {
+  q = (q || '').trim().toLowerCase(); if (!q) return [];
+  return state.items.filter(i => ['message', 'photo', 'video', 'voice'].includes(i.type))
+    .sort((a, b) => a.created_at - b.created_at)
+    .filter(i => ((i.text || '') + ' ' + (i.caption || '')).toLowerCase().includes(q));
+}
+function clearFind() {
+  document.querySelectorAll('#chatScroll .find-hit, #chatScroll .find-cur').forEach(n => n.classList.remove('find-hit', 'find-cur'));
+  findMatches = []; findIdx = -1;
+  const c = $('findCount'); if (c) c.textContent = '';
+}
+function paintFindCur(sc) {
+  document.querySelectorAll('#chatScroll .find-cur').forEach(n => n.classList.remove('find-cur'));
+  const it = findMatches[findIdx]; if (!it) return;
+  const row = document.querySelector('#chatScroll [data-react="' + String(it.id).replace(/["\\]/g, '') + '"]');
+  if (row) { row.classList.add('find-cur'); if (sc) row.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }); }
+  const c = $('findCount'); if (c && findMatches.length) c.textContent = (findIdx + 1) + ' of ' + findMatches.length;
+}
+function applyFind(sc) {
+  const bar = $('findBar'), inp = $('findText'); if (!bar || !inp || bar.hidden) return;
+  clearFind();
+  findMatches = chatFindItems(inp.value);
+  const rows = new Map();
+  document.querySelectorAll('#chatScroll [data-react]').forEach(n => rows.set(n.dataset.react, n));
+  findMatches.forEach(i => { const r = rows.get(i.id); if (r) r.classList.add('find-hit'); });
+  const c = $('findCount');
+  if (c) c.textContent = inp.value.trim() ? (findMatches.length ? '1 of ' + findMatches.length : 'none') : '';
+  if (findMatches.length) { findIdx = 0; paintFindCur(sc); }
+}
+function findStep(de) {
+  if (!findMatches.length) return;
+  findIdx = (findIdx + de + findMatches.length) % findMatches.length;
+  paintFindCur(true); buzz(6);
+}
 function wireChatShell() {
   const scroll = $('chatScroll');
   $('chatAttach').addEventListener('click', () => openCompose('photo', true));
   $('chatVoice').addEventListener('click', () => openCompose('voice'));
+  const findBtn = $('chatFindBtn'), findBar = $('findBar'), findText = $('findText');
+  if (findBtn && findBar && findText) {
+    findBtn.onclick = () => {
+      const opening = findBar.hidden;
+      findBar.hidden = !opening;
+      if (opening) { try { findText.focus({ preventScroll: true }); } catch { findText.focus(); } kbPollBurst(); applyFind(true); }
+      else { clearFind(); findText.value = ''; }
+    };
+    findText.addEventListener('input', () => applyFind(true));
+    findText.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); findStep(1); }
+      else if (e.key === 'Escape') { findBar.hidden = true; clearFind(); findText.value = ''; }
+    });
+    const fPrev = $('findPrev'), fNext = $('findNext'), fClose = $('findClose');
+    if (fPrev) fPrev.onclick = () => findStep(-1);
+    if (fNext) fNext.onclick = () => findStep(1);
+    if (fClose) fClose.onclick = () => { findBar.hidden = true; clearFind(); findText.value = ''; };
+  }
   const ta = $('chatText');
   const paintSend = () => $('chatSend').classList.toggle('ready', ta.value.trim().length > 0);
   ta.addEventListener('input', () => {
@@ -1920,8 +1994,9 @@ function renderChat() {
   // reconcile bubble rows — sends/uploads/polls no longer rebuild (blink)
   // the whole chat or reload every photo in it.
   if (!(prevScrollEl && $('chatText') && $('chatSend'))) {
-    v.innerHTML = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
+    v.innerHTML = `<div class="chat-wrap"><div class="chat-scroll" id="chatScroll"></div><button type="button" class="chat-down chat-find" id="chatFindBtn" aria-label="Find in this chat">${ic('search')}</button><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
     <div class="reply-bar" id="replyBar" hidden><span>↩</span><span class="rb-txt" id="replyBarText"></span><button type="button" id="replyCancel" aria-label="Cancel reply">✕</button></div>
+    <div class="find-bar" id="findBar" hidden><input id="findText" type="text" placeholder="Find in this chat" maxlength="60" aria-label="Find in this chat"><span class="find-count" id="findCount"></span><button type="button" class="find-nav" id="findPrev" aria-label="Previous match">‹</button><button type="button" class="find-nav" id="findNext" aria-label="Next match">›</button><button type="button" class="find-nav" id="findClose" aria-label="Close find">✕</button></div>
     <div class="outbox-pill" id="outboxPill" hidden></div>
     <div class="chat-input">
       <button class="oi" id="chatAttach" aria-label="Send a photo or video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
@@ -1938,6 +2013,7 @@ function renderChat() {
   }
   syncChatRows($('chatScroll'), chat);
   refreshOutboxPill();
+  const fbEl = $('findBar'); if (fbEl && !fbEl.hidden) applyFind(false);
   paintChatReplyBar();
   applyChatScroll();
   if (window.requestAnimationFrame) requestAnimationFrame(applyChatScroll);
@@ -1963,6 +2039,13 @@ async function toggleFav(it) {
     const res = await api('PATCH', '/api/items/' + it.id, { fav: next });
     if (res && res.item && typeof res.item.fav === 'boolean' && res.item.fav !== it.fav) { it.fav = res.item.fav; renderCurrent(); }
   } catch (e) { it.fav = !next; errbar(e.message); renderCurrent(); if (fv && viewerItem === it) { fv.innerHTML = starHtml(it.fav); fv.classList.toggle('on', it.fav); } }
+}
+async function editMessageText(it) {
+  const nv = await lhPrompt('Edit message', it.text || '');
+  if (nv !== null && nv.trim() && nv.trim() !== it.text) {
+    const old = it.text; it.text = nv.trim().slice(0, 4000); renderCurrent();
+    try { await api('PATCH', '/api/items/' + it.id, { text: it.text }); } catch (e) { it.text = old; errbar(e.message); renderCurrent(); }
+  }
 }
 async function editCaptionOf(it) {
   const cur = it.caption || '';
@@ -2008,6 +2091,8 @@ function setReply(it) {
 /* Videos render as a poster tile (never an inline <video>): no metadata
    preload storm in the list, instant paint even on slow networks, and
    no broken-player tiles for clips still downloading. Tap opens viewer. */
+const voiceRate = () => { const r = parseFloat(localStorage.getItem('lh.voiceRate') || '1'); return [1, 1.5, 2].includes(r) ? r : 1; };
+const rateLabel = r => (r === 1 ? '1' : String(r)) + '×';
 function vidTileHtml(it, cls) {
   const poster = it.thumb ? `<img class="vid-poster" src="${esc(mediaUrlOf(it.thumb))}" data-mp="${esc(it.thumb)}" loading="lazy" decoding="async" alt="">` : '';
   return `<div class="vid-tile ${cls || ''}" data-open="${it.id}" role="button" aria-label="Play video">${poster}<span class="vid-play">${ic('play', '', true)}</span></div>`;
@@ -2017,7 +2102,7 @@ function chatBubble(it, grp = {}) {
   let main = '', cap = '';
   if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" data-open="${it.id}" loading="lazy" decoding="async" alt=""></div>`;
   else if (it.type === 'video') main = `<div class="bubble media">${vidTileHtml(it)}</div>`;
-  else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur"> ${fmtClock(it.duration)}</div>` : ''}</div>`;
+  else if (it.type === 'voice') main = `<div class="bubble voice-bubble"><audio src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio><button type="button" class="voice-speed" data-vspeed aria-label="Voice playback speed">${rateLabel(voiceRate())}</button>${it.duration ? `<div class="voice-dur"> ${fmtClock(it.duration)}</div>` : ''}</div>`;
   else main = `<div class="bubble">${linkify(it.text || '')}</div>`;
   const quote = it.reply ? `<div class="quote"><div class="q-from">${esc(NAME(it.reply.from))}</div><div class="q-text">${esc(it.reply.text || '')}</div></div>` : '';
   if ((it.type === 'photo' || it.type === 'video') && it.caption) cap = `<div class="cap-bubble">${linkify(it.caption)}</div>`;
@@ -2116,6 +2201,52 @@ function renderMore() {
   else if (state.moreSub === 'ping') renderPing(v, back);
   else if (state.moreSub === 'profile') renderProfile(v, back);
 }
+const DATE_IDEAS = [
+  'Picnic at the park with our favorite snacks',
+  'Movie night — her pick, with popcorn',
+  'Cook a new recipe together, phones away',
+  'Sunset walk, no destination',
+  'Visit a cafe we have never tried',
+  'Karaoke night at home',
+  'Bike ride to somewhere new',
+  'Bookstore date — pick a book for each other',
+  'Playground like kids: swings and ice cream',
+  'Thrift shop challenge: 200 pesos, funniest finds',
+  'Stargazing somewhere quiet outside the city',
+  'Make milk tea or coffee drinks from scratch',
+  'Board game or card game tournament, loser washes dishes',
+  'Photo walk: take 10 photos of each other today',
+  'Flea market treasure hunting',
+  'Bake something sweet together',
+  'Ride around aimlessly with a playlist',
+  'Night market: try three new snacks each',
+  'Write each other a short letter, read aloud',
+  'Arcade or bowling rematch',
+  'Plant something together and name it',
+  'Recreate our first date, upgraded',
+  'Sunrise coffee, no alarms for anything else',
+  'Dessert crawl: three stops, one evening'
+];
+async function celebratePlan(id) {
+  const p = state.plans.find(x => x.id === id); if (!p) return;
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    try {
+      toast('Saving the memory…');
+      const d = await sbUpload(f);
+      const res = await api('POST', '/api/items', { type: 'photo', from: ME(), caption: 'We did it: ' + p.title, media: d.url, thumb: d.thumb || null, mediaType: 'image', mime: d.mime || f.type, happened_on: todayStr() });
+      if (res && res.item) mergeItems([res.item], 'merge');
+      await api('PUT', '/api/plans/' + id, { done: true });
+      const lp = state.plans.find(x => x.id === id); if (lp) lp.done = true;
+      saveCache();
+      toast('We did it '); floatHearts(); buzz([20, 40, 20]);
+      renderMore();
+    } catch (e) { errbar(e.message); }
+  };
+  inp.click();
+}
 function renderPlans(v, back) {
   const plans = state.plans;
   const open = plans.filter(p => !p.done);
@@ -2127,6 +2258,7 @@ function renderPlans(v, back) {
       </div>
       <input type="text" id="planTitle" placeholder="What shall we do together?" maxlength="200" style="border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px">
       <input type="text" id="planNote" placeholder="a little detail (optional)" maxlength="1000" style="border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:13px">
+      <button type="button" class="btn ghost small" id="planIdea">Surprise me with a date idea</button>
       <button class="btn primary" type="submit">Add to our list</button>
     </form>
     <h2 class="sec">To do together</h2>`;
@@ -2136,6 +2268,13 @@ function renderPlans(v, back) {
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   let pk = 'date';
   $('planKind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pk = b.dataset.k; $('planKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('planIdea').onclick = () => {
+    let idea = DATE_IDEAS[Math.floor(Math.random() * DATE_IDEAS.length)];
+    if (DATE_IDEAS.length > 1 && $('planTitle').value.trim() === idea) idea = DATE_IDEAS[(DATE_IDEAS.indexOf(idea) + 1) % DATE_IDEAS.length];
+    pk = 'date';
+    $('planKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.k === 'date'));
+    $('planTitle').value = idea; buzz(10);
+  };
   $('planForm').addEventListener('submit', async e => {
     e.preventDefault();
     const title = $('planTitle').value.trim(); if (!title) return;
@@ -2144,6 +2283,7 @@ function renderPlans(v, back) {
   });
   v.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => togglePlan(b.dataset.toggle, b.dataset.done === '1'));
   v.querySelectorAll('[data-delplan]').forEach(b => b.onclick = () => delPlan(b.dataset.delplan));
+  v.querySelectorAll('[data-didplan]').forEach(b => b.onclick = () => celebratePlan(b.dataset.didplan));
 }
 function planRow(p, kindLabel) {
   return `<div class="plan ${p.done ? 'done' : ''}">
@@ -2153,6 +2293,7 @@ function planRow(p, kindLabel) {
       <div class="pt" style="font-weight:700;font-size:14.5px">${esc(p.title)}</div>
       ${p.note ? `<div class="pn">${esc(p.note)}</div>` : ''}
     </div>
+    ${p.done ? '' : `<button type="button" class="plan-did" data-didplan="${p.id}" aria-label="Mark as done with a photo memory">${ic('heart', 'ic-sm', true)} We did it</button>`}
     <button class="del" data-delplan="${p.id}" aria-label="Delete">${ic('trash', 'ic-sm')}</button>
   </div>`;
 }
