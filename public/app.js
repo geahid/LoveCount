@@ -324,50 +324,86 @@ const daysUntil = at => Math.ceil((at - Date.now()) / 86400000);
 /* ══════════════════════════════════════════════════════════
    BOOT
    ══════════════════════════════════════════════════════════ */
+/* ── our defaults: no typing names / dates / room ever again ── */
+const OUR_ROOM = 'geahid-sheamir';
+const OUR_START = '2025-05-10'; // 05/10/2025 — the day we became us
+const OUR_NAMES = { him: 'Geahid', her: 'Sheamir' };
+const PASSCODE = '1005';
+
 function boot() {
-  if (!state.room || !state.who) { showOnboard(); return; }
+  const unlocked = localStorage.getItem('lh.unlocked') === '1';
+  if (!state.room || !state.who || !unlocked) { showOnboard(); return; }
+  $('onboardCard').style.display = 'none'; // lock screen must never cover the app for returning users
   $('app').hidden = false;
   connect();
 }
 
 function showOnboard() {
   $('onboardCard').style.display = 'flex';
-  $('obStart').value = todayStr();
-  // default room suggestion
-  if (!$('obRoom').value) $('obRoom').value = '';
+  pinWho = state.who === 'her' ? 'her' : 'him';
+  pinEntry = '';
+  paintPin();
+  startAmbientHearts();
 }
 
-/* ── onboarding ──────────────────────────────────────────── */
+let pinEntry = '';
+let pinWho = 'him';
+function paintPin() {
+  document.querySelectorAll('#obWho .who-card').forEach(b => b.classList.toggle('on', b.dataset.who === pinWho));
+  document.querySelectorAll('#pinDots span').forEach((d, i) => d.classList.toggle('filled', i < pinEntry.length));
+}
+function pinPress(v) {
+  if (v === 'back') pinEntry = pinEntry.slice(0, -1);
+  else if (/^\d$/.test(v) && pinEntry.length < 4) pinEntry += v;
+  paintPin();
+  if (pinEntry.length === 4) tryUnlock();
+}
+function tryUnlock() {
+  if (pinEntry === PASSCODE) {
+    localStorage.setItem('lh.unlocked', '1');
+    $('obHint').textContent = 'Welcome home 💗';
+    floatHearts();
+    pinEntry = ''; paintPin();
+    setTimeout(() => enterAs(pinWho), 500);
+  } else {
+    const card = $('onboardCard');
+    card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+    $('obHint').textContent = 'Wrong passcode 💔 try again';
+    pinEntry = '';
+    setTimeout(paintPin, 400);
+  }
+}
+async function enterAs(who) {
+  state.room = OUR_ROOM;
+  state.who = who;
+  state.roomObj = { code: OUR_ROOM, start: OUR_START, nameHim: OUR_NAMES.him, nameHer: OUR_NAMES.her, createdBy: who };
+  localStorage.setItem('lh.room', OUR_ROOM);
+  localStorage.setItem('lh.who', who);
+  $('onboardCard').style.display = 'none';
+  $('app').hidden = false;
+  try {
+    const { room } = await api('POST', '/api/room', {
+      code: OUR_ROOM, who, name: OUR_NAMES[who],
+      partner: OUR_NAMES[who === 'him' ? 'her' : 'him'], start: OUR_START
+    });
+    state.roomObj = room;
+  } catch (e) { /* offline — defaults above keep the app usable; connect() retries loading */ }
+  connect();
+}
 (function onboardWire() {
-  const whoSeg = $('obWho');
-  let who = 'him';
-  whoSeg.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    who = b.dataset.who;
-    whoSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  $('obWho').addEventListener('click', e => {
+    const b = e.target.closest('[data-who]'); if (!b) return;
+    pinWho = b.dataset.who;
+    paintPin();
   });
-  $('obRoom').addEventListener('input', e => {
-    const creating = !dbRoomExists(e.target.value.trim());
-    $('obPartnerWrap').style.opacity = creating ? '1' : '.5';
-    $('obStartWrap').style.opacity = creating ? '1' : '.5';
-    $('obHint').textContent = creating ? '' : 'That room already exists — you’ll join it. Just add your name.';
+  $('pinPad').addEventListener('click', e => {
+    const b = e.target.closest('[data-pin]'); if (!b) return;
+    pinPress(b.dataset.pin);
   });
-  $('onboardForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const code = $('obRoom').value.trim();
-    const name = $('obName').value.trim();
-    const partner = $('obPartner').value.trim();
-    const start = $('obStart').value;
-    if (!code || !name) { $('obHint').textContent = 'Room code and your name are needed.'; return; }
-    try {
-      const { room } = await api('POST', '/api/room', { code, who, name, partner, start });
-      state.room = room.code; state.who = who; state.roomObj = room;
-      localStorage.setItem('lh.room', room.code);
-      localStorage.setItem('lh.who', who);
-      $('onboardCard').style.display = 'none';
-      $('app').hidden = false;
-      connect();
-    } catch (err) { $('obHint').textContent = err.message; }
+  document.addEventListener('keydown', e => {
+    if (getComputedStyle($('onboardCard')).display === 'none') return;
+    if (/^\d$/.test(e.key)) pinPress(e.key);
+    else if (e.key === 'Backspace') pinPress('back');
   });
 })();
 
@@ -382,6 +418,7 @@ async function connect() {
   await loadAll();
   renderAll();
   connectLive();
+  startAmbientHearts();
   setInterval(tickHome, 1000 * 30); // keep countdowns fresh
 }
 
@@ -461,6 +498,23 @@ function renderCurrent() {
 }
 
 /* ── HOME ───────────────────────────────────────────────── */
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lastDaysShown = 0;
+function countUpDays(target) {
+  const el = $('homeDays'); if (!el) return;
+  const from = reducedMotion() ? target : lastDaysShown;
+  lastDaysShown = target;
+  if (from === target) { el.textContent = num(target); return; }
+  const t0 = performance.now();
+  const dur = Math.min(1300, 350 + Math.abs(target - from) * 2);
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = num(Math.round(from + (target - from) * e));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 function renderHome() {
   const v = $('view-home');
   const days = daysTogether();
@@ -510,6 +564,7 @@ function renderHome() {
     <div id="homeRecent"></div>
   `;
   $('homeRecent').appendChild(renderRecent(recent));
+  countUpDays(days);
 }
 const num = n => new Intl.NumberFormat('en-US').format(n);
 function renderRecent(items) {
@@ -813,7 +868,7 @@ function renderProfile(v, back) {
     } catch (er) { errbar(er.message); }
   });
   $('signout').onclick = () => {
-    localStorage.removeItem('lh.room'); localStorage.removeItem('lh.who');
+    localStorage.removeItem('lh.room'); localStorage.removeItem('lh.who'); localStorage.removeItem('lh.unlocked');
     location.reload();
   };
 }
@@ -1008,6 +1063,25 @@ $('settingsBtn').addEventListener('click', () => { state.view = 'more'; state.mo
 $('presenceBtn').addEventListener('click', () => toast(state.presence[OTHER(ME())] ? NAME(OTHER(ME())) + ' is online 💚' : NAME(OTHER(ME())) + ' is offline'));
 
 /* ── floating hearts (delight) ───────────────────────────── */
+function startAmbientHearts() {
+  if (reducedMotion()) return;
+  const layer = $('floatLayer');
+  if (!layer || layer.dataset.on) return;
+  layer.dataset.on = '1';
+  const glyphs = ['💗', '💖', '💕', '🌸', '✨'];
+  setInterval(() => {
+    if (document.hidden || layer.childElementCount > 22) return;
+    const s = document.createElement('span');
+    s.className = 'hfloat';
+    s.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+    s.style.left = (Math.random() * 96) + 'vw';
+    s.style.fontSize = (12 + Math.random() * 16) + 'px';
+    s.style.animationDuration = (7 + Math.random() * 6) + 's';
+    s.style.opacity = (0.35 + Math.random() * 0.45).toFixed(2);
+    layer.appendChild(s);
+    setTimeout(() => s.remove(), 14000);
+  }, 1300);
+}
 function floatHearts() {
   for (let i = 0; i < 14; i++) {
     const h = elFrom(`<div style="position:fixed;left:${30 + Math.random() * 40}%;bottom:80px;font-size:${16 + Math.random() * 18}px;pointer-events:none;z-index:85">💗</div>`);
