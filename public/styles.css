@@ -661,3 +661,26 @@ h2.sec::before { content: ''; width: 4px; height: 16px; border-radius: 99px; bac
 .row .body .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .chev { flex: 0 0 auto; white-space: nowrap; }
 .bubble, .tl-card .txt { overflow-wrap: anywhere; }
+
+/* ── Home refresh, mood card, voice duration (v20) ── */
+.home-hero { padding: 18px 16px 20px; margin: 4px 0 14px; border-radius: 24px; background: linear-gradient(135deg, #ffe3ef 0%, #ffd1e3 55%, #ffb9d2 100%); box-shadow: var(--shadow); }
+.home-hero .hh-avs { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px; }
+.home-hero .hh-avs .avatar { width: 52px; height: 52px; flex-basis: 52px; font-size: 20px; border: 2.5px solid #fff; }
+.home-hero .hh-heart { font-size: 24px; animation: lhHeartbeat 1.6s ease-in-out infinite; }
+.home-hero .who { font-size: 32px; }
+.home-hero .hh-sub { font-size: 12.5px; color: #a4134f; letter-spacing: .4px; margin-top: 3px; font-family: inherit; }
+@keyframes lhHeartbeat { 0%,100% { transform: scale(1); } 12% { transform: scale(1.18); } 24% { transform: scale(1); } 36% { transform: scale(1.12); } 48% { transform: scale(1); } }
+.ring-wrap { background: #fff; border-radius: 50%; box-shadow: var(--shadow); padding: 8px; margin: 0 auto 14px; width: 216px; height: 216px; }
+.milestones .ms.a { background: linear-gradient(150deg, #ffa4c8, #e91e63); }
+.mood-card { background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 14px 16px 12px; margin: 0 0 16px; cursor: pointer; transition: transform .12s ease; }
+.mood-card:active { transform: scale(.99); }
+.mood-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 15px; color: var(--pink-deep); margin-bottom: 10px; }
+.mood-head .mood-edit { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.mood-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mood-who { text-align: center; background: #fff5f9; border: 1.5px solid #ffe0ec; border-radius: 16px; padding: 10px 8px 8px; min-width: 0; }
+.mood-who .mood-av { width: 40px; height: 40px; flex-basis: 40px; margin: 0 auto 4px; font-size: 16px; }
+.mood-who .mood-name { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.mood-who .mood-emoji { font-size: 30px; line-height: 1.3; }
+.mood-who .mood-note { font-size: 12px; color: #7a3355; font-style: italic; overflow-wrap: anywhere; }
+.mood-who .mood-when { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.voice-dur { font-size: 11px; font-weight: 700; color: var(--pink-deep); margin-top: 5px; letter-spacing: .3px; }
