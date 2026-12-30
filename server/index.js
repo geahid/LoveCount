@@ -148,6 +148,24 @@ app.post('/api/items', (req, res) => {
   });
 });
 
+app.patch('/api/items/:id', (req, res) => {
+  const { room } = req.query;
+  const b = req.body || {};
+  const patch = {};
+  if (b.reaction && typeof b.reaction === 'object') {
+    patch.reaction = {};
+    if (b.reaction.him) patch.reaction.him = String(b.reaction.him).slice(0, 8);
+    if (b.reaction.her) patch.reaction.her = String(b.reaction.her).slice(0, 8);
+  }
+  if (b.text !== undefined) patch.text = (b.text || '').toString().slice(0, 4000);
+  if (b.caption !== undefined) patch.caption = (b.caption || '').toString().slice(0, 4000);
+  db.replaceItem(room, req.params.id, patch).then(item => {
+    if (!item) return fail(res, 404, 'Not found.');
+    live.broadcast(room, 'items', { items: db.getItems(room) });
+    ok(res, { item });
+  });
+});
+
 app.delete('/api/items/:id', (req, res) => {
   const { room } = req.query;
   if (!db.getRoom(room)) return fail(res, 404, 'Unknown room.');

@@ -70,6 +70,7 @@
       <button class="nav-btn" data-go="chat">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H9l-5 4z"/></svg>
         <span>Chat</span>
+        <span class="nav-badge" id="chatBadge" hidden></span>
       </button>
       <button class="nav-btn" data-go="more">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
@@ -129,6 +130,7 @@
 
   <!-- MEDIA VIEWER -->
   <div class="viewer" id="viewer" hidden>
+    <button class="viewer-x viewer-share" id="viewerShare" aria-label="Share this moment">↗</button>
     <button class="viewer-x" id="viewerX" aria-label="Close">✕</button>
     <div class="viewer-stage" id="viewerStage"></div>
   </div>
@@ -137,6 +139,11 @@
   <div class="sheet-mask" id="modalMask" hidden></div>
   <div class="sheet" id="modal" hidden></div>
 
+  <div class="net-bar" id="netBar" hidden>📴 You're offline — showing what's saved on this phone</div>
+  <div class="install-bar" id="installBar" hidden>
+    <span>💗 Install LoveHub on this phone for one-tap access</span>
+    <span class="ib-btns"><button type="button" id="installYes">Install</button><button type="button" id="installNo">Later</button></span>
+  </div>
   <div class="toast-wrap" id="toasts"></div>
   <div class="errbar" id="errbar" hidden></div>
 
