@@ -689,3 +689,14 @@ h2.sec::before { content: ''; width: 4px; height: 16px; border-radius: 99px; bac
 .ring-wrap { width: 168px; height: 168px; }
 .ring-days { font-size: 38px; }
 .ms .n { font-size: clamp(17px, 5vw, 21px); }
+
+/* ── Audit fixes (v23): contained avatars + long-text safety ── */
+/* Avatar photos are absolutely positioned inside a clipped circle, so no
+   grid/flex sizing quirk can ever stretch them into eggs again. */
+.avatar { position: relative; overflow: hidden; }
+.avatar img { position: absolute; inset: 0; }
+.avatar.prof-av { width: 72px; height: 72px; flex-basis: 72px; margin: 0 auto; font-size: 28px; }
+.btn.small { white-space: nowrap; flex: 0 0 auto; }
+.cap-bubble, .viewer-cap { overflow-wrap: anywhere; }
+.plan .pt, .plan .pn { overflow-wrap: anywhere; }
+.mood-log .m .t { min-width: 0; overflow-wrap: anywhere; }

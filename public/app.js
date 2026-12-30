@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v22';
+const APP_VERSION = 'v23';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -1626,7 +1626,7 @@ function renderMore() {
     let body = notes.length ? `<div class="list">` + notes.map(n => `
       <div class="card" style="position:relative">
         <div class="meta" style="font-size:11px;color:var(--muted);margin-bottom:5px">${esc(NAME(n.from))} · ${esc(n.happened_on || todayStr())}</div>
-        <div style="font-size:14.5px;line-height:1.5;white-space:pre-wrap">${esc(n.text || n.caption || '')}</div>
+        <div style="font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.text || n.caption || '')}</div>
         <button class="del" data-delnote="${n.id}" style="position:absolute;top:10px;right:10px;color:var(--muted)">🗑</button>
       </div>`).join('') + `</div>` : `<div class="empty"><span class="e">💌</span>Write your first love note.</div>`;
     v.innerHTML = back + `<button class="btn primary block" id="addNote" style="margin-bottom:12px">+ Write a love note</button>` + body;
@@ -1739,10 +1739,10 @@ function renderProfile(v, back) {
     </div>
     <div class="card" style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <div><div style="font-weight:700;font-size:15px">Couple photos</div><div class="muted" style="font-size:12px">shown beside your messages instead of initials</div></div>
+        <div style="min-width:0"><div style="font-weight:700;font-size:15px">Couple photos</div><div class="muted" style="font-size:12px">shown beside your messages instead of initials</div></div>
         <label class="btn ghost small" style="padding:8px 12px;cursor:pointer">📷 Change mine<input type="file" id="pfAvatar" accept="image/*" hidden></label>
       </div>
-      <div style="display:flex;gap:22px;margin-top:12px">
+      <div style="display:flex;gap:22px;margin-top:12px;justify-content:center">
         <div style="text-align:center"><div class="avatar av-him prof-av">${avatarHtml('him')}</div><div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(NAME('him'))}</div></div>
         <div style="text-align:center"><div class="avatar av-her prof-av">${avatarHtml('her')}</div><div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(NAME('her'))}</div></div>
       </div>
@@ -1793,7 +1793,7 @@ function renderProfile(v, back) {
     const f = avInp.files && avInp.files[0]; if (!f) return;
     try {
       const d = await sbUpload(f);
-      const patch = ME() === 'him' ? { avatarHim: d.url } : { avatarHer: d.url };
+      const patch = ME() === 'him' ? { avatarHim: d.thumb || d.url } : { avatarHer: d.thumb || d.url };
       const { room } = await api('POST', '/api/room', { code: state.room, who: ME(), ...patch });
       state.roomObj = room;
       await collectAndSign();
