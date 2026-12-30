@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v34';
+const APP_VERSION = 'v35';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -250,6 +250,8 @@ document.addEventListener('error', e => {
     t.src = signedMap[p];
     return;
   }
+  t.classList.add('img-dead');
+  scheduleSignRetry();
   logErr('img load failed: ' + p + ' (' + (src.indexOf('/object/sign/') >= 0 ? 'signed' : 'public') + ')');
 }, true);
 /* MediaRecorder WebM files often report duration=Infinity (player stuck at
@@ -268,6 +270,38 @@ document.addEventListener('loadedmetadata', e => {
   a.addEventListener('durationchange', onDur);
   try { a.currentTime = 1e7; } catch { a.removeEventListener('durationchange', onDur); }
 }, true);
+let __signRetryAt = 0;
+function scheduleSignRetry() {
+  const now = Date.now();
+  if (now - __signRetryAt < 30000) return;
+  __signRetryAt = now;
+  collectAndSign().then(n => { if (n > 0) fixBrokenImgs(); }).catch(() => {});
+}
+/* When signing lands, swap signed URLs into any image still showing a
+   failed public fallback (home recent, timeline, chat — hidden views
+   included) instead of leaving the browser broken-image glyph. */
+function fixBrokenImgs() {
+  document.querySelectorAll('img[data-mp]').forEach(el => {
+    const url = signedMap[el.dataset.mp];
+    if (!url) return;
+    const cur = el.getAttribute('src') || '';
+    if (cur.indexOf('/object/sign/') >= 0 || cur.indexOf('signed.example') >= 0) return;
+    el.dataset.signFbk = '1';
+    el.src = url;
+  });
+  document.querySelectorAll('img.img-dead').forEach(el => {
+    const src = el.getAttribute('src') || '';
+    const i = src.indexOf('/lovecount-media/');
+    if (i < 0) return;
+    let pth = null;
+    try { pth = decodeURIComponent(src.slice(i + '/lovecount-media/'.length).split('?')[0]); } catch {}
+    if (pth && signedMap[pth]) { el.dataset.signFbk = '1'; el.src = signedMap[pth]; }
+  });
+}
+document.addEventListener('load', e => {
+  const t = e.target;
+  if (t && t.tagName === 'IMG') t.classList.remove('img-dead');
+}, true);
 async function signMediaPaths(paths, _retried = false) {
   let signedCount = 0;
   const need = [...new Set((paths || []).filter(p => p && useSupabase && !signedMap[p] && !String(p).startsWith('http') && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')))];
@@ -281,11 +315,12 @@ async function signMediaPaths(paths, _retried = false) {
       if (r.status === 401 && !_retried && getTokens()) {
         if (await sbRefresh()) return signMediaPaths(paths, true);
       }
-      if (!r.ok) { logErr('media sign failed: HTTP ' + r.status); return signedCount; }
+      if (!r.ok) { logErr('media sign failed: HTTP ' + r.status); if (signedCount) fixBrokenImgs(); return signedCount; }
       const d = await r.json();
       (Array.isArray(d) ? d : []).forEach(o => { if (o && o.signedURL) { signedMap[o.path] = o.signedURL.startsWith('http') ? o.signedURL : SUPABASE_URL + o.signedURL; signedCount++; } });
-    } catch (e) { logErr('media sign failed: ' + ((e && e.message) || e)); return signedCount; }
+    } catch (e) { logErr('media sign failed: ' + ((e && e.message) || e)); if (signedCount) fixBrokenImgs(); return signedCount; }
   }
+  if (signedCount) fixBrokenImgs();
   return signedCount;
 }
 async function collectAndSign() {
@@ -1270,8 +1305,8 @@ function renderRecent(items) {
   const wrap = elFrom(`<div class="list"></div>`);
   items.forEach(it => {
     let thumb = '';
-    if (it.type === 'photo') thumb = `<img src="${esc(mediaUrlOf(it.thumb || it.media))}" loading="lazy" decoding="async" style="width:46px;height:46px;border-radius:12px;object-fit:cover" alt="">`;
-    else if (it.type === 'video') thumb = it.thumb ? `<img src="${esc(mediaUrlOf(it.thumb))}" loading="lazy" decoding="async" style="width:46px;height:46px;border-radius:12px;object-fit:cover" alt="">` : `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('video', 'thumb-ic')}</div>`;
+    if (it.type === 'photo') thumb = `<img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" loading="lazy" decoding="async" style="width:46px;height:46px;border-radius:12px;object-fit:cover;background:#ffe0ec" alt="">`;
+    else if (it.type === 'video') thumb = it.thumb ? `<img src="${esc(mediaUrlOf(it.thumb))}" data-mp="${esc(it.thumb)}" loading="lazy" decoding="async" style="width:46px;height:46px;border-radius:12px;object-fit:cover;background:#ffe0ec" alt="">` : `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('video', 'thumb-ic')}</div>`;
     else if (it.type === 'voice') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('mic', 'thumb-ic')}</div>`;
     else if (it.type === 'note') thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('mail', 'thumb-ic')}</div>`;
     else thumb = `<div style="width:46px;height:46px;border-radius:12px;background:#ffe0ec;display:grid;place-items:center">${ic('chat', 'thumb-ic')}</div>`;
@@ -1371,7 +1406,7 @@ function timelineItem(it) {
   const who = NAME(it.from);
   const date = it.happened_on || todayStr();
   let media = '';
-  if (it.type === 'photo') media = `<img class="tl-media" src="${esc(mediaUrlOf(it.thumb || it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt="">`;
+  if (it.type === 'photo') media = `<img class="tl-media" src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" data-open="${it.id}" loading="lazy" decoding="async" alt="">`;
   else if (it.type === 'video') media = vidTileHtml(it, 'tl-vid');
   else if (it.type === 'voice') media = `<audio class="tl-audio" src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur"> ${fmtClock(it.duration)}</div>` : ''}`;
   const cap = it.caption || it.text || '';
@@ -1774,13 +1809,13 @@ function setReply(it) {
    preload storm in the list, instant paint even on slow networks, and
    no broken-player tiles for clips still downloading. Tap opens viewer. */
 function vidTileHtml(it, cls) {
-  const poster = it.thumb ? `<img class="vid-poster" src="${esc(mediaUrlOf(it.thumb))}" loading="lazy" decoding="async" alt="">` : '';
+  const poster = it.thumb ? `<img class="vid-poster" src="${esc(mediaUrlOf(it.thumb))}" data-mp="${esc(it.thumb)}" loading="lazy" decoding="async" alt="">` : '';
   return `<div class="vid-tile ${cls || ''}" data-open="${it.id}" role="button" aria-label="Play video">${poster}<span class="vid-play">${ic('play', '', true)}</span></div>`;
 }
 function chatBubble(it, grp = {}) {
   const me = it.from === ME();
   let main = '', cap = '';
-  if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-open="${it.id}" loading="lazy" decoding="async" alt=""></div>`;
+  if (it.type === 'photo') main = `<div class="bubble media"><img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" data-open="${it.id}" loading="lazy" decoding="async" alt=""></div>`;
   else if (it.type === 'video') main = `<div class="bubble media">${vidTileHtml(it)}</div>`;
   else if (it.type === 'voice') main = `<div class="bubble"><audio src="${esc(mediaUrlOf(it.media))}" controls preload="metadata"></audio>${it.duration ? `<div class="voice-dur"> ${fmtClock(it.duration)}</div>` : ''}</div>`;
   else main = `<div class="bubble">${linkify(it.text || '')}</div>`;
