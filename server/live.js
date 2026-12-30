@@ -10,6 +10,7 @@
 
 const conns = new Map(); // res -> { room, who }
 const byRoom = new Map(); // room -> Set<res>
+const typingByRoom = new Map(); // room -> { him: bool, her: bool }
 
 function add(room, who, res) {
   conns.set(res, { room, who });
@@ -32,13 +33,21 @@ function remove(res) {
 
 function presenceOf(room) {
   const set = byRoom.get(room);
-  const p = { him: false, her: false };
+  const p = { him: false, her: false, typing: { ...(typingByRoom.get(room) || { him: false, her: false }) } };
   if (!set) return p;
   for (const res of set) {
     const meta = conns.get(res);
     if (meta && (meta.who === 'him' || meta.who === 'her')) p[meta.who] = true;
   }
   return p;
+}
+
+function setTyping(room, who, val) {
+  if (!room || (who !== 'him' && who !== 'her')) return;
+  const cur = typingByRoom.get(room) || { him: false, her: false };
+  cur[who] = !!val;
+  typingByRoom.set(room, cur);
+  broadcast(room, 'typing', { who, typing: !!val });
 }
 
 function emitPresence(room) {
@@ -55,4 +64,4 @@ function broadcast(room, event, payload) {
   }
 }
 
-module.exports = { add, remove, broadcast, presenceOf };
+module.exports = { add, remove, broadcast, presenceOf, setTyping };
