@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Ask LoveHub notify to check for a monthsary
         run: |
-          curl -sS -X POST 'https://oxmuavutjjetdafgqowc.supabase.co/functions/v1/notify' \
+          curl -sS --fail -X POST 'https://oxmuavutjjetdafgqowc.supabase.co/functions/v1/notify' \
             -H 'Content-Type: application/json' \
             -H 'apikey: sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8' \
             -H 'Authorization: Bearer sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8' \
