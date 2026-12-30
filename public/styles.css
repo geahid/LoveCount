@@ -864,3 +864,30 @@ h2.sec { margin: 11px 2px 6px; }
 .chat-actions::-webkit-scrollbar { display: none; }
 .chat-actions button { padding: 5px 4px; flex: 0 0 auto; }
 .chat-actions .rx-sticker { width: 20px; height: 20px; }
+
+/* ── v33: compose art + icon polish (no emoji chrome left) ── */
+.media-pick { cursor: pointer; }
+.media-pick .mp-art svg.mp-big { width: 52px; height: 52px; color: #e91e63; animation: moodBob 2.8s ease-in-out infinite; transition: transform .15s ease; }
+.media-pick:active .mp-art svg.mp-big { transform: scale(.88) rotate(-5deg); }
+.mp-big.flash { animation: mpFlash .35s ease !important; }
+@keyframes mpFlash { 0% { transform: scale(1) rotate(0); } 35% { transform: scale(1.28) rotate(7deg); } 70% { transform: scale(.92) rotate(-3deg); } 100% { transform: scale(1) rotate(0); } }
+.mp-btn svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 5px; }
+.mp-btn:active { transform: scale(.95); }
+#recBtn { width: 84px; height: 84px; animation: none; }
+#recBtn.recording { animation: recPulse 1.15s ease-out infinite; }
+@keyframes recPulse { 0% { box-shadow: 0 0 0 0 rgba(255,59,59,.45); } 100% { box-shadow: 0 0 0 24px rgba(255,59,59,0); } }
+.rec-mic { width: 36px; height: 36px; color: #fff; display: block; }
+.thumb-ic { width: 24px; height: 24px; color: #d81b60; display: block; }
+.tl-chips button svg { vertical-align: -3px; margin-right: 4px; }
+.row .ic { display: grid; place-items: center; color: var(--pink-deep); }
+.row .ic svg { width: 22px; height: 22px; display: block; }
+.row .ic svg.mood-face { width: 30px; height: 30px; }
+.group-ic { width: 20px; height: 20px; display: block; }
+.sheet-head h2 svg { width: 18px; height: 18px; color: var(--pink-deep); vertical-align: -3px; margin-right: 5px; }
+.ob-heart svg { width: 52px; height: 52px; display: block; margin: 0 auto; filter: drop-shadow(0 4px 10px rgba(216,27,96,.35)); }
+.who-emoji svg { width: 28px; height: 28px; display: block; margin: 0 auto; }
+.bs-heart svg { width: 62px; height: 62px; display: block; margin: 0 auto; filter: drop-shadow(0 6px 14px rgba(216,27,96,.4)); }
+.inst-heart { width: 15px; height: 15px; vertical-align: -2px; margin-right: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .media-pick .mp-art svg.mp-big, #recBtn.recording, .mp-big.flash { animation: none !important; }
+}
