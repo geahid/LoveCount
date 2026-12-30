@@ -94,6 +94,8 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
+const APP_VERSION = 'v16';
+window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
    on the boot splash — failures become catchable errors instead. */
@@ -179,6 +181,7 @@ const mediaPathOf = m => {
   if (i >= 0) return decodeURIComponent(String(m).slice(i + '/lovecount-media/'.length).split('?')[0]);
   return m;
 };
+const publicObjectUrl = p => SUPABASE_URL + '/storage/v1/object/public/' + MEDIA_BUCKET + '/' + String(p).split('/').map(encodeURIComponent).join('/');
 const mediaUrlOf = m => {
   if (!m) return m;
   const p = mediaPathOf(m);
@@ -187,10 +190,29 @@ const mediaUrlOf = m => {
   // photos never render as broken icons while signing is in flight/failed.
   // Once signing lands, every render swaps in the short-lived signed URL.
   if (useSupabase && p && !/^https?:\/\//i.test(String(p)) && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')) {
-    return SUPABASE_URL + '/storage/v1/object/public/' + MEDIA_BUCKET + '/' + String(p).split('/').map(encodeURIComponent).join('/');
+    return publicObjectUrl(p);
   }
   return m;
 };
+/* Image-load watchdog: a signed link that fails in <img> retries once on the
+   direct link, and every failure is logged (photo path only, no tokens) so
+   Profile → Copy diagnostics can show exactly which photo/link type broke. */
+document.addEventListener('error', e => {
+  const t = e.target;
+  if (!t || t.tagName !== 'IMG') return;
+  const src = t.getAttribute('src') || '';
+  const i = src.indexOf('/lovecount-media/');
+  if (i < 0) return;
+  let p = null;
+  try { p = decodeURIComponent(src.slice(i + '/lovecount-media/'.length).split('?')[0]); } catch { p = null; }
+  if (!p) return;
+  if (src.indexOf('/object/sign/') >= 0 && !t.dataset.pubFbk) {
+    t.dataset.pubFbk = '1';
+    t.src = publicObjectUrl(p);
+    return;
+  }
+  logErr('img load failed: ' + p + ' (' + (src.indexOf('/object/sign/') >= 0 ? 'signed' : 'public') + ')');
+}, true);
 async function signMediaPaths(paths, _retried = false) {
   const need = [...new Set((paths || []).filter(p => p && useSupabase && !signedMap[p] && !String(p).startsWith('http') && !String(p).startsWith('blob:') && !String(p).startsWith('data:') && !String(p).startsWith('/')))];
   for (let i = 0; i < need.length; i += 200) {
@@ -1514,7 +1536,15 @@ function renderProfile(v, back) {
   };
   $('diagBtn').onclick = async () => {
     let errs = []; try { errs = JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch {}
-    const info = { when: new Date().toISOString(), view: state.view, items: state.items.length, online: navigator.onLine, signedIn: !!getTokens(), queued: loadOutbox().length, errors: errs };
+    const info = {
+      when: new Date().toISOString(), view: state.view, items: state.items.length, online: navigator.onLine,
+      signedIn: !!getTokens(), queued: loadOutbox().length, errors: errs,
+      version: window.__lhVersion || null,
+      signedImages: Object.keys(signedMap).length,
+      brokenImages: [...document.images].filter(im => im.complete && im.naturalWidth === 0).length,
+      swController: (navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL) || null,
+      swCaches: ('caches' in window) ? await caches.keys().catch(() => []) : []
+    };
     try { await navigator.clipboard.writeText(JSON.stringify(info, null, 2)); toast('Diagnostics copied 🩺'); }
     catch { toast('Could not copy 💔'); }
   };
