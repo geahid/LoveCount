@@ -655,3 +655,9 @@ h2.sec::before { content: ''; width: 4px; height: 16px; border-radius: 99px; bac
 .lh-fix-heart { font-size: 44px; }
 .lh-fix-title { font-size: 20px; font-weight: 700; color: var(--pink-deep); }
 .lh-fix-sub { font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 380px; }
+
+/* list rows: never let long unbroken text spill over the date label */
+.row .body .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .body .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .chev { flex: 0 0 auto; white-space: nowrap; }
+.bubble, .tl-card .txt { overflow-wrap: anywhere; }
