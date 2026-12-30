@@ -145,6 +145,19 @@
   <div class="sheet-mask" id="modalMask" hidden></div>
   <div class="sheet" id="modal" hidden></div>
 
+  <!-- THEMED DIALOG (confirmations & text edits) -->
+  <div class="lh-dlg-mask" id="lhDlgMask" hidden>
+    <div class="lh-dlg" id="lhDlg" role="dialog" aria-modal="true">
+      <div class="lh-dlg-title" id="lhDlgTitle" hidden></div>
+      <div class="lh-dlg-msg" id="lhDlgMsg"></div>
+      <textarea class="lh-dlg-input" id="lhDlgInput" rows="3" hidden></textarea>
+      <div class="lh-dlg-btns">
+        <button type="button" class="btn ghost" id="lhDlgCancel">Cancel</button>
+        <button type="button" class="btn primary" id="lhDlgOk">OK</button>
+      </div>
+    </div>
+  </div>
+
   <div id="bootSplash"><div class="bs-heart">💗</div><div class="bs-txt">LoveHub</div><div class="bs-bar"><div class="bs-fill" id="bsFill"></div></div><div class="bs-sub" id="bsStatus">getting your memories ready…</div></div>
   <div class="net-bar" id="netBar" hidden>📴 You're offline — showing what's saved on this phone</div>
   <div class="install-bar" id="installBar" hidden>

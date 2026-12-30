@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v27';
+const APP_VERSION = 'v28';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -1573,14 +1573,14 @@ function wireChatShell() {
         ${it.from === ME() && it.type === 'message' ? '<button type="button" data-act="edit" aria-label="Edit message">✏️</button>' : ''}${it.from === ME() && ['photo', 'video', 'voice'].includes(it.type) ? '<button type="button" data-act="editcap" aria-label="Edit caption">💬</button>' : ''}${it.from === ME() ? '<button type="button" data-act="del" aria-label="Delete this message">🗑</button>' : ''}
       </div>`);
       (row.querySelector('.bubble-col') || row).appendChild(bar);
-      bar.addEventListener('click', ev => {
+      bar.addEventListener('click', async ev => {
         const b = ev.target.closest('button'); if (!b) return;
         ev.stopPropagation();
         if (b.dataset.em) setReaction(it, b.dataset.em);
         else if (b.dataset.act === 'reply') { setReply(it); closeActions(); return; }
         else if (b.dataset.act === 'edit') {
           closeActions();
-          const nv = prompt('Edit message:', it.text || '');
+          const nv = await lhPrompt('Edit message', it.text || '');
           if (nv !== null && nv.trim() && nv.trim() !== it.text) {
             const old = it.text; it.text = nv.trim().slice(0, 4000); renderCurrent();
             api('PATCH', '/api/items/' + it.id, { text: it.text }).catch(e => { it.text = old; errbar(e.message); renderCurrent(); });
@@ -1715,7 +1715,7 @@ async function toggleFav(it) {
 }
 async function editCaptionOf(it) {
   const cur = it.caption || '';
-  const nv = prompt('Edit caption:', cur);
+  const nv = await lhPrompt('Edit caption', cur);
   if (nv === null) return;
   const clean = nv.trim().slice(0, 4000);
   if (clean === cur) return;
@@ -2336,8 +2336,49 @@ $('viewerShare').onclick = async () => {
 };
 $('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') closeViewer(); });
 
+/* ── themed dialogs (pink LoveHub bubbles, replaces native confirm/prompt) ── */
+let dlgResolve = null, dlgUnderlay = null;
+function closeLhDialog(value, fromPop) {
+  const mask = $('lhDlgMask'), box = $('lhDlg');
+  if (!mask || mask.hidden) return;
+  mask.hidden = true; if (box) box.hidden = true;
+  const res = dlgResolve; dlgResolve = null;
+  if (!fromPop) lhPopOverlay('dlg');
+  if (dlgUnderlay) { lhOverlayKind = dlgUnderlay; dlgUnderlay = null; }
+  if (res) res(value);
+}
+function lhDialog(opts) {
+  return new Promise(resolve => {
+    const mask = $('lhDlgMask'), box = $('lhDlg');
+    const titleEl = $('lhDlgTitle'), msgEl = $('lhDlgMsg'), inp = $('lhDlgInput');
+    const ok = $('lhDlgOk'), cancel = $('lhDlgCancel');
+    if (!mask || !box) return resolve(null);
+    titleEl.hidden = !opts.title; titleEl.textContent = opts.title || '';
+    msgEl.hidden = !opts.message; msgEl.textContent = opts.message || '';
+    inp.hidden = !opts.input; inp.value = opts.initial || '';
+    ok.textContent = opts.okText || 'OK';
+    cancel.textContent = opts.cancelText || 'Cancel';
+    ok.classList.toggle('danger', !!opts.danger);
+    dlgResolve = resolve;
+    dlgUnderlay = (lhOverlayKind && lhOverlayKind !== 'dlg') ? lhOverlayKind : null;
+    mask.hidden = false; box.hidden = false;
+    lhPushOverlay('dlg');
+    if (opts.input) { try { inp.focus({ preventScroll: true }); inp.select(); } catch { inp.focus(); } }
+    else cancel.focus();
+  });
+}
+function lhConfirm(message, opts = {}) { return lhDialog({ message, okText: opts.okText, cancelText: opts.cancelText, danger: opts.danger }); }
+function lhPrompt(title, initial = '', opts = {}) { return lhDialog({ title, input: true, initial, okText: opts.okText || 'Save', cancelText: opts.cancelText }); }
+const _dlgMaskEl = $('lhDlgMask');
+if (_dlgMaskEl) {
+  $('lhDlgCancel').onclick = () => closeLhDialog(null);
+  $('lhDlgOk').onclick = () => { const inp = $('lhDlgInput'); closeLhDialog(inp.hidden ? true : inp.value); };
+  _dlgMaskEl.addEventListener('click', e => { if (e.target === _dlgMaskEl) closeLhDialog(null); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !_dlgMaskEl.hidden) closeLhDialog(null); });
+}
+
 async function delItem(id) {
-  if (!confirm('Delete this? Unsend it for both of you 💌')) return false;
+  if (!(await lhConfirm('Delete this? Unsend it for both of you 💌', { okText: 'Unsend 🗑', danger: true }))) return false;
   const it = state.items.find(i => i.id === id);
   try {
     await api('DELETE', '/api/items/' + id);
@@ -2690,6 +2731,7 @@ window.addEventListener('popstate', e => {
     if (kind === 'compose') hideComposeSheet();
     else if (kind === 'viewer') $('viewer').hidden = true;
     else if (kind === 'search') { $('modal').hidden = true; $('modalMask').hidden = true; }
+    else if (kind === 'dlg') closeLhDialog(null, true);
   }
   if (st && st.lhOverlay) return; // forward onto a spent overlay entry: nothing to reopen
   const v = st && ['home', 'timeline', 'chat', 'more'].includes(st.lhView) ? st.lhView : 'home';
