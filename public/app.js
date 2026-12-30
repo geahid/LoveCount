@@ -107,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v56';
+const APP_VERSION = 'v57';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -386,7 +386,9 @@ async function processOutbox() {
   try {
     let q = loadOutbox(); let sent = 0;
     for (const job of [...q]) {
-      try { await api('POST', '/api/items', job.body); q = q.filter(x => x !== job); sent++; }
+      try { await api('POST', '/api/items', job.body); q = q.filter(x => x !== job); sent++;
+        const bt = job.body && job.body.type;
+        if (!(job.body && String(job.body.caption || '').startsWith('lh.sched::'))) { try { notifyPush(bt === 'photo' || bt === 'video' || bt === 'voice' ? bt : 'message'); } catch {} } }
       catch { break; }
     }
     saveOutbox(q); refreshOutboxPill();
@@ -4692,6 +4694,22 @@ function pushStateText() {
   if (Notification.permission === 'denied') return 'blocked in browser settings ';
   return 'tap to get pinged when she/he writes ';
 }
+function subKeyOk(sub) {
+  try {
+    const k = sub && sub.options && sub.options.applicationServerKey;
+    if (!k) return true;
+    const a = new Uint8Array(k), b = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  } catch { return true; }
+}
+async function liveSub(reg) {
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !subKeyOk(sub)) { try { await sub.unsubscribe(); } catch {} sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+  return sub;
+}
 async function subscribePush() {
   if (!useSupabase) { toast('Notifications work in the hosted Babiii app '); return; }
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { toast('Push is not supported on this browser '); return; }
@@ -4699,8 +4717,7 @@ async function subscribePush() {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') { toast(perm === 'denied' ? 'Blocked — tap the ⋮ menu → Site settings → Notifications to allow' : 'Notifications not allowed '); renderMore(); return; }
     const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+    const sub = await liveSub(reg);
     const j = sub.toJSON();
     await sbFetch('subscriptions?on_conflict=endpoint', { method: 'POST', body: { room_code: state.room, who: ME(), endpoint: sub.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, prefer: 'resolution=merge-duplicates' });
     toast('Notifications on ');
@@ -4713,8 +4730,7 @@ async function ensurePushQuiet() {
     if (!useSupabase || !('Notification' in window) || Notification.permission !== 'granted') return;
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
     const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+    const sub = await liveSub(reg);
     const j = sub.toJSON();
     await sbFetch('subscriptions?on_conflict=endpoint', { method: 'POST', body: { room_code: state.room, who: ME(), endpoint: sub.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, prefer: 'resolution=merge-duplicates' });
   } catch {}
