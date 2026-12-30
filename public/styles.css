@@ -2151,3 +2151,28 @@ html[data-theme="evening"] .tl-item-tags button, html[data-theme="evening"] .tl-
   .rp-card, .tl-polaroid { transform: none; }
   .recent-rail { scroll-snap-type: none; }
 }
+
+/* v59 radial quick-capture: the + button fans into Message/Photo/Voice/Note */
+.radial-wrap { position: fixed; inset: 0; z-index: 34; }
+.radial-wrap[hidden] { display: none; }
+.radial-scrim { position: absolute; inset: 0; background: rgba(74,20,48,.30); opacity: 0; transition: opacity .22s ease; }
+.radial-wrap.open .radial-scrim { opacity: 1; }
+.radial-items { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); width: 0; height: 0; }
+/* anchor point = FAB center: .fab bottom is safe-area + 42px, height 56px */
+.radial-item { position: absolute; left: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 0; cursor: pointer; opacity: 0; pointer-events: none; transform: translate(-50%, 50%) translate(var(--tx, 0px), var(--ty, 0px)) scale(.35); transition: transform .28s cubic-bezier(.34,1.56,.64,1), opacity .18s ease; }
+.radial-wrap.open .radial-item { opacity: 1; pointer-events: auto; transform: translate(-50%, 50%) translate(var(--tx, 0px), var(--ty, 0px)) scale(1); }
+.radial-wrap.open .radial-item:nth-child(1) { transition-delay: 0ms; }
+.radial-wrap.open .radial-item:nth-child(2) { transition-delay: .045s; }
+.radial-wrap.open .radial-item:nth-child(3) { transition-delay: .09s; }
+.radial-wrap.open .radial-item:nth-child(4) { transition-delay: .135s; }
+.radial-ic { width: 54px; height: 54px; border-radius: 50%; background: #fffdf8; border: 1.5px solid #ffd3e4; color: var(--pink-deep); display: grid; place-items: center; box-shadow: 0 8px 18px -6px rgba(150,60,90,.45); }
+.radial-ic svg { width: 24px; height: 24px; }
+.radial-lb { font: 700 10.5px 'Outfit', sans-serif; color: #a4134f; background: rgba(255,253,248,.94); border: 1px solid #ffd3e4; border-radius: 999px; padding: 2px 9px; box-shadow: 0 3px 8px rgba(150,60,90,.2); white-space: nowrap; }
+.fab svg { transition: transform .25s ease; }
+.fab.open { z-index: 36; animation: none; }
+.fab.open svg { transform: rotate(45deg); }
+html[data-theme="evening"] .radial-ic { background: #43294a; border-color: #5a4468; color: #ffd9e4; }
+html[data-theme="evening"] .radial-lb { background: #43294a; border-color: #5a4468; color: #ffd9e4; }
+@media (prefers-reduced-motion: reduce) {
+  .radial-item, .radial-scrim, .fab svg { transition: none; }
+}
