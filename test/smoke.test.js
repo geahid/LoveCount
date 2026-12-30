@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v53'/);
+  assert.match(app, /APP_VERSION = 'v54'/);
   assert.match(app, /img load failed/, 'broken images must be logged for diagnostics');
   assert.match(app, /refreshInFlight/, 'token refresh must be single-flight');
   assert.match(app, /chatStickBottom/, 'chat must stick to newest message until reader scrolls up');
@@ -127,6 +127,17 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /countdown-card/, 'home countdown card must exist');
   assert.match(app, /today-sheet/, 'home today sheet must exist');
   assert.match(app, /quickline/, 'home quickline must exist');
+  assert.match(app, /scheduleDeletes/, 'undo delete must exist');
+  assert.match(app, /isSchedPending/, 'scheduled messages must exist');
+  assert.match(app, /setupPullRefresh/, 'pull-to-refresh must exist');
+  assert.match(app, /renderDays/, 'memory calendar must exist');
+  assert.match(app, /renderLists/, 'watch & wallet must exist');
+  assert.match(app, /matchBoard/, 'memory match must exist');
+  assert.match(app, /duelTarget/, 'caption duel must exist');
+  assert.match(app, /setupAutoLock/, 'auto-lock must exist');
+  assert.match(app, /printYearbook/, 'print yearbook must exist');
+  assert.match(app, /sanitizeRepeat/, 'recurring plans must exist');
+  assert.match(app, /isOwLetter/, 'open-when letters must exist');
   assert.match(app, /data-pollvote/, 'chat polls must exist');
   assert.match(app, /renderGamesPage/, 'games page must exist');
   assert.match(app, /data-delitem/, 'timeline unsend must exist');
@@ -141,7 +152,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v53/);
+  assert.match(sw, /babiii-v54/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
