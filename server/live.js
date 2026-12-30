@@ -11,6 +11,7 @@
 const conns = new Map(); // res -> { room, who }
 const byRoom = new Map(); // room -> Set<res>
 const typingByRoom = new Map(); // room -> { him: bool, her: bool }
+const seenByRoom = new Map(); // room -> { him: ts, her: ts }
 
 function add(room, who, res) {
   conns.set(res, { room, who });
@@ -33,7 +34,7 @@ function remove(res) {
 
 function presenceOf(room) {
   const set = byRoom.get(room);
-  const p = { him: false, her: false, typing: { ...(typingByRoom.get(room) || { him: false, her: false }) } };
+  const p = { him: false, her: false, typing: { ...(typingByRoom.get(room) || { him: false, her: false }) }, seen: { ...(seenByRoom.get(room) || { him: 0, her: 0 }) } };
   if (!set) return p;
   for (const res of set) {
     const meta = conns.get(res);
@@ -50,6 +51,14 @@ function setTyping(room, who, val) {
   broadcast(room, 'typing', { who, typing: !!val });
 }
 
+function setSeen(room, who, ts) {
+  if (!room || (who !== 'him' && who !== 'her')) return;
+  const cur = seenByRoom.get(room) || { him: 0, her: 0 };
+  cur[who] = Math.max(cur[who] || 0, Number(ts) || 0);
+  seenByRoom.set(room, cur);
+  broadcast(room, 'presence', presenceOf(room));
+}
+
 function emitPresence(room) {
   if (!room) return;
   broadcast(room, 'presence', presenceOf(room));
@@ -64,4 +73,4 @@ function broadcast(room, event, payload) {
   }
 }
 
-module.exports = { add, remove, broadcast, presenceOf, setTyping };
+module.exports = { add, remove, broadcast, presenceOf, setTyping, setSeen, emitPresence };
