@@ -100,7 +100,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v43';
+const APP_VERSION = 'v44';
 window.__lhVersion = APP_VERSION;
 const useSupabase = new URLSearchParams(location.search).get('backend') !== 'local';
 /* Every request is time-boxed so a stalled network can never trap the app
@@ -790,11 +790,134 @@ const QOTD_PROMPTS = [
   'What\'s one promise you want us to keep this year?',
   'When do you feel closest to me?',
   'What\'s a compliment you\'ve been meaning to give me?',
-  'If today had a title in our story, what would it be?'
+  'If today had a title in our story, what would it be?',
+  'What’s a compliment about me you’ve never actually said out loud?',
+  'If we had a time machine for one hour, where — and when — would you take us?',
+  'What’s the first thing you noticed about me?',
+  'Describe me in three words… then defend them.',
+  'What sound instantly feels like home to you?',
+  'If tonight was a movie scene, what would we be doing?',
+  'What’s a tiny thing I do that you think about during the day?',
+  'Tell me a secret you’ve never told anyone — not even me.',
+  'What would our big celebration together look like in your dreams?',
+  'What’s the best advice our future selves would thank us for starting today?',
+  'If we swapped lives for a day, what would you do first?',
+  'What little ritual of ours do you never want to skip?',
+  'Which of my old photos do you wish you could step inside?',
+  'What’s the kindest thing a stranger has ever said about us?',
+  'If I could read your mind for one minute, what would I find?',
+  'What’s a smell that takes you straight back to your favorite day with me?',
+  'How do you want us to celebrate our next monthsary, exactly?',
+  'What’s one thing about growing old together that excites you?',
+  'Tell me about a dream you’ve never told me about.',
+  'What’s the bravest thing you’ve seen me do?',
+  'If we could put one of our memories in a museum, which one goes in?',
+  'What nickname for me do you love that I don’t know about yet?',
+  'When we’re apart, what do you do that makes you feel close to me?',
+  'What’s a song lyric that sounds like it was written about us?',
+  'If we were characters in a story, what kind of hero am I?',
+  'What’s one question you’ve always wanted me to ask you?',
+  'Describe our love in one sentence, like a movie tagline.',
+  'What’s the first place you’d run to show me on a trip together?',
+  'What did you think of me the week we met — honestly?',
+  'What’s something small I can do this week that would mean the world?',
+  'If we had one extra hour every day together, how would you spend it?',
+  'What’s your favorite way I say your name?',
+  'Tell me something you’re looking forward to next month.',
+  'What’s a meal we’ve shared that you still think about?',
+  'What should our story’s next chapter be about?',
+  'What’s the cutest thing I’ve ever done without realizing it?',
+  'When did you first think “this is forever”?',
+  'What’s one fear about us you want to talk through gently?',
+  'What’s a compliment you wish I’d believe about myself?',
+  'If a genie gave us one perfect day with zero rules, what happens?',
+  'What’s the best hug you’ve ever gotten from me? Set the scene.',
+  'Which of our inside jokes deserves to be legendary?',
+  'What’s something new about me you discovered this year?',
+  'If we could redo our very first day out together, what changes?',
+  'What do you daydream about when you picture us in five years?',
+  'What’s the sweetest message I’ve ever sent you? Quote it.',
+  'How would you introduce our love story to a stranger in one line?',
+  'What’s a place near home that feels like “ours”?',
+  'What’s one thing you’d love me to teach you?',
+  'What’s the most “us” thing we’ve done this year?',
+  'What dish should we learn to cook perfectly together?',
+  'What’s something brave you want us to face together this year?',
+  'Tell me a memory of us you replay in your head the most.',
+  'What’s the first thing you want to do next time we’re together?'
 ];
-function qotdPromptText() {
+/* ── question of the day: a fresh surprise question every day (the same
+   on both phones — keyed to the Manila date, never the UTC date), or
+   either of you can ask your own question for today ── */
+const CUSTOMQ_MARK = 'lh.askq::';
+function qotdDayStr() {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  } catch { return todayStr(); }
+}
+function qotdDayNumber(dayStr) {
+  const p = String(dayStr || qotdDayStr()).split('-').map(Number);
+  return Math.floor(Date.UTC(p[0], (p[1] || 1) - 1, p[2] || 1) / 86400000);
+}
+/* deterministic shuffle of the prompt pool: the surprise feels random,
+   never repeats two days in a row, and both phones always agree */
+const QOTD_ORDER = (() => {
+  const idx = QOTD_PROMPTS.map((_, i) => i);
+  let a = 2166136261 >>> 0;
+  const rnd = () => { a ^= a << 13; a ^= a >>> 17; a ^= a << 5; return (a >>> 0) / 4294967296; };
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+  return idx;
+})();
+function qotdAutoPrompt(dayStr) {
   const n = QOTD_PROMPTS.length;
-  return QOTD_PROMPTS[((daysTogether() % n) + n) % n];
+  const day = qotdDayNumber(dayStr);
+  return QOTD_PROMPTS[QOTD_ORDER[((day % n) + n) % n]];
+}
+function qotdPromptText() { return qotdAutoPrompt(); }
+/* a custom question is a hidden note (never shown in chat, timeline,
+   notes or search) carrying the marker + the Manila date it is for */
+const isCustomQ = it => !!(it && it.type === 'note' && (it.caption || '').startsWith(CUSTOMQ_MARK));
+function qotdCustomsFor(dayStr) {
+  const mark = CUSTOMQ_MARK + dayStr;
+  return state.items.filter(i => i.type === 'note' && (i.caption || '') === mark);
+}
+function qotdCustomToday() {
+  const list = qotdCustomsFor(qotdDayStr());
+  if (!list.length) return null;
+  const sorted = list.slice().sort((a, b) => (a.created_at - b.created_at) || String(a.id).localeCompare(String(b.id)));
+  return sorted[sorted.length - 1];
+}
+function qotdToday() {
+  const custom = qotdCustomToday();
+  const customText = custom ? (custom.text || '').trim() : '';
+  return { custom: customText ? custom : null, prompt: customText || qotdAutoPrompt() };
+}
+async function askQotd() {
+  const today = qotdDayStr();
+  const cur = qotdCustomToday();
+  const val = await lhDialog({
+    title: 'Ask your own question',
+    message: 'Ask anything — it becomes today’s question for both of you. Clear the text and save to go back to the surprise question.',
+    input: true, initial: cur ? (cur.text || '') : '', okText: 'Save question'
+  });
+  if (val === null) return;
+  const q = String(val).trim().slice(0, 200);
+  try {
+    if (!q) {
+      const all = qotdCustomsFor(today);
+      if (!all.length) { toast('No custom question to clear '); return; }
+      for (const it of all) {
+        try { await api('DELETE', '/api/items/' + it.id); } catch {}
+        state.items = state.items.filter(i => i.id !== it.id);
+        knownItemIds.delete(it.id);
+      }
+      saveCache(); renderHome(); toast('Back to the surprise question '); floatHearts();
+      return;
+    }
+    const res = await api('POST', '/api/items', { type: 'note', from: ME(), text: q, caption: CUSTOMQ_MARK + today, happened_on: today });
+    if (res && res.item) mergeItems([res.item], 'merge');
+    saveCache(); renderHome(); toast('Question asked '); floatHearts();
+  } catch (e) { errbar(e.message); renderHome(); }
 }
 async function saveQotdAnswer() {
   const ta = $('qotdText'); if (!ta) return;
@@ -803,14 +926,14 @@ async function saveQotdAnswer() {
   const btn = $('qotdSave');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
   try {
-    const mine = state.items.find(i => i.type === 'note' && i.from === ME() && i.happened_on === todayStr() && (i.caption || '').startsWith(QOTD_MARK));
+    const mine = state.items.find(i => i.type === 'note' && i.from === ME() && i.happened_on === qotdDayStr() && (i.caption || '').startsWith(QOTD_MARK));
     if (mine) {
       const old = mine.text; mine.text = ans;
       const res = await api('PATCH', '/api/items/' + mine.id, { text: ans });
       if (res && res.item) mine.text = res.item.text || ans;
       toast('Answer updated ');
     } else {
-      const res = await api('POST', '/api/items', { type: 'note', from: ME(), text: ans, caption: QOTD_MARK + ' — ' + qotdPromptText(), happened_on: todayStr() });
+      const res = await api('POST', '/api/items', { type: 'note', from: ME(), text: ans, caption: QOTD_MARK + ' — ' + qotdToday().prompt, happened_on: qotdDayStr() });
       if (res && res.item) mergeItems([res.item], 'merge');
       toast('Answer saved ');
     }
@@ -1222,7 +1345,7 @@ function renderHome() {
   const memories = state.items.filter(i => ['photo', 'video'].includes(i.type)).length;
   const msgs = state.items.filter(i => i.type === 'message').length;
   const voice = state.items.filter(i => i.type === 'voice').length;
-  const notes = state.items.filter(i => i.type === 'note').length;
+  const notes = state.items.filter(i => i.type === 'note' && !isCustomQ(i)).length;
 
   let msCard = '', anCard = '';
   if (start) {
@@ -1233,18 +1356,21 @@ function renderHome() {
     anCard = `<div class="ms a"><div class="k">Count up</div><div class="n">together</div><div class="d">love you</div></div>`;
   }
 
-  const recent = state.items.slice().sort((a, b) => b.created_at - a.created_at).slice(0, 3);
+  const recent = state.items.filter(i => !isCustomQ(i)).sort((a, b) => b.created_at - a.created_at).slice(0, 3);
   const moodOf = w => state.moods.find(m => m.who === w);
   const himMood = moodOf('him'), herMood = moodOf('her');
   const qDraftEl = $('qotdText');
   const qDraft = qDraftEl ? qDraftEl.value : null;
-  const qToday = todayStr();
+  const qToday = qotdDayStr();
+  const qTodayInfo = qotdToday();
   const qAnswer = w => state.items.find(i => i.type === 'note' && i.from === w && i.happened_on === qToday && (i.caption || '').startsWith(QOTD_MARK));
   const myQ = qAnswer(ME()), partnerQ = qAnswer(OTHER(ME()));
+  const qAskByMe = !!(qTodayInfo.custom && qTodayInfo.custom.from === ME());
   const qotdCard = `<div class="qotd-card" id="qotdCard">
-      <div class="qotd-head">${ic('help', 'ic-sm')} Question of the day</div>
-      <div class="qotd-q">“${esc(qotdPromptText())}”</div>
-      ${partnerQ ? `<div class="qotd-ans"><div class="qa-who">${esc(NAME(OTHER(ME())))}</div><div class="qa-txt">“${esc(partnerQ.text || '')}”</div></div>` : `<div class="qotd-wait">${esc(NAME(OTHER(ME())))} hasn't answered yet — yours first? </div>`}
+      <div class="qotd-head"><span class="qotd-head-t">${ic('help', 'ic-sm')} Question of the day</span><button type="button" class="qotd-ask" id="qotdAsk" aria-label="Ask your own question for today">${ic('pen', 'ic-sm')} ${qTodayInfo.custom ? 'Change question' : 'Ask your own'}</button></div>
+      ${qTodayInfo.custom ? `<div class="qotd-by">${qAskByMe ? 'asked by you' : 'asked by ' + esc(NAME(qTodayInfo.custom.from))}</div>` : ''}
+      <div class="qotd-q">“${esc(qTodayInfo.prompt)}”</div>
+      ${partnerQ ? `<div class="qotd-ans"><div class="qa-who">${esc(NAME(OTHER(ME())))}</div><div class="qa-txt">“${esc(partnerQ.text || '')}”</div></div>` : `<div class="qotd-wait">${esc(NAME(OTHER(ME())))} hasn't answered yet${qAskByMe ? '' : ' — yours first?'} </div>`}
       <textarea id="qotdText" rows="2" maxlength="500" placeholder="${myQ ? 'Edit your answer…' : 'Your answer…'}" aria-label="Your answer to today's question">${esc(myQ ? (myQ.text || '') : '')}</textarea>
       <button type="button" class="btn primary small" id="qotdSave">${myQ ? 'Update answer' : 'Save answer '}</button>
     </div>`;
@@ -1306,6 +1432,8 @@ function renderHome() {
   if (qtEl && qDraft !== null) qtEl.value = qDraft;
   const qsBtn = $('qotdSave');
   if (qsBtn) qsBtn.onclick = () => saveQotdAnswer();
+  const qaBtn = $('qotdAsk');
+  if (qaBtn) qaBtn.onclick = () => askQotd();
   countUpDays(days);
 }
 const num = n => new Intl.NumberFormat('en-US').format(n);
@@ -1350,7 +1478,7 @@ function renderTimeline() {
   }
   const start = state.roomObj && state.roomObj.start;
   const groups = {};
-  const tlItems = state.tlFilter === 'all' ? state.items : state.tlFilter === 'fav' ? state.items.filter(i => i.fav) : state.items.filter(i => i.type === state.tlFilter);
+  const tlItems = state.tlFilter === 'all' ? state.items.filter(i => !isCustomQ(i)) : state.tlFilter === 'fav' ? state.items.filter(i => i.fav && !isCustomQ(i)) : state.items.filter(i => i.type === state.tlFilter && !isCustomQ(i));
   tlItems.forEach(it => {
     const date = it.happened_on || todayStr();
     const k = start ? monthsSince(start, date) : 0;
@@ -1867,7 +1995,7 @@ function renderMore() {
   if (!state.moreSub) {
     v.innerHTML = `<h2 class="sec">More ways to connect</h2>
       <div class="list">
-        <div class="row" data-go="notes"><div class="ic">${ic('mail')}</div><div class="body"><div class="t">Love notes</div><div class="s">${state.items.filter(i => i.type === 'note').length} saved</div></div><div class="chev">›</div></div>
+        <div class="row" data-go="notes"><div class="ic">${ic('mail')}</div><div class="body"><div class="t">Love notes</div><div class="s">${state.items.filter(i => i.type === 'note' && !isCustomQ(i)).length} saved</div></div><div class="chev">›</div></div>
         <div class="row" data-go="plans"><div class="ic">${stickerSVG('star')}</div><div class="body"><div class="t">Plans & goals</div><div class="s">${state.plans.filter(p => !p.done).length} open</div></div><div class="chev">›</div></div>
         <div class="row" data-go="moods"><div class="ic">${moodFaceSVG('happy', 'row-face')}</div><div class="body"><div class="t">How we feel</div><div class="s">track moods together</div></div><div class="chev">›</div></div>
         <div class="row" data-go="ping"><div class="ic">${ic('heart', '', true)}</div><div class="body"><div class="t">Send a ping</div><div class="s">tap to say “thinking of you”</div></div><div class="chev">›</div></div>
@@ -1889,7 +2017,7 @@ function renderMore() {
   }
   const back = `<h2 class="sec" style="cursor:pointer" id="moreBack">‹ Back</h2>`;
   if (state.moreSub === 'notes') {
-    const notes = state.items.filter(i => i.type === 'note').sort((a, b) => b.created_at - a.created_at);
+    const notes = state.items.filter(i => i.type === 'note' && !isCustomQ(i)).sort((a, b) => b.created_at - a.created_at);
     let body = notes.length ? `<div class="list">` + notes.map(n => `
       <div class="card" style="position:relative">
         <div class="meta" style="font-size:11px;color:var(--muted);margin-bottom:5px">${esc(NAME(n.from))} · ${esc(n.happened_on || todayStr())}</div>
@@ -2823,7 +2951,7 @@ function openSearch() {
 function paintSearchResults(q) {
   const box = $('searchResults'); if (!box) return;
   if (!q) { box.innerHTML = '<p class="muted center" style="padding:16px">Type to search everything </p>'; return; }
-  const res = state.items.filter(it => (it.text || '').toLowerCase().includes(q) || (it.caption || '').toLowerCase().includes(q)).sort((a, b) => b.created_at - a.created_at).slice(0, 30);
+  const res = state.items.filter(it => !isCustomQ(it) && ((it.text || '').toLowerCase().includes(q) || (it.caption || '').toLowerCase().includes(q))).sort((a, b) => b.created_at - a.created_at).slice(0, 30);
   box.innerHTML = res.length
     ? res.map(it => `<button type="button" class="sr-row" data-sr="${it.id}"><span class="sr-ic">${typeIcon(it.type)}</span><span class="sr-body"><span class="sr-txt">${esc(previewOf(it))}</span><span class="sr-meta">${esc(NAME(it.from))} · ${fmtDay(it.created_at)} · ${fmtTime(it.created_at)}</span></span></button>`).join('')
     : '<p class="muted center" style="padding:16px">Nothing found </p>';
@@ -2831,6 +2959,7 @@ function paintSearchResults(q) {
 }
 function jumpToItem(id) {
   const it = state.items.find(i => i.id === id); if (!it) return;
+  if (isCustomQ(it)) { goView('home'); return; }
   closeModalSheet();
   if (it.type === 'photo' || it.type === 'video') { openViewer(it); return; }
   if (it.type === 'note') state.tlFilter = 'all';
