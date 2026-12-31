@@ -4265,3 +4265,33 @@ html[data-theme="evening"] .tdots{background:#2b2140}
   .install-bar{left:50%;right:auto;transform:translateX(-50%);width:min(456px,calc(100vw - 24px))}
   #view-timeline:not(.tl-grid) .tl-pol-media{max-width:210px}
 }
+
+/* ═══ v78 audit fixes (fixing-layout skill pass) ═══
+   - .home-strip was z-index:60 — above bottom sheets (41), so the sticky
+     days pill floated over the compose/settings sheets opened from Home.
+     Now 30: above views/navbar(20), below sheets(41) and viewer(70).
+   - Timeline scroll-end: the month-jump FAB occupies the bottom
+     nav+86px…+148px band on the right; view padding (nav+52px) let it
+     cover the last entry's caption. Timeline gets nav+156px clearance.
+   - .mpc-av (mood pair card) set 56px height but no flex-basis — the
+     global .avatar flex:0 0 28px compressed it to a wide oval in the
+     column flex. flex:none restores the square (same trap as v75 head).
+   - Stat labels were #8a8496 (~3.4:1 on tinted cells) — back to the
+     --muted token (#79618c, ≥4.5:1). Evening twin already correct.
+   - .hero .who: an older ID rule forced solid white fill over the v73
+     gold-pink gradient clip; transparent fill restores the gradient.
+   - ≤380px: QOTD header wraps (title + ask button overflowed 320px).
+   - ≥540px: install bar centres on the app column (was full-width
+     stretched between 481–767px viewports). */
+.home-strip{z-index:30}
+#views #view-timeline{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 156px)}
+.mpc-half .mpc-av{flex:none}
+.stat-cell>span:last-child{color:var(--muted)}
+#view-home .hero .who{-webkit-text-fill-color:transparent}
+@media (max-width:380px){
+  .qotd-head{flex-wrap:wrap}
+  #qotdCard .qotd-ask{margin-left:auto}
+}
+@media (min-width:540px){
+  .install-bar{left:50%;right:auto;transform:translateX(-50%);width:min(456px,calc(100vw - 24px))}
+}
