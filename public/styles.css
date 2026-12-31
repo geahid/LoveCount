@@ -2544,3 +2544,10 @@ html[data-theme="evening"] .wp-prev { background-color: #372741; }
 html[data-theme="evening"] .wrapped-year { color: #c4b5fd; }
 html[data-theme="evening"] .twin-stats > div { background: #372a52; }
 html[data-theme="evening"] .tl-chips button { background: #372741; border-color: #4c3757; }
+
+/* v64 radial fan spacing: the fan offsets were too tight — circles nearly
+   touched and the Photo/Voice labels hung down into the Message/Note
+   circles. Offsets widened in index.html; icons locked square (flex item
+   shrink + aspect-ratio) so they always render as perfect circles. */
+.radial-ic { flex: 0 0 auto; aspect-ratio: 1 / 1; }
+.fab { aspect-ratio: 1 / 1; }
