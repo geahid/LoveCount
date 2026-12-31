@@ -107,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v62';
+const APP_VERSION = 'v63';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -2801,7 +2801,7 @@ function renderDays(v, back) {
   v.innerHTML = back + `<h2 class="sec">Our days</h2><div class="card">
     <div class="mood-cal-head"><button type="button" class="mc-nav" data-daynav="-1" aria-label="Previous month">‹</button><div class="mc-title">${title}</div><button type="button" class="mc-nav" data-daynav="1" aria-label="Next month"${off >= 0 ? ' disabled' : ''}>›</button></div>
     <div class="mood-cal">${cells}</div>
-    <div class="mood-cal-legend">pink dot = photos that day · tap a glowing day to relive it</div>
+    <div class="mood-cal-legend">a dot = a memory that day · tap a glowing day to relive it</div>
   </div><div id="dayDetail"></div>`;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   v.querySelectorAll('[data-daynav]').forEach(b => b.onclick = () => { state.dayCalOff = (state.dayCalOff || 0) + (+b.dataset.daynav); renderDays(v, back); });

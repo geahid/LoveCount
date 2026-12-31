@@ -2471,3 +2471,76 @@ html[data-theme="evening"] .stat-cell { background: #33243f; border-color: #4c37
 html[data-theme="evening"] .stat-ic svg { color: #c4b5fd; }
 html[data-theme="evening"] .stat-cell > span:last-child { color: #a79fc0; }
 html[data-theme="evening"] .btn.ghost { border-style: solid; }
+
+/* v63 audit sweep: every other screen still wore scrapbook leftovers —
+   dialog tape, dashed pink mood tiles, cream answer boxes, script/serif
+   chrome type, peach menu tiles, orange accent leaks. No layout changes;
+   colors, borders and fonts only, purple throughout. */
+:root { --card: #ffffff; }
+.lh-dlg::before { display: none !important; }
+.toast::after { display: none !important; }
+.sheet-head::before { background: #ddd3f2; }
+.card-title { font-weight: 700; font-size: 15px; color: var(--ink); letter-spacing: -.01em; margin-bottom: 8px; }
+.row .ic { background: #f1ebfe; }
+.empty { font-family: 'Outfit', sans-serif; font-style: normal; font-size: 14px; }
+.pressed-empty .e svg { color: #a78bfa; filter: none; }
+.day-sep span { font-family: 'Outfit', sans-serif; font-style: normal; font-size: 12.5px; font-weight: 700; letter-spacing: .02em; }
+.viewer-cap { font-family: 'Outfit', sans-serif; font-size: 14.5px; }
+.tl-card .txt, .tl-card:has(.tl-media) .txt { font-family: 'Outfit', sans-serif; font-size: 14.5px; }
+.tl-chips button { border-style: solid; border-color: #e7defa; background: #ffffff; color: var(--ink); }
+.qotd-ans { background: #f6f2ff; }
+.mood-grid2 button { background: #ffffff; border: 2px solid #ece6f8; }
+.mood-grid2 button.on { border-color: #7c3aed; background: #f1ebfe; }
+.mp-hearts button svg { color: #ddd3f2; }
+.mp-hearts button.on svg { color: #7c3aed; }
+.plan-did {
+  font-family: 'Outfit', sans-serif; font-size: 12.5px; font-weight: 700;
+  background: #f6f2ff; border: 1.5px solid #e7defa; color: #6d28d9; padding: 7px 12px;
+}
+.letter-seal { background: radial-gradient(circle at 35% 30%, #a78bfa, #7c3aed 70%); color: #fff; box-shadow: 0 6px 14px -6px rgba(109,40,217,.5); }
+.wyr-head { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+.wyr-btn { background: #f8f5ff; border-color: #e7defa; }
+.wyr-btn.picked { background: #efe9fd; border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.16); }
+#sweetHeart { color: #7c3aed; }
+.wp-prev { background-color: #f6f2ff; }
+body[data-chatbg="sprigs"] #chatScroll, .wp-prev[data-wpp="sprigs"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23a78bfa' stroke-opacity='.4' stroke-width='1.4'%3E%3Cpath d='M18 62 C18 46 22 36 30 28'/%3E%3Cpath d='M24 44 q-9 -2 -11 -11 q9 0 12 7'/%3E%3Cpath d='M30 28 q10 -8 14 -17'/%3E%3Ccircle cx='44' cy='11' r='3'/%3E%3C/g%3E%3C/svg%3E"); }
+body[data-chatbg="hearts"] #chatScroll, .wp-prev[data-wpp="hearts"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M14 22c-2.5-4-9-4-9 1 0 3.5 4 6 9 9 5-3 9-5.5 9-9 0-5-6.5-5-9-1z' fill='%23a78bfa' fill-opacity='.3'/%3E%3Cpath d='M40 44c-2-3.2-7.2-3.2-7.2.8 0 2.8 3.2 4.8 7.2 7.2 4-2.4 7.2-4.4 7.2-7.2 0-4-5.2-4-7.2-.8z' fill='%23a78bfa' fill-opacity='.24'/%3E%3C/svg%3E"); }
+body[data-chatbg="lace"] #chatScroll, .wp-prev[data-wpp="lace"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg fill='%23a78bfa' fill-opacity='.28'%3E%3Ccircle cx='11' cy='11' r='2.4'/%3E%3Ccircle cx='33' cy='11' r='2.4'/%3E%3Ccircle cx='11' cy='33' r='2.4'/%3E%3Ccircle cx='33' cy='33' r='2.4'/%3E%3Ccircle cx='22' cy='22' r='1.6'/%3E%3C/g%3E%3C/svg%3E"); }
+.wp-sw.on { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.16); }
+.map-card { border: 1px solid #efeaf9; }
+.map-place { font-family: 'Outfit', sans-serif; font-size: 19px; font-weight: 800; color: var(--ink); }
+.wrapped-hero { background: linear-gradient(150deg, #f1ebfe, #e6defc); border-color: #e7defa; }
+.wrapped-year { font-family: 'Outfit', sans-serif; font-weight: 800; letter-spacing: -.03em; color: #6d28d9; }
+.wrapped-hl svg { color: #7c3aed; }
+.ttt-cell { background: #f8f5ff; }
+.ttt-cell svg { color: #7c3aed; }
+.ttt-cell.taken.her svg { color: #a78bfa; }
+.mm-card { background: linear-gradient(150deg, #f1ebfe, #e3d9fa); }
+.mm-card.matched { outline-color: #7c3aed; }
+.duel-cap { background: #f6f2ff; }
+.twin-stats > div { background: #f6f2ff; }
+.exp-settle { background: #f6f2ff; }
+.wl-tog { border-color: #c4b5fd; }
+.wl-row.seen .wl-tog { background: #7c3aed; border-color: #7c3aed; }
+.dc-dot { background: #c4b5fd; }
+.dc-dot.ph { background: #7c3aed; }
+.poll-opt.picked { border-color: #7c3aed; }
+.poll-fill { background: linear-gradient(90deg, rgba(124,58,237,.16), rgba(124,58,237,.30)); }
+.poll-pct { color: #6d28d9; }
+.mp-btn { border-color: #e7defa; }
+.media-pick .mp-art svg.mp-big { color: #7c3aed; }
+.cal-ics { color: #6d28d9; }
+.undo-bar button { background: #7c3aed; }
+#tlJumpAll { border-style: solid; border-color: #e7defa; color: #6d28d9; }
+.mtp-m.on, .mtp-y.on { background: #7c3aed; border-color: #7c3aed; }
+.textsize-btn.on { background: #7c3aed; border-color: #7c3aed; }
+.reply-bar { border-color: #e7defa; }
+.load-older { border-color: #e7defa; }
+html[data-theme="evening"] .mood-grid2 button { border-color: #4c3757; }
+html[data-theme="evening"] .mp-hearts button svg { color: #5d4a70; }
+html[data-theme="evening"] .mp-hearts button.on svg { color: #c4b5fd; }
+html[data-theme="evening"] .plan-did { background: #372a52; border-color: #4c3757; color: #c4b5fd; }
+html[data-theme="evening"] .wp-prev { background-color: #372741; }
+html[data-theme="evening"] .wrapped-year { color: #c4b5fd; }
+html[data-theme="evening"] .twin-stats > div { background: #372a52; }
+html[data-theme="evening"] .tl-chips button { background: #372741; border-color: #4c3757; }
