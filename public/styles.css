@@ -4139,3 +4139,25 @@ html[data-theme="evening"] #view-home .today-sheet .otd-card{background:#2b2140;
 html[data-theme="evening"] #view-home .mood-who{background:#2b2140;border-color:var(--line-2)}
 html[data-theme="evening"] #view-chat .chat-head2{background:#2b2140;border-color:var(--line-2)}
 html[data-theme="evening"] #view-chat .chat-input{background:#2b2140;border-color:var(--line-2)}
+
+/* ═══ v75 FIX: chat head white-on-white + squashed avatars; hero text contrast ═══
+   Root causes: an older ID-scoped rule (line ~2642) forces .ch2-name/.ch2-sub/
+   .ch2-btn white for the old purple-gradient head — invisible on the v74 white
+   card. And .avatar.av-him/her flex-basis:28px (line ~386) overrode the v71
+   52px width, squeezing header avatars into tall ovals. Hero texts (.hh-days
+   #241d33, .hh-together grape, .hh-sub brown) were likewise dark-on-plum. */
+#view-chat .chat-head2{display:flex;flex-direction:row;align-items:center;gap:12px;height:auto;min-height:0;padding:10px 14px;margin:10px 12px 4px;border:1.5px solid var(--line-2);border-radius:18px;background:#fffdf8;box-shadow:var(--shadow)}
+#view-chat .ch2-avas{flex:none;display:flex;align-items:center;position:relative}
+#view-chat .ch2-avas .avatar{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;border:2.5px solid #fff;background:#e9e2fb;display:grid;place-items:center;box-shadow:0 3px 8px -3px rgba(60,30,90,.4)}
+#view-chat .ch2-avas .av-her{margin-left:-14px}
+#view-chat .ch2-avas .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+#view-chat .ch2-heart{color:#e11d63;background:#fff}
+#view-chat .ch2-meta{flex:1;min-width:0;text-align:left;margin:0}
+#view-chat .ch2-name{color:var(--ink);font-size:17px}
+#view-chat .ch2-sub{color:var(--muted)}
+#view-chat .ch2-btn{position:static;flex:none;width:38px;height:38px;background:#f3eefe;border:1.5px solid var(--line-2);color:#6d28d9;box-shadow:none}
+html[data-theme="evening"] #view-chat .ch2-btn{background:#352452;border-color:var(--line-2);color:#c4b5fd}
+#view-chat .chat-input .pill{background:transparent;border:none;box-shadow:none}
+#view-home .hh-days{color:#ffffff;text-shadow:0 2px 16px rgba(46,16,101,.5)}
+#view-home .hh-together{color:#ffd9ec}
+#view-home .hh-sub{color:#ffe9c9}
