@@ -79,7 +79,7 @@ const state = {
   typing: { him: false, her: false },
   seen: { him: 0, her: 0 },
   itemsComplete: true,
-  view: 'home',
+  view: 'chat',
   moreSub: null,
   tlMode: 'timeline', // or 'story'
   tlTag: null, dayCalOff: 0,
@@ -107,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v72';
+const APP_VERSION = 'v74';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -1204,7 +1204,7 @@ function applyDeepLink() {
 async function connect() {
   armSplashFailsafe();
   try { await loadAll(); }
-  finally { renderAll(); }
+  finally { renderAll(); lhApplyView(state.view, state.moreSub); }
   connectLive();
   applyDeepLink();
   checkMonthsaryLocal();
@@ -1606,7 +1606,7 @@ function renderHome() {
 
   v.innerHTML = `
     ${msBanner}
-    ${roundHtml}${greetHtml}${eveHtml}
+    ${roundHtml}<div class="home-toprow">${greetHtml}${streakHtml}</div>${eveHtml}
     <div class="dash-top">
     <div class="hero home-hero"${state.roomObj && state.roomObj.cover ? ` style="background-image:linear-gradient(120deg,rgba(88,28,180,.80),rgba(109,40,217,.66) 55%,rgba(124,58,237,.72)),url('${esc(mediaUrlOf(state.roomObj.cover))}');background-size:cover;background-position:center"` : ''}>
       <div class="home-hero-art" aria-hidden="true" data-heroart="${new Date().getUTCMonth()}">${seasonalHeroArt(new Date().getUTCMonth(), days)}</div>
@@ -1617,7 +1617,6 @@ function renderHome() {
       <div class="hh-sub">our little corner of forever </div>
     </div>
     </div>
-    ${quicklineHtml}
     <div class="home-bento">
     <div class="ring-wrap">
       <svg viewBox="0 0 200 200">
@@ -1634,7 +1633,6 @@ function renderHome() {
       </div>
     </div>
     <div class="home-bento-r">
-      ${streakHtml}
       ${nextPlanHtml}
     </div>
     </div>
@@ -1656,10 +1654,11 @@ function renderHome() {
       </div>
     </div>
     </div>
-    ${(()=>{ try { const chDone = state.items.some(i => i.type === 'photo' && i.from === ME() && (i.happened_on || '') === qotdDayStr() && (i.caption || '').includes('Daily challenge')); return `<div class="home-card home-challenge-card">${ic('star', 'ic-sm')}<div class="hc-body"><div class="hc-title">Today’s photo challenge</div><div class="hc-sub">${esc(challengePromptForToday())}${chDone ? ' — done today ✓' : ''}</div></div></div>`; } catch { return ''; } })()}
     ${qotdCard}
+    ${(()=>{ try { const chDone = state.items.some(i => i.type === 'photo' && i.from === ME() && (i.happened_on || '') === qotdDayStr() && (i.caption || '').includes('Daily challenge')); return `<div class="home-card home-challenge-card">${ic('star', 'ic-sm')}<div class="hc-body"><div class="hc-title">Today’s photo challenge</div><div class="hc-sub">${esc(challengePromptForToday())}${chDone ? ' — done today ✓' : ''}</div></div></div>`; } catch { return ''; } })()}
     ${otdHtml}
     </div>
+    ${quicklineHtml}
     <h2 class="sec">Recent memories <small>tap a polaroid</small><button type="button" class="sec-all" id="homeSeeAll">See all →</button></h2>
     <div id="homeRecent"></div>
     ${homeStrip}

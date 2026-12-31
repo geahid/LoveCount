@@ -50,11 +50,11 @@
 
     <main class="views" id="views">
       <!-- HOME -->
-      <section class="view" id="view-home" data-view="home"></section>
+      <section class="view" id="view-home" data-view="home" hidden></section>
       <!-- TIMELINE -->
       <section class="view" id="view-timeline" data-view="timeline" hidden></section>
       <!-- CHAT -->
-      <section class="view" id="view-chat" data-view="chat" hidden></section>
+      <section class="view" id="view-chat" data-view="chat"></section>
       <!-- MORE -->
       <section class="view" id="view-more" data-view="more" hidden></section>
     </main>
@@ -73,18 +73,18 @@
     </div>
 
     <nav class="navbar">
-      <button class="nav-btn on" data-go="home">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9h14v-9"/></svg>
-        <span>Home</span>
+      <button class="nav-btn on" data-go="chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H9l-5 4z"/></svg>
+        <span>Chat</span>
+        <span class="nav-badge" id="chatBadge" hidden></span>
       </button>
       <button class="nav-btn" data-go="timeline">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="16" rx="2.4"/><path d="M3.5 9h17M8 3v3M16 3v3"/></svg>
         <span>Timeline</span>
       </button>
-      <button class="nav-btn" data-go="chat">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H9l-5 4z"/></svg>
-        <span>Chat</span>
-        <span class="nav-badge" id="chatBadge" hidden></span>
+      <button class="nav-btn" data-go="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9h14v-9"/></svg>
+        <span>Us</span>
       </button>
       <button class="nav-btn" data-go="more">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>

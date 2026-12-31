@@ -82,7 +82,7 @@ test('boots instantly from phone cache while the network hangs', async () => {
   try {
     await waitFor(() => w.document.getElementById('bootSplash').hidden === true, 3000, 'splash to clear from cache');
     assert.equal(w.document.getElementById('app').hidden, false);
-    assert.ok(w.document.getElementById('homeDays'), 'home should render from cache');
+    assert.ok(w.document.getElementById('chatText'), 'chat (landing) should render from cache');
     assert.deepEqual(errors, []);
   } finally { w.close(); }
 });
@@ -92,7 +92,7 @@ test('boots normally when the network is healthy', async () => {
   try {
     await waitFor(() => w.document.getElementById('bootSplash').hidden === true, 5000, 'splash to clear after loadAll');
     assert.equal(w.document.getElementById('app').hidden, false);
-    assert.ok(w.document.getElementById('homeDays'));
+    assert.ok(w.document.getElementById('chatText'));
     assert.deepEqual(errors, []);
   } finally { w.close(); }
 });
