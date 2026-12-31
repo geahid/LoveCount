@@ -3614,3 +3614,68 @@ html[data-theme="evening"] .sr-txt mark { background: rgba(139,92,246,.45); colo
 .ttt-cell.taken { cursor: default; }
 .challenge-prompt { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 20px; font-weight: 600; text-align: center; color: var(--ink); line-height: 1.4; padding: 6px 8px 2px; }
 .challenge-state { font-size: 13px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+/* ══════════════════════════════════════════════════════════
+   v72 — evening-mode fixes from on-device screenshots:
+   wordmark fill, greeting breathing room, ring card fit,
+   stray borders off, solid navbar, couple avatar bounds,
+   hero art on, plus scoped reinforcements over v68 rules.
+   ══════════════════════════════════════════════════════════ */
+/* wordmark: base gradient-text left a near-black fill on dark themes */
+.topbar .brand-name { background: none; -webkit-text-fill-color: #7c3aed; color: #7c3aed; }
+html[data-theme="evening"] .topbar .brand-name { -webkit-text-fill-color: #c4b5fd; color: #c4b5fd; }
+html[data-theme="evening"] .topbar #searchBtn { color: #c4b5fd; background: #2c2138; }
+.topbar { overflow: visible; }
+.topbar .top-actions { flex: 0 0 auto; }
+.topbar .top-couple { position: relative; width: 50px; height: 44px; min-width: 50px; padding: 0; background: none; border: none; flex: 0 0 auto; }
+.topbar .top-couple .tc-av { width: 30px; height: 30px; top: 7px; }
+.topbar .top-couple .tc-av:first-child { left: 1px; }
+.topbar .top-couple .tc-av.tc-b { right: 1px; }
+
+/* greeting: generous line boxes so glyphs never clip */
+#view-home .home-greet { margin: 16px 2px 14px; line-height: 1.3; overflow: visible; }
+#view-home .home-greet .hg-time { display: block; line-height: 1.35; }
+#view-home .home-greet .hg-name { line-height: 1.15; padding-top: 2px; }
+
+/* hero: art back on, slightly shorter, softer scrim */
+#view-home .home-hero { min-height: 216px; }
+#view-home .home-hero::after { background: linear-gradient(180deg, rgba(46,16,101,0) 45%, rgba(46,16,101,.5)); }
+#view-home .home-hero .home-hero-art { display: block; }
+#view-home .home-hero .home-hero-art svg { width: 100%; height: 100%; }
+
+/* kill stray component borders from older blocks */
+#view-home .quickline { border: none; }
+#view-home .ql-item { border: none; }
+#view-home .streak-chip { border: none; margin: 0; align-self: stretch; }
+#view-home .next-plan-card { border: none; }
+#view-home .np-head span { text-transform: none; letter-spacing: normal; color: var(--ink); font-weight: 800; }
+#view-home .np-diff { white-space: nowrap; width: fit-content; }
+
+/* ring card: palette-true surface, bigger ring, text that fits inside it */
+#view-home .ring-wrap { background: var(--card); border: none; padding: 16px 8px 14px; }
+html[data-theme="evening"] #view-home .ring-wrap { background: #2c2138; }
+#view-home .ring-wrap svg { width: 148px; height: 148px; }
+#view-home .ring-center { top: 16px; height: 148px; transform: none; padding: 0 4px; }
+#view-home .ring-pct { font-size: 21px; }
+#view-home .ring-label { font-size: 9px; letter-spacing: .04em; }
+#view-home .ring-date { font-size: 15px; }
+#view-home .ring-sub { font-size: 10px; }
+#view-home .ring-anni { font-size: 9px; margin-top: 1px; }
+#view-home .ring-bg { stroke: #e7dcfb; }
+html[data-theme="evening"] #view-home .ring-bg { stroke: rgba(167,139,250,.28); }
+
+/* navbar: fully solid so content never ghosts through it */
+.navbar { background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* scoped reinforcements over v68-era rules */
+#view-chat .chat-head2 { background: transparent; border-bottom: none; box-shadow: none; }
+#view-chat .chat-input .pill { background: var(--card); border: 1.5px solid var(--line); border-radius: 999px; }
+#view-chat .bubble { border-radius: 20px; }
+#view-chat .bubble-row.me .bubble { background: linear-gradient(150deg, #9d6bff, #7c3aed); color: #fff; }
+#view-chat .bubble-row.them .bubble { background: var(--card); color: var(--ink); }
+#composeSheet .compose-tabs button { background: var(--card); border: 1.5px solid var(--line); color: var(--muted); border-radius: 999px; }
+#composeSheet .compose-tabs button.on { background: linear-gradient(150deg, #a855f7, #7c3aed); color: #fff; border-color: transparent; }
+#composeSheet .media-pick { border: 2px dashed #c4b5fd; background: #faf8ff; }
+html[data-theme="evening"] #composeSheet .media-pick { background: #241a33; }
+#viewer .viewer-x { background: rgba(24,10,40,.44); border: 1.5px solid rgba(255,255,255,.42); color: #fff; }
+#viewer .viewer-stage img { max-width: none; max-height: none; }
