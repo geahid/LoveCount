@@ -2551,3 +2551,10 @@ html[data-theme="evening"] .tl-chips button { background: #372741; border-color:
    shrink + aspect-ratio) so they always render as perfect circles. */
 .radial-ic { flex: 0 0 auto; aspect-ratio: 1 / 1; }
 .fab { aspect-ratio: 1 / 1; }
+
+/* v65 radial arc: the fan buttons were not on a circle around the +.
+   The item box is now exactly the icon box and the label hangs below it
+   absolutely, so each icon center lands precisely on its offset: all four
+   at radius 142px from the FAB center, angles -60/-20/+20/+60 degrees. */
+.radial-item { display: block; width: 54px; height: 54px; }
+.radial-lb { position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); }
