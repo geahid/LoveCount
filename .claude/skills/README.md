@@ -19,6 +19,7 @@ Installed skills:
 | `research` | A fact from outside the repo decides the approach |
 | `tdd` | Building or fixing behavior test-first, at agreed seams |
 | `diagnosing-bugs` | Something is broken/slow/flaky — loop first, theory second |
+| `fixing-layout` | Anything overlapping/clipped/squashed/misaligned, fixed bars covering content, or responsive breaks — cascade-first diagnosis, both-theme twins, screenshot gate |
 | `code-review` | Reviewing a branch/PR against standards and the request |
 | `codebase-design` | Deciding where a seam/module boundary belongs |
 | `domain-modeling` | Sharpening terms (`GLOSSARY.md`) or recording an ADR |
