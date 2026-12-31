@@ -32,7 +32,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(app, /__lhBooted/, 'app must signal boot-guard.js');
   assert.match(app, /loading="lazy"/, 'timeline/chat images must lazy-load');
   assert.match(app, /object\/public\//, 'media fallback URL for unsigned paths');
-  assert.match(app, /APP_VERSION = 'v74'/);
+  assert.match(app, /APP_VERSION = 'v75'/);
   assert.match(app, /recent-rail/, 'home recent moments render as a polaroid rail');
   assert.match(app, /home-pair/, 'home mood + next plan sit as a pair');
   assert.match(app, /qotdSurprise/, 'question card gets a Surprise me action');
@@ -172,7 +172,7 @@ test('syntax and shipped security contracts', () => {
   assert.match(read('public/boot-guard.js'), /lhFixOverlay/);
 
   const sw = read('public/sw.js');
-  assert.match(sw, /babiii-v74/);
+  assert.match(sw, /babiii-v75/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 
