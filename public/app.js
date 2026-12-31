@@ -107,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v70';
+const APP_VERSION = 'v71';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -1078,6 +1078,7 @@ let pinEntry = '';
 let pinWho = 'him';
 function paintPin() {
   document.querySelectorAll('#obWho .who-card').forEach(b => b.classList.toggle('on', b.dataset.who === pinWho));
+  const wnEl = $('obWhoName'); if (wnEl) wnEl.textContent = OUR_NAMES[pinWho] || pinWho;
   document.querySelectorAll('#pinDots span').forEach((d, i) => d.classList.toggle('filled', i < pinEntry.length));
 }
 let unlockBusy = false;
@@ -1161,6 +1162,10 @@ async function enterAs(who, opt = {}) {
     const b = e.target.closest('[data-pin]'); if (!b) return;
     pinPress(b.dataset.pin);
   });
+  const fpBtn = $('pinFp');
+  if (fpBtn) fpBtn.addEventListener('click', () => { buzz(18); const h = $('obHint'); if (h) h.textContent = 'Fingerprint unlock is not set up on this phone — your PIN works just fine '; });
+  const fgBtn = $('obForgot');
+  if (fgBtn) fgBtn.addEventListener('click', () => { buzz(18); const h = $('obHint'); if (h) h.textContent = 'No worries — ask your partner, or sign in again after clearing this phone from Settings '; });
   document.addEventListener('keydown', e => {
     if (getComputedStyle($('onboardCard')).display === 'none') return;
     if (/^\d$/.test(e.key)) pinPress(e.key);
@@ -1384,6 +1389,8 @@ function renderAll() {
 function paintBrand() {
   if (!state.roomObj) return;
   $('brandSub').textContent = NAME('him') + ' & ' + NAME('her');
+  const tc = $('topCouple');
+  if (tc) tc.innerHTML = '<span class="tc-av">' + avatarHtml('him') + '</span><span class="tc-av tc-b">' + avatarHtml('her') + '</span>';
 }
 function paintPresence() {
   const on = state.presence[OTHER(ME())];
@@ -1551,6 +1558,11 @@ function renderHome() {
   const otdItems = state.items.filter(i => !isGhost(i) && (i.happened_on || '').slice(5) === mdToday && (i.happened_on || '') < todayQ)
     .sort((a, b) => b.created_at - a.created_at).slice(0, 3);
   const otdHtml = otdItems.length ? `<div class="otd-card" id="otdCard"><div class="otd-head">${ic('heart', '', true)} On this day, in our story</div>${otdItems.map(it => `<div class="otd-row" data-otd="${it.id}" role="button"><span class="otd-when">${esc(fmtDay(it.created_at))}</span><span class="otd-txt">${esc(previewOf(it))}</span></div>`).join('')}</div>` : '';
+  const quicklineHtml = `<div class="quickline">
+      <button type="button" class="ql-item" data-q="photo">${ic('camera', 'ic-sm')}<span class="ql-c">${memories}${plus}</span><span class="ql-l">memories</span></button>
+      <button type="button" class="ql-item" data-q="chat">${ic('chat', 'ic-sm')}<span class="ql-c">${msgs}${plus}</span><span class="ql-l">messages</span></button>
+      <button type="button" class="ql-item" data-q="all">${ic('mic', 'ic-sm')}<span class="ql-c">${voice + notes}${plus}</span><span class="ql-l">notes &amp; voice</span></button>
+    </div>`;
   const homeStrip = `<div class="home-strip" id="homeStrip" role="button" aria-label="Days together — tap to go back to the top"><span class="hs-days">${num(days)} days together</span><span class="hs-heart">${ic('heart', '', true)}</span><span class="hs-faces">${stripFace(himMood)}${stripFace(herMood)}</span></div>`;
   const qotdCard = `<div class="qotd-card" id="qotdCard">
       <div class="qotd-head"><span class="qotd-head-t">${ic('help', 'ic-sm')} Question of the day</span><button type="button" class="qotd-ask" id="qotdAsk" aria-label="Ask your own question for today">${ic('pen', 'ic-sm')} ${qTodayInfo.custom ? 'Change question' : 'Ask your own'}</button></div>
@@ -1562,7 +1574,7 @@ function renderHome() {
     </div>`;
   const hNow = new Date().getHours();
   const greetTxt = (hNow >= 18 || hNow < 5) ? 'Good evening' : hNow >= 12 ? 'Good afternoon' : 'Good morning';
-  const greetHtml = `<div class="home-greet">${greetTxt}, ${esc(NAME(ME()).split(' ')[0])}</div>`;
+  const greetHtml = `<div class="home-greet"><span class="hg-time">${greetTxt},</span><span class="hg-name">${esc(NAME(ME()).split(' ')[0])}</span></div>`;
   let eveHtml = '';
   {
     const startD = state.roomObj && state.roomObj.start;
@@ -1584,9 +1596,9 @@ function renderHome() {
     if (streakN > 2 && streakN > prevStreak) streakGrew = true;
     if (streakN > prevStreak) localStorage.setItem('lh.streakSeen', String(streakN));
   } catch {}
-  const streakHtml = streakN >= 2 ? `<div class="streak-chip${streakGrew ? ' bloom' : ''}">${ic('heart', '', true)} ${streakN}-day streak</div>` : '';
+  const streakHtml = `<div class="streak-chip${streakGrew ? ' bloom' : ''}" id="streakChip" role="button" aria-label="Your love streak"><span class="streak-ic">${ic('heart', '', true)}</span><span class="streak-t"><b>${streakN >= 1 ? streakN + '-day streak' : 'Start your streak'}</b><small>${streakN >= 2 ? 'keep it glowing' : streakN === 1 ? 'day one — say hi today' : 'one little hello a day'}</small></span><span class="streak-chev">›</span></div>`;
   const npInfo = nextPlanInfo();
-  const nextPlanHtml = npInfo ? `<div class="next-plan next-plan-card" id="nextPlanCard" role="button"><div class="np-head">${ic('bell', 'ic-sm')}<span>Next plan</span>${ic('heart', 'ic-sm', true)}</div><div class="np-date">${esc(npInfo.atPretty)}</div><div class="np-title">${esc(npInfo.title)}</div><span class="np-diff">${npInfo.diff <= 0 ? 'today — enjoy!' : 'in ' + npInfo.diff + ' day' + (npInfo.diff === 1 ? '' : 's')}</span></div>` : `<div class="next-plan next-plan-card np-empty" id="nextPlanCard" role="button"><div class="np-head">${ic('bell', 'ic-sm')}<span>Next plan</span>${ic('heart', 'ic-sm', true)}</div><div class="np-title">Nothing planned yet</div><span class="np-diff">tap to plan something sweet</span></div>`;
+  const nextPlanHtml = npInfo ? `<div class="next-plan next-plan-card" id="nextPlanCard" role="button"><div class="np-head">${CAL_SVG}<span>Next plan</span>${ic('heart', 'ic-sm', true)}</div><div class="np-date">${esc(npInfo.atPretty)}</div><div class="np-title">${esc(npInfo.title)}</div><span class="np-diff">${npInfo.diff <= 0 ? 'today — enjoy!' : 'in ' + npInfo.diff + ' day' + (npInfo.diff === 1 ? '' : 's')}</span></div>` : `<div class="next-plan next-plan-card np-empty" id="nextPlanCard" role="button"><div class="np-head">${CAL_SVG}<span>Next plan</span>${ic('heart', 'ic-sm', true)}</div><div class="np-title">Nothing planned yet</div><span class="np-diff">tap to plan something sweet</span></div>`;
   const recap = monthRecap();
   const recapCell = (icn, n, l) => `<div class="stat-cell"><span class="stat-ic">${icn}</span><b>${num(n)}</b><span>${l}</span></div>`;
   const recapHtml = recap && recap.dom <= 10 && localStorage.getItem('lh.recapOff') !== recap.prefix ? `<div class="recap-card" id="recapCard"><button type="button" class="recap-x" id="recapX" aria-label="Dismiss recap">✕</button><div class="recap-head">${ic('star', 'ic-sm')} ${esc(recap.monthName)} in our story</div><div class="stat-grid">${recapCell(ic('camera'), recap.photos, 'photos')}${recapCell(ic('chat'), recap.messages, 'messages')}${recapCell(ic('mic'), recap.voice, 'voice notes')}${recapCell(ic('mail'), recap.notes, 'love notes')}${recapCell(ic('moon'), recap.late, 'late-night')}${recap.topMood ? `<div class="stat-cell"><span class="stat-ic">${moodFaceSVG(recap.topMood, 'stat-face')}</span><b>top mood</b><span>last month</span></div>` : ''}</div>${recap.busiestPretty ? `<div class="recap-foot">Our busiest day was ${esc(recap.busiestPretty)}</div>` : ''}</div>` : '';
@@ -1603,8 +1615,10 @@ function renderHome() {
       <div class="hh-avs"><span class="avatar av-him">${avatarHtml('him')}</span><span class="hh-heart">${ic('heart', '', true)}</span><span class="avatar av-her">${avatarHtml('her')}</span></div>
       <div class="who">${esc(NAME('him'))} <b>&</b> ${esc(NAME('her'))}</div>
       <div class="hh-sub">our little corner of forever </div>
-      ${streakHtml}
     </div>
+    </div>
+    ${quicklineHtml}
+    <div class="home-bento">
     <div class="ring-wrap">
       <svg viewBox="0 0 200 200">
         <defs><linearGradient id="rg" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
@@ -1613,11 +1627,17 @@ function renderHome() {
       </svg>
       <div class="ring-center">
         <div class="ring-pct">${progressPct}%</div>
-        <div class="ring-label">of the way to our next monthsary</div>
+        <div class="ring-label">Next monthsary</div>
+        <div class="ring-date">${ms ? ms.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—'}</div>
+        <div class="ring-sub">${ms ? 'in ' + daysUntil(ms) + ' day' + (daysUntil(ms) === 1 ? '' : 's') : 'set your day in Profile'}</div>
+        ${an ? `<div class="ring-anni">Anniversary · ${an.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div>` : ''}
       </div>
     </div>
+    <div class="home-bento-r">
+      ${streakHtml}
+      ${nextPlanHtml}
     </div>
-    ${countdownHtml}
+    </div>
     ${recapHtml}
     <div class="today-sheet">
     <div class="home-pair">
@@ -1627,24 +1647,18 @@ function renderHome() {
         ${[['him', himMood], ['her', herMood]].map(([w, m]) => `
         <div class="mood-who">
           <div class="mood-av avatar av-${w}">${avatarHtml(w)}</div>
-          <div class="mood-name">${esc(NAME(w))}</div>
           <div class="mood-emoji">${m ? moodHtml(m.emoji, 'home-face') : '<span class="mood-none">·</span>'}</div>
+          <div class="mood-who-t"><div class="mood-word">${m && parseMood(m.emoji) && parseMood(m.emoji).id ? esc(MOOD_BY_ID[parseMood(m.emoji).id].label) : '—'}</div><div class="mood-name">${esc(NAME(w))}</div></div>
           ${m && parseMood(m.emoji) && parseMood(m.emoji).intensity ? `<div class="mood-hearts">${moodHeartsHtml(parseMood(m.emoji).intensity)}</div>` : ''}
           ${m && m.note ? `<div class="mood-note">“${esc(m.note)}”</div>` : ''}
           <div class="mood-when">${m ? fmtDay(m.at) : 'no mood yet'}</div>
         </div>`).join('')}
       </div>
     </div>
-    ${nextPlanHtml}
     </div>
     ${(()=>{ try { const chDone = state.items.some(i => i.type === 'photo' && i.from === ME() && (i.happened_on || '') === qotdDayStr() && (i.caption || '').includes('Daily challenge')); return `<div class="home-card home-challenge-card">${ic('star', 'ic-sm')}<div class="hc-body"><div class="hc-title">Today’s photo challenge</div><div class="hc-sub">${esc(challengePromptForToday())}${chDone ? ' — done today ✓' : ''}</div></div></div>`; } catch { return ''; } })()}
     ${qotdCard}
     ${otdHtml}
-    </div>
-    <div class="quickline">
-      <button type="button" class="ql-item" data-q="photo">${ic('camera', 'ic-sm')}<span class="ql-c">${memories}${plus}</span><span class="ql-l">memories</span></button>
-      <button type="button" class="ql-item" data-q="chat">${ic('chat', 'ic-sm')}<span class="ql-c">${msgs}${plus}</span><span class="ql-l">messages</span></button>
-      <button type="button" class="ql-item" data-q="all">${ic('mic', 'ic-sm')}<span class="ql-c">${voice + notes}${plus}</span><span class="ql-l">notes &amp; voice</span></button>
     </div>
     <h2 class="sec">Recent memories <small>tap a polaroid</small><button type="button" class="sec-all" id="homeSeeAll">See all →</button></h2>
     <div id="homeRecent"></div>
@@ -1657,6 +1671,7 @@ function renderHome() {
   }));
   $('homeMoods').addEventListener('click', () => { state.moreSub = 'moods'; goView('more'); });
   const npcEl = $('nextPlanCard'); if (npcEl) npcEl.onclick = () => { state.moreSub = 'plans'; goView('more'); };
+  const stcEl = $('streakChip'); if (stcEl) stcEl.onclick = () => goView('chat');
   const rxEl = $('recapX'); if (rxEl) rxEl.onclick = e => { e.stopPropagation(); try { localStorage.setItem('lh.recapOff', recap ? recap.prefix : ''); } catch {} const rc = $('recapCard'); if (rc) rc.remove(); };
   v.querySelectorAll('[data-otd]').forEach(el => { el.onclick = () => jumpToItem(el.dataset.otd); });
   const hhHeart = v.querySelector('.hh-heart');
@@ -1791,7 +1806,7 @@ function renderTimeline() {
   state.items.filter(i => !isGhost(i)).forEach(it => itemTags(it).forEach(t => { tagCounts[t] = (tagCounts[t] || 0) + 1; }));
   const topTags = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a]).slice(0, 8);
   const head = `<div class="tl-head">
-      <div style="font-weight:700;font-size:15px">Our timeline</div>
+      <div class="tl-title">Our story</div>
       <div class="seg" id="tlSeg">
         <button data-m="timeline" class="${state.tlMode === 'timeline' ? 'on' : ''}">Newest</button>
         <button data-m="story" class="${state.tlMode === 'story' ? 'on' : ''}">Story</button>
@@ -1853,7 +1868,7 @@ function renderTimeline() {
     jFab.type = 'button'; jFab.className = 'tl-jump-fab'; jFab.id = 'tlJumpFab';
     jFab.setAttribute('aria-label', 'Jump to an older month');
     const nk = keys[1];
-    jFab.innerHTML = `<span class="tlf-m">${esc(new Date(addMonthsStr(start, nk) + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', year: '2-digit' }))}</span><span class="tlf-s">older</span>`;
+    jFab.innerHTML = CAL_SVG + `<span class="tlf-m">${esc(new Date(addMonthsStr(start, nk) + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', year: '2-digit' }))}</span>`;
     jFab.onclick = () => { const gEl = document.getElementById('tlg-' + nk); if (gEl) gEl.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); buzz(8); };
     v.appendChild(jFab);
   }
@@ -2103,6 +2118,8 @@ function wireChatShell() {
   ta.addEventListener('blur', () => setTyping(false));
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
   $('chatSend').addEventListener('click', sendChat);
+  const chipsEl = $('chatChips');
+  if (chipsEl) chipsEl.addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (!b) return; ta.value = b.dataset.chip; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; paintSend(); sendChat(); });
   const downBtn = $('chatDown');
   // Only genuine gestures change stick/anchor state; programmatic pinning and
   // browser scroll-anchoring must not fight their own fixes.
@@ -2248,6 +2265,7 @@ function renderChat() {
     <div class="chat-scroll" id="chatScroll"></div><button class="chat-down" id="chatDown" aria-label="Scroll to newest messages">↓</button>
     <div class="reply-bar" id="replyBar" hidden><span>↩</span><span class="rb-txt" id="replyBarText"></span><button type="button" id="replyCancel" aria-label="Cancel reply">✕</button></div>
     <div class="outbox-pill" id="outboxPill" hidden></div>
+    <div class="chat-chips" id="chatChips"><button type="button" data-chip="Good morning">Good morning</button><button type="button" data-chip="Miss you">Miss you</button><button type="button" data-chip="Thinking of you">Thinking of you</button><button type="button" data-chip="Love you">Love you</button></div>
     <div class="chat-input">
       <div class="pill">
         <button type="button" class="oi-in" id="chatAttach" aria-label="Send a photo or video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.6"/></svg></button>
@@ -2537,6 +2555,7 @@ function toggleEvening() {
 }
 function renderMore() {
   const v = $('view-more');
+  v.dataset.sub = state.moreSub || 'menu';
   if (!state.moreSub) {
     const startPrettyMore = state.roomObj && state.roomObj.start ? new Date(state.roomObj.start + 'T00:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : 'our first day';
     const rowMore = (go, icon, t, s) => `<div class="row" data-go="${go}"><div class="ic">${icon}</div><div class="body"><div class="t">${t}</div><div class="s">${s}</div></div><div class="chev">›</div></div>`;
@@ -2659,7 +2678,11 @@ function renderMapPage(v, back) {
       const hero = list[0];
       return `<div class="map-card"><button type="button" class="map-hero" data-open="${hero.id}"><img src="${esc(mediaUrlOf(hero.thumb || hero.media))}" data-mp="${esc(hero.thumb || hero.media)}" loading="lazy" decoding="async" alt=""></button><div class="map-info"><div class="map-place">${esc(pl)}</div><div class="muted map-count">${list.length} moment${list.length === 1 ? '' : 's'} · last ${fmtDay(hero.created_at)}</div>${list.length > 1 ? `<div class="map-strip">${list.slice(1, 7).map(x => `<button type="button" data-open="${x.id}"><img src="${esc(mediaUrlOf(x.thumb || x.media))}" data-mp="${esc(x.thumb || x.media)}" loading="lazy" alt=""></button>`).join('')}</div>` : ''}</div></div>`;
     }).join('');
-    body = `<div class="map-wrap">${cards}</div>`;
+    const pinPos = [[15, 64], [38, 28], [57, 60], [77, 30], [28, 80], [66, 82], [87, 66], [50, 16]];
+    const heroByPlace = pl => byPlace[pl].slice().sort((a, b) => b.created_at - a.created_at)[0];
+    const panelPins = places.slice(0, 8).map((pl, i) => { const h = heroByPlace(pl); const pp = pinPos[i % pinPos.length]; return `<button type="button" class="map-pin" style="left:${pp[0]}%;top:${pp[1]}%" data-open="${h.id}" aria-label="${esc(pl)}"><img src="${esc(mediaUrlOf(h.thumb || h.media))}" data-mp="${esc(h.thumb || h.media)}" loading="lazy" alt=""><span>${esc(pl)}</span></button>`; }).join('');
+    const panel = `<div class="map-panel"><svg class="map-routes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 72 C 25 42, 40 56, 52 36 S 78 30, 90 54"/><path d="M15 64 C 34 76, 52 68, 66 82"/></svg>${panelPins}</div><div class="map-listlabel">Places we've been</div>`;
+    body = `<div class="map-wrap">${panel}${cards}</div>`;
   }
   v.innerHTML = back + `<h2 class="sec">Keepsake map</h2>` + body;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
@@ -2692,12 +2715,12 @@ function renderWrapped(v, back) {
   const hourLabel = hh => hh === 0 ? '12am' : hh < 12 ? hh + 'am' : hh === 12 ? '12pm' : (hh - 12) + 'pm';
   const modeHour = (() => { const hh2 = {}; inYear.filter(i => i.type === 'message').forEach(i => { const h = new Date(i.created_at).getHours(); hh2[h] = (hh2[h] || 0) + 1; }); let bh = null, bn = 0; Object.keys(hh2).forEach(k => { if (hh2[k] > bn) { bn = hh2[k]; bh = +k; } }); return bh === null ? '—' : hourLabel(bh); })();
   const nights = inYear.filter(i => i.type === 'message' && new Date(i.created_at).getHours() >= 23).length;
-  const stat = (n, label) => `<div class="wrapped-stat"><b>${n}</b><span>${label}</span></div>`;
+  const stat = (n, label, sub) => `<div class="wrapped-stat"><b>${n}</b><span>${label}</span><small>${sub}</small></div>`;
   const body = `<div class="wrapped-wrap">
     <div class="wrapped-hero"><div class="wrapped-year">${year}</div><div class="wrapped-sub">A year of us, in numbers</div></div>
     <div class="wrapped-grid">
-      ${stat(photos, 'photos sent')}${stat(msgs, 'messages')}${stat(voices, 'voice notes')}${stat(notes, 'love notes')}
-      ${stat(videos, 'videos kept')}${stat(favs, 'favorites')}${stat(places.size, 'places visited')}${stat(nights, 'late-night messages')}
+      ${stat(photos, 'photos sent', 'little pressed moments')}${stat(msgs, 'messages', 'always picked up')}${stat(voices, 'voice notes', 'your voice, my favorite sound')}${stat(notes, 'love notes', 'sealed with love')}
+      ${stat(videos, 'videos kept', 'movies of us')}${stat(favs, 'favorites', 'starred & kept')}${stat(places.size, 'places visited', 'pin by pin')}${stat(nights, 'late-night messages', '3am talks')}
     </div>
     <div class="wrapped-highlights">
       <div class="wrapped-hl">${ic('star', 'ic-sm')} Most-loved month: <b>${esc(monthName)}</b> (${bestN} moments)</div>
@@ -2803,16 +2826,27 @@ function flipCoin(choice) {
   }, 700);
 }
 function renderGamesPage(v, back) {
+  const open0 = state.gamesOpen || 'ttt';
+  const gcard = (id, title, sub, inner) => `<div class="card games-card"><button type="button" class="games-head" data-game="${id}" aria-expanded="${open0 === id}"><span class="games-head-t"><span class="games-title">${title}</span><span class="games-sub">${sub}</span></span><span class="games-chev">›</span></button><div class="games-body" id="gb-${id}" ${open0 === id ? '' : 'hidden'}>${inner}</div></div>`;
   const body = `<div class="games-wrap">
-    <div class="card games-card"><div class="card-title">Tic-tac-toe</div><div id="tttMount">${renderTttHtml()}</div></div>
-    <div class="card games-card"><div class="card-title">Decision coin</div>${tossCoinHtml()}</div>
-    <div class="card games-card"><div class="card-title">Daily photo challenge</div>${renderChallengeHtml()}</div>
-    <div class="card games-card"><div class="card-title">Memory match</div><div id="mmMount">${renderMatchHtml()}</div></div>
-    <div class="card games-card"><div class="card-title">Caption duel</div><div id="duelMount">${renderDuelHtml()}</div></div>
-    <div class="card games-card"><div class="card-title">Scratch a sweet word</div>${scratchHtml()}</div>
+    ${gcard('ttt', 'Tic-tac-toe', 'three in a row, one winner', `<div id="tttMount">${renderTttHtml()}</div>`)}
+    ${gcard('coin', 'Decision coin', 'heads or tails decides', tossCoinHtml())}
+    ${gcard('challenge', 'Daily photo challenge', 'today’s little mission', renderChallengeHtml())}
+    ${gcard('match', 'Memory match', 'find our photo pairs', `<div id="mmMount">${renderMatchHtml()}</div>`)}
+    ${gcard('duel', 'Caption duel', 'one photo, two captions', `<div id="duelMount">${renderDuelHtml()}</div>`)}
+    ${gcard('scratch', 'Scratch a sweet word', 'a foil-covered surprise', scratchHtml())}
   </div>`;
   v.innerHTML = back + `<h2 class="sec">Tiny games</h2>` + body;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
+  v.querySelectorAll('[data-game]').forEach(h => h.onclick = () => {
+    const id = h.dataset.game; const bd = $('gb-' + id); if (!bd) return;
+    const willOpen = bd.hidden;
+    v.querySelectorAll('.games-body').forEach(x => x.hidden = true);
+    v.querySelectorAll('[data-game]').forEach(x => x.setAttribute('aria-expanded', 'false'));
+    if (willOpen) { bd.hidden = false; h.setAttribute('aria-expanded', 'true'); state.gamesOpen = id; }
+    else state.gamesOpen = null;
+    buzz(8);
+  });
   const tttMount = v.querySelector('#tttMount');
   if (tttMount) tttMount.addEventListener('click', e => { const b = e.target.closest('[data-ttt]'); if (b) tttPlay(+b.dataset.ttt); });
   const coinCard = v.querySelector('[data-coin]');
@@ -2840,15 +2874,20 @@ function renderDays(v, back) {
     cells += `<button type="button" class="mc-day dc-day${ds === todayStr() ? ' today' : ''}${list.length ? ' has' : ''}" data-day="${ds}" ${list.length ? '' : 'disabled'}><span class="mc-num">${d}</span>${list.length ? `<span class="dc-dots">${hasP ? '<span class="dc-dot ph"></span>' : ''}<span class="dc-dot"></span></span>` : ''}</button>`;
   }
   const title = anchorDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const mdNow = todayStr().slice(5);
+  const otdList = state.items.filter(i => !isGhost(i) && (i.happened_on || '').slice(5) === mdNow && (i.happened_on || '') < todayStr()).sort((a, b) => b.created_at - a.created_at).slice(0, 4);
+  const otdHtml = otdList.length ? `<div class="card otd-card" style="margin-top:14px"><div class="otd-head">${ic('heart', '', true)} On this day</div>${otdList.map(it => `<div class="otd-row" data-otdday="${it.id}" role="button"><span class="otd-when">${esc(fmtDay(it.created_at))}</span><span class="otd-txt">${esc(previewOf(it))}</span></div>`).join('')}</div>` : '';
   v.innerHTML = back + `<h2 class="sec">Our days</h2><div class="card">
     <div class="mood-cal-head"><button type="button" class="mc-nav" data-daynav="-1" aria-label="Previous month">‹</button><div class="mc-title">${title}</div><button type="button" class="mc-nav" data-daynav="1" aria-label="Next month"${off >= 0 ? ' disabled' : ''}>›</button></div>
     <div class="mood-cal">${cells}</div>
     <div class="mood-cal-legend">a dot = a memory that day · tap a glowing day to relive it</div>
-  </div><div id="dayDetail"></div>`;
+  </div>${otdHtml}<div id="dayDetail"></div>`;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   v.querySelectorAll('[data-daynav]').forEach(b => b.onclick = () => { state.dayCalOff = (state.dayCalOff || 0) + (+b.dataset.daynav); renderDays(v, back); });
+  v.querySelectorAll('[data-otdday]').forEach(el => el.onclick = () => jumpToItem(el.dataset.otdday));
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => {
     const ds = b.dataset.day;
+    v.querySelectorAll('[data-day]').forEach(x => x.classList.toggle('sel', x === b));
     const list = (byDay[ds] || []).slice().sort((a, b2) => a.created_at - b2.created_at);
     const det = $('dayDetail'); if (!det) return;
     const ph = list.filter(i => i.type === 'photo');
@@ -2881,7 +2920,7 @@ function renderLists(v, back) {
   const settle = Math.abs(diff) < 1 ? 'All settled — nobody owes a peso.' : diff > 0 ? `<b>${esc(NAME('her'))}</b> owes <b>${esc(NAME('him'))}</b> ${peso(diff)}` : `<b>${esc(NAME('him'))}</b> owes <b>${esc(NAME('her'))}</b> ${peso(diff)}`;
   const expHtml = exps.length ? exps.map(it => {
     const amt = parseFloat(((it.caption || '').slice(EXP_MARK.length).split('::')[0])) || 0;
-    return `<div class="exp-row"><span class="exp-amt">${peso(amt)}</span><span class="exp-memo">${esc(it.text || '')}</span><span class="exp-by">${esc(NAME(it.from))} paid</span>${it.from === ME() ? `<button type="button" class="wl-del" data-expdel="${it.id}" aria-label="Remove expense">${ic('trash', 'ic-sm')}</button>` : ''}</div>`;
+    return `<div class="exp-row"><span class="exp-av avatar av-${it.from}">${avatarHtml(it.from)}</span><span class="exp-amt">${peso(amt)}</span><span class="exp-memo">${esc(it.text || '')}</span><span class="exp-by">${esc(NAME(it.from))} paid</span>${it.from === ME() ? `<button type="button" class="wl-del" data-expdel="${it.id}" aria-label="Remove expense">${ic('trash', 'ic-sm')}</button>` : ''}</div>`;
   }).join('') : '<div class="muted">No expenses yet — souvenir math lives here.</div>';
   v.innerHTML = back + `<h2 class="sec">Watch & wallet</h2>
   <div class="card"><div class="card-title">Watch together</div>
@@ -2889,7 +2928,7 @@ function renderLists(v, back) {
     <div class="wl-list">${watchHtml}</div>
   </div>
   <div class="card"><div class="card-title">Shared expenses</div>
-    <div class="exp-settle">${settle}</div>
+    <div class="exp-settle"><span>${settle}</span>${Math.abs(diff) >= 1 ? '<button type="button" class="btn primary small" id="expSettleBtn">Settle up</button>' : ''}</div>
     <div class="wl-add"><input type="number" id="expAmt" placeholder="₱ amount" min="1" step="1"><input type="text" id="expMemo" placeholder="what for?" maxlength="120"><button type="button" class="btn primary small" id="expAdd">Log</button></div>
     <div class="exp-list">${expHtml}</div>
     <div class="muted" style="font-size:11px;margin-top:6px">Logged as paid by you. Only your own entries can be removed.</div>
@@ -2930,6 +2969,21 @@ function renderLists(v, back) {
     renderCurrent();
   };
   const ea = $('expAdd'); if (ea) ea.onclick = addExp;
+  const settleBtn = $('expSettleBtn');
+  if (settleBtn) settleBtn.onclick = async () => {
+    const settleAmt = Math.abs(diff); if (!settleAmt) return;
+    const payer = diff > 0 ? 'her' : 'him';
+    const cap = EXP_MARK + settleAmt + '::';
+    const sid = 'local-' + Date.now();
+    mergeItems([{ id: sid, type: 'note', from: payer, text: 'Settled up', caption: cap, happened_on: todayStr(), created_at: Date.now(), reaction: {} }], 'merge');
+    renderCurrent();
+    try {
+      const res = await api('POST', '/api/items', { type: 'note', from: payer, text: 'Settled up', caption: cap, happened_on: todayStr() });
+      if (res && res.item) { state.items = state.items.filter(x => x.id !== sid); mergeItems([res.item], 'merge'); }
+      saveCache(); toast('Settled up '); floatHearts(); buzz([15, 30, 15]);
+    } catch (e) { state.items = state.items.filter(x => x.id !== sid); errbar(e.message); }
+    renderCurrent();
+  };
 }
 const MM_MARK = 'lh.mm::';
 let mmAttempt = 0, mmState = null;
@@ -3102,7 +3156,7 @@ function renderLetters(v, back) {
       <div class="letter-body">${esc(it.text || '')}</div>
     </div>`;
   v.innerHTML = back + `<div class="card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
-      <div style="font-weight:700;font-size:15px">Write a sealed letter</div>
+      <div class="letter-write-t">Write a letter</div>
       <div class="muted" style="font-size:12px">It stays tucked away in Babiii until the day you choose — then it appears here, ready to open.</div>
       <textarea id="letterText" maxlength="4000" placeholder="Dear you…" style="min-height:110px;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px"></textarea>
       <div class="ow-mode-row">
@@ -3196,10 +3250,10 @@ function renderWouldYou(v, back) {
   const theirPick = theirs ? (theirs.caption.split('::')[2] || '') : '';
   const both = !!(myPick && theirPick);
   const btn = (k, txt) => `<button type="button" class="wyr-btn ${myPick === k ? 'picked' : ''}" data-wyr="${k}">${esc(txt)}${both && theirPick === k ? `<span class="wyr-they">${esc(NAME(OTHER(ME())))}</span>` : ''}</button>`;
-  v.innerHTML = back + `<div class="card wyr-card" id="wyrCard">
+  v.innerHTML = back + `<div class="card wyr-card${both && myPick === theirPick ? ' matched' : ''}" id="wyrCard">
     <div class="wyr-head">${ic('heart', '', true)} Would you rather…</div>
     <div class="wyr-sub">${both ? (myPick === theirPick ? 'You picked the same! Mind meld.' : 'Opposites attract — noted!') : myPick ? 'Waiting for ' + esc(NAME(OTHER(ME()))) + ' to choose…' : theirPick ? esc(NAME(OTHER(ME()))) + ' has chosen — your turn!' : 'You each tap a pick on your own phone.'}</div>
-    <div class="wyr-pair">${btn('a', pair[0])}${btn('b', pair[1])}</div>
+    <div class="wyr-pair">${btn('a', pair[0])}<span class="wyr-vs" aria-hidden="true">${ic('heart', '', true)}</span>${btn('b', pair[1])}</div>
     <div class="muted center" style="font-size:11.5px;margin-top:10px">A new pair every day · tap again to change your mind</div>
   </div>`;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
@@ -3250,12 +3304,14 @@ function renderSweets(v, back) {
     <button type="button" id="sweetHeart" aria-label="Another sweet line">${ic('heart', 'sweet-heart', true)}</button>
     <div class="sweet-text" id="sweetText"></div>
     <button type="button" class="btn primary block" id="sweetSend">Send to ${esc(NAME(OTHER(ME())))} in chat</button>
+    <button type="button" class="btn ghost block" id="sweetAnother" style="margin-top:8px">Another one</button>
     <div class="muted center" style="font-size:11.5px;margin-top:8px">Tap the heart for another one</div>
   </div>`;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   const show = () => { const t = $('sweetText'); if (t) { t.textContent = pick(); t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); } };
   show();
   $('sweetHeart').onclick = () => { buzz(12); show(); };
+  const saEl = $('sweetAnother'); if (saEl) saEl.onclick = () => { buzz(12); show(); };
   $('sweetSend').onclick = async () => {
     const line = (($('sweetText') && $('sweetText').textContent) || pick()).trim();
     if (!line) return;
@@ -3271,7 +3327,7 @@ function applyChatBg(k) { try { if (k) document.body.dataset.chatbg = k; else de
 function renderWallpaper(v, back) {
   const opts = [['', 'Pressed paper', 'The classic keepsake page'], ['sprigs', 'Flower sprigs', 'Little pressed stems'], ['hearts', 'Tiny hearts', 'A sprinkling of hearts'], ['lace', 'Lace dots', 'Soft dotted lace']];
   const cur = localStorage.getItem('lh.chatBg') || '';
-  v.innerHTML = back + `<h2 class="sec">Chat wallpaper</h2><div class="muted" style="font-size:12px;margin-bottom:10px">A gentle pattern behind your conversation. It changes only on this phone.</div><div class="wp-grid">` +
+  v.innerHTML = back + `<h2 class="sec">Chat wallpaper</h2><div class="muted" style="font-size:12px;margin-bottom:10px">A gentle pattern behind your conversation. It changes only on this phone.</div><div class="wp-phone"><div class="wp-phone-in" data-wpp="${cur}"><span class="wp-b theirs">missing you already</span><span class="wp-b mine">come home soon</span><span class="wp-b mine">always</span></div></div><div class="wp-grid">` +
     opts.map(o => `<button type="button" class="wp-sw ${cur === o[0] ? 'on' : ''}" data-wp="${o[0]}"><span class="wp-prev" data-wpp="${o[0]}"></span><span class="wp-name">${o[1]}</span><span class="wp-sub">${o[2]}</span></button>`).join('') + `</div>`;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   v.querySelectorAll('[data-wp]').forEach(el => el.onclick = () => {
@@ -3285,12 +3341,20 @@ function renderCollage(v, back) {
   const chosen = new Set();
   v.innerHTML = back + `<h2 class="sec">Collage maker</h2>
     <div class="muted" style="font-size:12px;margin-bottom:10px">Pick up to 9 favorite photos, then we press them into one keepsake.</div>
-    ${favs.length ? `<div class="col-grid">${favs.map(it => `<button type="button" class="col-pick" data-col="${it.id}"><img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" loading="lazy" alt=""><span class="col-check">✓</span></button>`).join('')}</div>
+    ${favs.length ? `<div class="col-stage" id="colStage"><span class="col-empty-slot">pick favorites below</span></div><div class="col-grid">${favs.map(it => `<button type="button" class="col-pick" data-col="${it.id}"><img src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" loading="lazy" alt=""><span class="col-check">✓</span></button>`).join('')}</div>
     <div class="col-bar"><span id="colCount">0 picked</span><button type="button" class="btn primary" id="colMake" disabled>Press my collage</button></div>
     <div id="colResult"></div>` : `<div class="empty"><span class="e">${stickerSVG('heart', 'empty-art')}</span>Star some favorite photos first — tap the star on any photo — then come back here.</div>`}`;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   if (!favs.length) return;
-  const paintCount = () => { const c = $('colCount'); if (c) c.textContent = chosen.size + ' picked'; const b = $('colMake'); if (b) b.disabled = chosen.size < 2; };
+  const paintCount = () => {
+    const c = $('colCount'); if (c) c.textContent = chosen.size + ' picked';
+    const b = $('colMake'); if (b) b.disabled = chosen.size < 2;
+    const st = $('colStage');
+    if (st) {
+      const its = favs.filter(i => chosen.has(i.id));
+      st.innerHTML = its.length ? its.slice(0, 4).map(i => `<img src="${esc(mediaUrlOf(i.thumb || i.media))}" data-mp="${esc(i.thumb || i.media)}" alt="">`).join('') + (its.length > 4 ? `<span class="col-more">+${its.length - 4} more</span>` : '') : '<span class="col-empty-slot">pick favorites below</span>';
+    }
+  };
   v.querySelectorAll('[data-col]').forEach(el => el.onclick = () => {
     const id = el.dataset.col;
     if (chosen.has(id)) { chosen.delete(id); el.classList.remove('on'); }
@@ -3531,7 +3595,14 @@ function renderPlans(v, back) {
   const open = plans.filter(p => !p.done);
   const done = plans.filter(p => p.done);
   const kindLabel = { date: 'Date', goal: 'Goal', trip: 'Trip', wish: 'Wish' };
-  let body = `<form id="planForm" class="card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+  let body = `<div class="plan-chips" id="planChips">
+      <button type="button" data-planf="all" class="${(state.planShow || 'all') === 'all' ? 'on' : ''}">All</button>
+      <button type="button" data-planf="open" class="${state.planShow === 'open' ? 'on' : ''}">Open</button>
+      <button type="button" data-planf="done" class="${state.planShow === 'done' ? 'on' : ''}">Done</button>
+    </div>
+    <button type="button" class="btn primary block plan-new" id="planNewBtn" ${state.planFormOpen ? 'hidden' : ''}>+ New plan</button>
+    <div id="planFormWrap" ${state.planFormOpen ? 'hidden' : ''}>
+    <form id="planForm" class="card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
       <div class="seg" id="planKind" style="align-self:flex-start">
         ${['date', 'goal', 'trip', 'wish'].map(k => `<button type="button" data-k="${k}" class="${k === 'date' ? 'on' : ''}">${kindLabel[k]}</button>`).join('')}
       </div>
@@ -3548,18 +3619,21 @@ function renderPlans(v, back) {
       </div>
       <button type="button" class="btn ghost small" id="planIdea">Surprise me with a date idea</button>
       <button class="btn primary" type="submit">Add to our list</button>
-    </form>
-    <h2 class="sec">To do together</h2>`;
+    </form></div>`;
   body += `<div class="card" style="margin-bottom:14px">
     <div class="card-title">Date-night roulette</div>
     <p class="muted" style="font-size:13px;margin:0 0 10px">Can’t decide? Spin the wheel — it lands on the same idea for both phones.</p>
     <div class="roulette-stage" id="rouletteStage"></div>
     <button type="button" data-spin class="btn primary" style="width:100%">Spin the wheel</button>
   </div>`;
-  body += open.length ? `<div class="list">` + open.map(p => planRow(p, kindLabel)).join('') + `</div>` : `<div class="empty"><span class="e">${ic('sprout', 'empty-art')}</span>Nothing planned yet — dream something up.</div>`;
-  if (done.length) { body += `<h2 class="sec">Done & cherished</h2><div class="list">` + done.map(p => planRow(p, kindLabel)).join('') + `</div>`; }
+  const planShow = state.planShow || 'all';
+  if (planShow !== 'done') body += `<h2 class="sec">To do together</h2>` + (open.length ? `<div class="list">` + open.map(p => planRow(p, kindLabel)).join('') + `</div>` : `<div class="empty"><span class="e">${ic('sprout', 'empty-art')}</span>Nothing planned yet — dream something up.</div>`);
+  if (done.length && planShow !== 'open') { body += `<h2 class="sec">Done & cherished</h2><div class="list">` + done.map(p => planRow(p, kindLabel)).join('') + `</div>`; }
   v.innerHTML = back + body;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
+  $('planChips').addEventListener('click', e => { const b = e.target.closest('[data-planf]'); if (!b) return; state.planShow = b.dataset.planf; buzz(8); renderPlans(v, back); });
+  const pnb = $('planNewBtn');
+  if (pnb) pnb.onclick = () => { state.planFormOpen = true; const w = $('planFormWrap'); if (w) w.hidden = false; pnb.hidden = true; buzz(8); const t = $('planTitle'); if (t) t.focus(); };
   let pk = 'date';
   $('planKind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pk = b.dataset.k; $('planKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
   $('planIdea').onclick = () => {
@@ -3575,7 +3649,7 @@ function renderPlans(v, back) {
     const checklist = ($('planCl') ? $('planCl').value : '').split(',').map(t => t.trim()).filter(Boolean).slice(0, 20).map(t => ({ t, d: false }));
     const whenMs = ($('planWhen') && $('planWhen').value) ? new Date($('planWhen').value).getTime() : null;
     const repeat = sanitizeRepeat(($('planRepeat') || {}).value);
-    try { await api('POST', '/api/plans', { kind: pk, title, note: $('planNote').value.trim(), by: ME(), checklist, repeat, ...(whenMs && !isNaN(whenMs) ? { at: whenMs } : {}) }); $('planTitle').value = ''; $('planNote').value = ''; if ($('planCl')) $('planCl').value = ''; if ($('planWhen')) $('planWhen').value = ''; if ($('planRepeat')) $('planRepeat').value = 'none'; }
+    try { await api('POST', '/api/plans', { kind: pk, title, note: $('planNote').value.trim(), by: ME(), checklist, repeat, ...(whenMs && !isNaN(whenMs) ? { at: whenMs } : {}) }); $('planTitle').value = ''; $('planNote').value = ''; if ($('planCl')) $('planCl').value = ''; if ($('planWhen')) $('planWhen').value = ''; if ($('planRepeat')) $('planRepeat').value = 'none'; state.planFormOpen = false; renderPlans(v, back); }
     catch (er) { errbar(er.message); }
   });
   v.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => togglePlan(b.dataset.toggle, b.dataset.done === '1'));
@@ -3720,7 +3794,7 @@ function renderQotdArchive(v, back) {
     const dLabel = new Date(d + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
     const ansHtml = ['him', 'her'].map(who => {
       const a = e.ans[who];
-      return a ? `<div class="qotd-ans"><div class="qa-who">${esc(NAME(who))}</div><div class="qa-txt">“${esc(a.text || '')}”</div></div>` : `<div class="qotd-wait">${esc(NAME(who))} hasn't answered this one</div>`;
+      return a ? `<div class="qotd-ans"><span class="avatar av-${who} qa-av">${avatarHtml(who)}</span><div class="qa-body"><div class="qa-who">${esc(NAME(who))}</div><div class="qa-txt">“${esc(a.text || '')}”</div></div></div>` : `<div class="qotd-wait">${esc(NAME(who))} hasn't answered this one</div>`;
     }).join('');
     return `<div class="card" style="position:relative"><div class="meta" style="font-size:11px;color:var(--muted);margin-bottom:4px">${esc(dLabel)}</div><div class="qotd-q" style="margin-bottom:8px">“${esc(e.prompt || qotdAutoPrompt(d))}”</div>${ansHtml}</div>`;
   }).join('') + `</div>` : `<div class="empty"><span class="e">${ic('help', 'empty-art')}</span>Your first question memory starts today.</div>`;
@@ -3783,9 +3857,11 @@ function renderMoods(v, back) {
   }
   const calHtml = `<div class="card" style="margin-bottom:14px"><div class="mood-cal-head"><button type="button" class="mc-nav" data-calnav="-1" aria-label="Previous month">‹</button><div class="mc-title">${new Date(Date.UTC(calY, calM - 1, 1)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })}</div><button type="button" class="mc-nav" data-calnav="1" aria-label="Next month"${calOff >= 0 ? ' disabled' : ''}>›</button></div><div class="mood-cal">${calCells}</div><div class="mood-cal-legend">${esc(NAME('him'))} first · ${esc(NAME('her'))} second</div></div>`;
   const partnerP = theirLast ? parseMood(theirLast.emoji) : null;
+  const pairHalf = w2 => { const mm = state.moods.find(m => m.who === w2); const pp2 = mm ? parseMood(mm.emoji) : null; return `<div class="mpc-half"><span class="avatar av-${w2} mpc-av">${avatarHtml(w2)}</span><span class="mpc-face">${mm ? moodHtml(mm.emoji) : '·'}</span><span class="mpc-word">${pp2 && pp2.id ? esc(MOOD_BY_ID[pp2.id].label) : '—'}</span><span class="mpc-name">${esc(NAME(w2))}</span>${pp2 && pp2.intensity ? `<span class="mood-hearts">${moodHeartsHtml(pp2.intensity)}</span>` : ''}</div>`; };
+  const pairHtml = `<div class="card mood-paircard">${pairHalf('him')}<span class="mpc-mid">${ic('heart', '', true)}</span>${pairHalf('her')}</div>`;
   let body = `
     <div class="card" style="margin-bottom:14px">
-      <div style="font-weight:700;margin-bottom:2px">How are you, ${esc(NAME(ME()))}?</div>
+      <div style="font-weight:700;margin-bottom:2px">Pick today's mood, ${esc(NAME(ME()))}</div>
       <div class="muted" style="font-size:11.5px;margin-bottom:4px">24 little Babiii faces — pick the one that feels like you, then give it hearts.</div>
       <div class="mood-stage" id="moodStage">
         <div class="mood-preview" id="moodPreview" role="button" aria-label="Your mood face — tap to squish">${moodFaceSVG(sel, 'preview-face')}</div>
@@ -3799,11 +3875,8 @@ function renderMoods(v, back) {
       <input type="text" id="moodNote" placeholder="why? (optional)" maxlength="200" style="margin-top:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;width:100%">
       <button type="button" class="btn primary mood-save" id="moodSave">Save my mood</button>
     </div>
-    <div class="card" style="margin-bottom:14px">
-      <div style="font-weight:700;margin-bottom:6px">${esc(NAME(OTHER(ME())))} lately</div>
-      ${theirLast ? `<div class="mood-partner"><div class="mp-face">${moodHtml(theirLast.emoji)}</div><div style="min-width:0"><div class="mp-partner-label">${partnerP && partnerP.id ? esc(MOOD_BY_ID[partnerP.id].label) : ''}</div>${partnerP && partnerP.intensity ? `<div class="mood-hearts left">${moodHeartsHtml(partnerP.intensity)}</div>` : ''}<div class="muted" style="font-size:12px">${esc(theirLast.note || '')}${theirLast.note ? ' · ' : ''}${fmtDay(theirLast.at)}</div></div></div>` : `<div class="muted">No mood yet.</div>`}
-    </div>`;
-  body = moodTwinsHtml() + body;
+    `;
+  body = moodTwinsHtml() + pairHtml + body;
   body += calHtml;
   if (log.length) {
     body += `<h2 class="sec">Recent</h2><div class="mood-log">` + log.map(m => {
@@ -3897,34 +3970,68 @@ function renderProfile(v, back) {
   const statCell = (icn, n, l) => `<div class="stat-cell"><span class="stat-ic">${icn}</span><b>${num(n)}</b><span>${l}</span></div>`;
   const qDaySet = new Set(state.items.filter(i => i.type === 'note' && (i.caption || '').startsWith(QOTD_MARK)).map(i => i.happened_on || '').filter(Boolean));
   const statsHtml = `<div class="card" style="margin-bottom:14px"><div style="font-weight:700;font-size:15px">Our story so far</div><div class="stat-grid">${statCell(ic('camera'), state.items.filter(i => i.type === 'photo').length, 'photos')}${statCell(ic('chat'), state.items.filter(i => i.type === 'message').length, 'messages')}${statCell(ic('mic'), state.items.filter(i => i.type === 'voice').length, 'voice notes')}${statCell(ic('mail'), state.items.filter(i => i.type === 'note' && !isGhost(i)).length, 'love notes')}${statCell(ic('help'), qDaySet.size, 'question days')}${statCell(ic('star'), state.items.filter(i => i.fav).length, 'favorites')}</div>${state.itemsComplete ? '' : '<div class="muted" style="font-size:11px;margin-top:6px">Counting what this phone has loaded so far.</div>'}<div id="storageLine" class="muted" style="font-size:11px;margin-top:6px">Storage on this phone: …</div></div>`;
+  const eveOn = document.documentElement.dataset.theme === 'evening';
   v.innerHTML = back + `
-    <div class="card" style="margin-bottom:14px">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <div><div style="font-weight:700;font-size:15px">Room code</div><div class="muted" style="font-size:12px">share this with ${esc(NAME(OTHER(ME())))}</div></div>
-        <button class="btn ghost small" id="copyRoom" style="padding:8px 12px">Copy</button>
+    <div class="card set-card">
+      <div class="set-h">Looks</div>
+      <div class="theme-tiles">
+        <button type="button" class="theme-tile${!eveOn ? ' on' : ''}" data-theme-tile="day"><span class="tt-prev tt-day"><span class="tt-card"></span><span class="tt-bar"></span></span><span class="tt-name">Daylight</span>${!eveOn ? '<span class="tt-check">✓</span>' : ''}</button>
+        <button type="button" class="theme-tile${eveOn ? ' on' : ''}" data-theme-tile="eve"><span class="tt-prev tt-eve"><span class="tt-card"></span><span class="tt-bar"></span></span><span class="tt-name">Evening</span>${eveOn ? '<span class="tt-check">✓</span>' : ''}</button>
       </div>
-      <div style="margin-top:10px;font-family:monospace;font-size:18px;color:var(--pink-deep);text-align:center;background:#f6f2ff;border-radius:12px;padding:10px">${esc(r.code || '')}</div>
+      <div class="set-note">Evening paper is calmer at night — saved on this phone only.</div>
+    </div>
+    <div class="card set-card">
+      <div class="set-h">Notifications</div>
+      <div class="set-row" data-setopen="notify" role="button"><span class="set-ic">${ic('bell')}</span><span class="set-t"><b>Push alerts</b><small>${esc(pushStateText())}</small></span><span class="set-chev">›</span></div>
+      <div class="set-row" id="setNotifTest" role="button"><span class="set-ic">${ic('send')}</span><span class="set-t"><b>Send test</b><small>see if alerts reach this phone</small></span><span class="set-chev">›</span></div>
+    </div>
+    <div class="card set-card">
+      <div class="set-h">Data & room</div>
+      <div class="set-row" id="setSaverNow" role="button"><span class="set-ic">${ic('activity')}</span><span class="set-t"><b>Data saver</b><small>${saverOn() ? 'on — smaller previews, lazier voice notes' : 'off — full quality everywhere'}</small></span><span class="saver-sw${saverOn() ? ' on' : ''}"><span class="saver-knob"></span></span></div>
+      <div class="set-roomlab">Room code — share with ${esc(NAME(OTHER(ME())))}</div>
+      <div class="set-roomrow"><span class="set-roomcode">${esc(r.code || '')}</span><button type="button" class="btn ghost small" id="copyRoom">Copy</button></div>
+      <div class="set-row" id="setInstallNow" role="button"><span class="set-ic">${ic('download')}</span><span class="set-t"><b>Install app</b><small>add Babiii to your home screen</small></span><span class="set-chev">›</span></div>
+      <div id="storageLine" class="muted" style="font-size:11px;margin-top:10px">Storage on this phone: …</div>
     </div>
     ${statsHtml}
-    <div class="card" style="margin-bottom:14px">
+    <div class="card set-card">
+      <div class="set-h">Our profile</div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-        <div style="min-width:0"><div style="font-weight:700;font-size:15px">Couple photos</div><div class="muted" style="font-size:12px">shown beside your messages instead of initials</div></div>
+        <div style="min-width:0"><div style="font-weight:700;font-size:14px">Couple photos</div><div class="muted" style="font-size:12px">shown beside your messages instead of initials</div></div>
         <label class="btn ghost small" style="padding:8px 12px;cursor:pointer;flex:none">${ic('camera', 'ic-sm')} Change mine<input type="file" id="pfAvatar" accept="image/*" hidden></label>
       </div>
       <div class="prof-avas" style="display:flex;gap:28px;margin-top:14px;justify-content:center">
         <div style="text-align:center"><div class="avatar av-him prof-av">${avatarHtml('him')}</div><div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(NAME('him'))}</div></div>
         <div style="text-align:center"><div class="avatar av-her prof-av">${avatarHtml('her')}</div><div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(NAME('her'))}</div></div>
       </div>
-    </div>
-    <div class="card" style="margin-bottom:14px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-        <div style="min-width:0"><div style="font-weight:700;font-size:15px">Home cover photo</div><div class="muted" style="font-size:12px">a big photo behind your days on Home — either of you can change it</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px">
+        <div style="min-width:0"><div style="font-weight:700;font-size:14px">Home cover photo</div><div class="muted" style="font-size:12px">a big photo behind your days on Home — either of you can change it</div></div>
         <label class="btn ghost small" style="padding:8px 12px;cursor:pointer;flex:none">${ic('image', 'ic-sm')} ${r.cover ? 'Change' : 'Add photo'}<input type="file" id="pfCover" accept="image/*" hidden></label>
       </div>
       ${r.cover ? `<div style="margin-top:12px;position:relative"><img src="${esc(mediaUrlOf(r.cover))}" data-mp="${esc(mediaPathOf(r.cover))}" alt="" style="width:100%;height:130px;object-fit:cover;border-radius:14px;display:block"><button type="button" class="btn ghost small" id="pfCoverRemove" style="position:absolute;right:8px;bottom:8px">Remove</button></div>` : ''}
     </div>
-    <div class="card" style="margin-bottom:14px">
-      <div style="font-weight:700;font-size:15px">Your memories</div>
+    <form id="profileForm" class="card set-card" style="display:flex;flex-direction:column;gap:11px">
+      <label class="field"><span>Your name</span><input id="pfName" value="${esc(ME() === 'him' ? (r.nameHim || '') : (r.nameHer || ''))}" maxlength="40"></label>
+      <label class="field"><span>${esc(NAME(OTHER(ME())))}'s name</span><input id="pfOther" value="${esc(ME() === 'him' ? (r.nameHer || '') : (r.nameHim || ''))}" maxlength="40"></label>
+      <label class="field"><span>When it began</span><input id="pfStart" type="date" value="${esc(r.start || todayStr())}"></label>
+      <button class="btn primary" type="submit">Save</button>
+    </form>
+    <div class="card set-card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:8px">Your accent</div>
+      <div class="muted" style="font-size:12px;margin-bottom:8px">A little color swap, just on this phone.</div>
+      <div class="accent-row">${Object.keys(ACCENTS).map(a => `<button type="button" class="accent-dot ${state.accentSel === a ? 'on' : ''}" data-accent="${a}" style="--acc:${ACCENTS[a]['--acc']}" aria-label="${a} accent"><span></span></button>`).join('')}</div>
+      <div style="font-weight:700;font-size:15px;margin:14px 0 8px">Text size</div>
+      <div class="textsize-row">${['s', 'm', 'l'].map(sz => `<button type="button" class="textsize-btn ${state.textSizeSel === sz ? 'on' : ''}" data-textsize="${sz}">${sz === 's' ? 'A−' : sz === 'm' ? 'A' : 'A+'}</button>`).join('')}</div>
+    </div>
+    <div class="card set-card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:6px">Auto-lock</div>
+      <div class="muted" style="font-size:12px;margin-bottom:8px">Ask for the passcode again after idle time on this phone.</div>
+      <select id="autolockSel" style="border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;width:100%" aria-label="Auto-lock after idle time">
+        <option value="0">Off</option><option value="1">After 1 minute</option><option value="5">After 5 minutes</option>
+      </select>
+    </div>
+    <div class="card set-card">
+      <div class="set-h">Your memories</div>
       <div class="muted" style="font-size:12px;margin:4px 0 10px">Back up everything (photo files included) to a file — or restore a backup onto this phone.</div>
       <div id="backupLine" class="muted" style="font-size:12px;margin-bottom:8px"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -3934,27 +4041,8 @@ function renderProfile(v, back) {
         <button type="button" class="btn ghost small" id="printBtn" style="padding:9px 13px">${ic('image', 'ic-sm')} Print yearbook</button>
       </div>
     </div>
-    <div class="card" style="margin-bottom:14px">
-      <div style="font-weight:700;font-size:15px;margin-bottom:8px">Your accent</div>
-      <div class="muted" style="font-size:12px;margin-bottom:8px">A little color swap, just on this phone.</div>
-      <div class="accent-row">${Object.keys(ACCENTS).map(a => `<button type="button" class="accent-dot ${state.accentSel === a ? 'on' : ''}" data-accent="${a}" style="--acc:${ACCENTS[a]['--acc']}" aria-label="${a} accent"><span></span></button>`).join('')}</div>
-      <div style="font-weight:700;font-size:15px;margin:14px 0 8px">Text size</div>
-      <div class="textsize-row">${['s', 'm', 'l'].map(sz => `<button type="button" class="textsize-btn ${state.textSizeSel === sz ? 'on' : ''}" data-textsize="${sz}">${sz === 's' ? 'A−' : sz === 'm' ? 'A' : 'A+'}</button>`).join('')}</div>
-    </div>
-    <div class="card" style="margin-bottom:14px">
-      <div style="font-weight:700;font-size:15px;margin-bottom:6px">Auto-lock</div>
-      <div class="muted" style="font-size:12px;margin-bottom:8px">Ask for the passcode again after idle time on this phone.</div>
-      <select id="autolockSel" style="border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;background:#fff;width:100%" aria-label="Auto-lock after idle time">
-        <option value="0">Off</option><option value="1">After 1 minute</option><option value="5">After 5 minutes</option>
-      </select>
-    </div>
-    <form id="profileForm" class="card" style="display:flex;flex-direction:column;gap:11px">
-      <label class="field"><span>Your name</span><input id="pfName" value="${esc(ME() === 'him' ? (r.nameHim || '') : (r.nameHer || ''))}" maxlength="40"></label>
-      <label class="field"><span>${esc(NAME(OTHER(ME())))}'s name</span><input id="pfOther" value="${esc(ME() === 'him' ? (r.nameHer || '') : (r.nameHim || ''))}" maxlength="40"></label>
-      <label class="field"><span>When it began</span><input id="pfStart" type="date" value="${esc(r.start || todayStr())}"></label>
-      <button class="btn primary" type="submit">Save</button>
-    </form>
-    <button class="btn ghost block" id="signout" style="margin-top:14px;color:#c0392b">Sign out of this phone</button>`;
+    <button class="btn ghost block" id="signout" style="margin-top:6px">Log out</button>
+`;
   $('moreBack').onclick = () => lhGoBackOrMoreMenu();
   $('copyRoom').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(r.code); toast('Room code copied'); };
   v.querySelectorAll('[data-accent]').forEach(b => b.onclick = () => { state.accentSel = b.dataset.accent; applyAccent(b.dataset.accent); buzz(8); renderCurrent(); });
@@ -4035,6 +4123,15 @@ function renderProfile(v, back) {
     localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); localStorage.removeItem(CHAT_SEEN_KEY); localStorage.removeItem('lh.signedMap.v1'); signedMap = {}; __phTryAt = {};
     location.reload();
   };
+  v.querySelectorAll('[data-theme-tile]').forEach(b => b.onclick = () => { const wantEve = b.dataset.themeTile === 'eve'; if (wantEve !== (document.documentElement.dataset.theme === 'evening')) toggleEvening(); });
+  const setSaverEl = $('setSaverNow');
+  if (setSaverEl) setSaverEl.onclick = () => { try { localStorage.setItem('lh.saver', saverOn() ? '0' : '1'); } catch {} toast(saverOn() ? 'Data saver on ' : 'Data saver off '); renderProfile(v, back); };
+  const setInstEl = $('setInstallNow');
+  if (setInstEl) setInstEl.onclick = () => installApp();
+  const setNotifOpen = v.querySelector('[data-setopen="notify"]');
+  if (setNotifOpen) setNotifOpen.onclick = () => { state.moreSub = 'notify'; renderMore(); lhPushEntry('more', 'notify'); };
+  const setNt = $('setNotifTest');
+  if (setNt) setNt.onclick = () => { if (!('Notification' in window) || Notification.permission !== 'granted') { toast('Turn Notifications on first '); subscribePush(); } else { notifyPush('test'); toast('Test sent — watch for the notification '); } };
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -4141,7 +4238,7 @@ function paintCompose() {
     html = voiceUI(c) + `<div class="media-pick slim"><button type="button" class="mp-btn" id="pickAudio">${ic('music', 'ic-sm')} Choose an audio file instead</button><input type="file" id="cFileAudio" accept="audio/*" hidden></div>` + (c.media ? previewMedia(c) : '') +
       `<textarea id="cCap" placeholder="A caption for your voice note…" maxlength="4000">${esc(c.caption)}</textarea>${dateField}`;
   }
-  const label = { message: 'Share', note: 'Save note', photo: 'Share photo', video: 'Share video', voice: 'Share voice note' }[c.tab];
+  const label = { message: 'Share', note: 'Save note', photo: 'Share', video: 'Share', voice: 'Share voice note', poll: 'Share poll', doodle: 'Share' }[c.tab];
   body.innerHTML = html + `<button class="btn primary block" id="cSend">${label}</button>`;
 
   if (c.tab === 'photo' || c.tab === 'video') wireMediaInput(c.tab);
@@ -4560,6 +4657,17 @@ function flipIn(fromEl) {
 function syncViewerNav() {
   const it = viewerItem; if (!it) return;
   buildViewerStrip(it);
+  const dotsEl = $('viewerDots');
+  if (dotsEl) {
+    const dlist = viewerMediaList();
+    const didx = dlist.findIndex(x => x.id === it.id);
+    const dtotal = dlist.length;
+    if (dtotal > 1 && didx >= 0) {
+      const dwin = 24; const ds0 = Math.max(0, Math.min(didx - Math.floor(dwin / 2), Math.max(0, dtotal - dwin)));
+      dotsEl.innerHTML = dlist.slice(ds0, ds0 + dwin).map(x => `<span class="vd${x.id === it.id ? ' on' : ''}"></span>`).join('');
+      dotsEl.hidden = false;
+    } else dotsEl.hidden = true;
+  }
   const isMedia = it.type === 'photo' || it.type === 'video';
   ['viewerPrev', 'viewerNext', 'viewerPlay'].forEach(id => { const b = $(id); if (b) b.hidden = !isMedia; });
 }
@@ -4571,6 +4679,7 @@ function setupViewerUI() {
   const play = mk('viewerPlay', 'viewer-x viewer-playbtn', 'Play slideshow', ic('play', 'ic-sm'));
   const shuf = mk('viewerShuffle', 'viewer-x viewer-shufbtn', 'Surprise me — random memory', ic('star', 'ic-sm'));
   const strip = document.createElement('div'); strip.id = 'viewerStrip'; strip.className = 'viewer-strip'; strip.hidden = true; vw.appendChild(strip);
+  const dots = document.createElement('div'); dots.id = 'viewerDots'; dots.className = 'viewer-dots'; dots.hidden = true; vw.appendChild(dots);
   prev.onclick = () => { pokeViewerChrome(); viewerStep(-1); };
   next.onclick = () => { pokeViewerChrome(); viewerStep(1); };
   play.onclick = () => { pokeViewerChrome(); toggleSlideshow(); };
@@ -4991,11 +5100,14 @@ function openSearch() {
   const m = $('modal');
   m.innerHTML = `<div class="sheet-head"><h2>${ic('search')} Search memories</h2><button class="x" id="searchX" aria-label="Close">✕</button></div>
     <div class="search-box"><input id="searchInput" type="search" placeholder="Search messages, photos, notes…" autocomplete="off"></div>
+    <div class="srch-filters" id="srchFilters">${[['all', 'All'], ['photo', 'Photos'], ['message', 'Messages'], ['note', 'Notes'], ['voice', 'Voice'], ['video', 'Videos']].map(([k, l]) => `<button type="button" data-srf="${k}" class="${(state.searchFilter || 'all') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="search-results" id="searchResults"><p class="muted center" style="padding:16px">Type to search everything </p></div>`;
   $('modalMask').hidden = false; m.hidden = false;
   $('searchX').onclick = closeModalSheet;
   const inp = $('searchInput');
   inp.addEventListener('input', () => paintSearchResults(inp.value.trim().toLowerCase()));
+  const sfEl = $('srchFilters');
+  if (sfEl) sfEl.addEventListener('click', e => { const b = e.target.closest('[data-srf]'); if (!b) return; state.searchFilter = b.dataset.srf; sfEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); buzz(8); paintSearchResults(inp.value.trim().toLowerCase()); });
   if (!state.itemsComplete) {
     $('searchResults').innerHTML = '<p class="muted center" style="padding:16px">Loading older memories… </p>';
     ensureAllItemsLoaded().then(() => paintSearchResults(inp.value.trim().toLowerCase())).catch(() => paintSearchResults(inp.value.trim().toLowerCase()));
@@ -5006,9 +5118,11 @@ function openSearch() {
 function paintSearchResults(q) {
   const box = $('searchResults'); if (!box) return;
   if (!q) { box.innerHTML = '<p class="muted center" style="padding:16px">Type to search everything </p>'; return; }
-  const res = state.items.filter(it => !isGhost(it) && ((it.text || '').toLowerCase().includes(q) || (it.caption || '').toLowerCase().includes(q))).sort((a, b) => b.created_at - a.created_at).slice(0, 30);
+  const sf = state.searchFilter || 'all';
+  const res = state.items.filter(it => !isGhost(it) && (sf === 'all' || it.type === sf) && ((it.text || '').toLowerCase().includes(q) || (it.caption || '').toLowerCase().includes(q) || (it.place || '').toLowerCase().includes(q))).sort((a, b) => b.created_at - a.created_at).slice(0, 30);
+  const hi = txt => { const e1 = esc(txt); const eq = esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return eq ? e1.replace(new RegExp('(' + eq + ')', 'ig'), '<mark>$1</mark>') : e1; };
   box.innerHTML = res.length
-    ? res.map(it => `<button type="button" class="sr-row" data-sr="${it.id}"><span class="sr-ic">${typeIcon(it.type)}</span><span class="sr-body"><span class="sr-txt">${esc(previewOf(it))}</span><span class="sr-meta">${esc(NAME(it.from))} · ${fmtDay(it.created_at)} · ${fmtTime(it.created_at)}</span></span></button>`).join('')
+    ? res.map(it => `<button type="button" class="sr-row" data-sr="${it.id}"><span class="sr-ic">${typeIcon(it.type)}</span><span class="sr-body"><span class="sr-txt">${hi(previewOf(it))}</span><span class="sr-meta">${esc(NAME(it.from))} · ${fmtDay(it.created_at)} · ${fmtTime(it.created_at)}</span></span></button>`).join('')
     : '<p class="muted center" style="padding:16px">Nothing found </p>';
   box.querySelectorAll('[data-sr]').forEach(b => b.onclick = () => jumpToItem(b.dataset.sr));
 }
@@ -5103,6 +5217,7 @@ document.querySelectorAll('[data-radial]').forEach(b => b.addEventListener('clic
 }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && radialOpen) closeRadial(); });
 $('settingsBtn').addEventListener('click', () => { state.view = 'more'; state.moreSub = 'profile'; goView('more'); });
+$('topCouple').addEventListener('click', () => { state.moreSub = 'profile'; goView('more'); });
 $('presenceBtn').addEventListener('click', () => toast(state.presence[OTHER(ME())] ? NAME(OTHER(ME())) + ' is online ' : NAME(OTHER(ME())) + ' is offline'));
 
 /* ── floating hearts (delight) ───────────────────────────── */

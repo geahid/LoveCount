@@ -27,7 +27,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32"><defs><linearGradient id="bg" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9ec3"/><stop offset="1" stop-color="#d0125a"/></linearGradient></defs><path d="M16 28C8.6 22.6 3 18 3 12.2 3 8.2 6.2 5.1 10.1 5.1c2.4 0 4.6 1.2 5.9 3.2 1.3-2 3.5-3.2 5.9-3.2C25.8 5.1 29 8.2 29 12.2 29 18 23.4 22.6 16 28z" fill="url(#bg)"/></svg>
+          <svg viewBox="0 0 32 32"><defs><linearGradient id="bg" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><path d="M16 28C8.6 22.6 3 18 3 12.2 3 8.2 6.2 5.1 10.1 5.1c2.4 0 4.6 1.2 5.9 3.2 1.3-2 3.5-3.2 5.9-3.2C25.8 5.1 29 8.2 29 12.2 29 18 23.4 22.6 16 28z" fill="url(#bg)"/></svg>
         </span>
         <div>
           <div class="brand-name">Babiii</div>
@@ -41,6 +41,7 @@
         <button class="icon-btn" id="presenceBtn" title="Partner online status" aria-label="Partner status">
           <span class="presence-dot" id="presenceDot"></span>
         </button>
+        <button class="top-couple" id="topCouple" aria-label="Our profile"></button>
         <button class="icon-btn" id="settingsBtn" aria-label="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 13.5H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.9 7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10.7 4.9V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.5z"/></svg>
         </button>
@@ -95,9 +96,14 @@
   <!-- ONBOARDING -->
   <div class="sheet-mask" id="onboard" hidden></div>
   <div class="onboard" id="onboardCard">
-    <div class="ob-heart" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" fill="#8b5cf6"/></svg></div>
-    <h1 class="ob-title">Geahid <span class="ob-amp">&</span> Sheamir</h1>
-    <p class="ob-sub">together since May 10, 2025 <br/>Enter your passcode to come in</p>
+    <span class="ob-deco" style="left:12%;top:15%" aria-hidden="true">♥</span>
+    <span class="ob-deco d2" style="right:13%;top:23%" aria-hidden="true">♥</span>
+    <span class="ob-deco d3" style="left:17%;bottom:21%" aria-hidden="true">♥</span>
+    <span class="ob-deco d4" style="right:10%;bottom:31%" aria-hidden="true">♥</span>
+    <div class="ob-logo" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="oblg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><path d="M32 54S10 39.2 10 23.4C10 15.9 15.3 10.6 21.9 10.6c4.4 0 8 2.3 10.1 5.6 2.1-3.3 5.7-5.6 10.1-5.6 6.6 0 11.9 5.3 11.9 12.8C54 39.2 32 54 32 54Z" fill="url(#oblg)"/><path d="M44 50s-8.5-6-8.5-11c0-3 2.1-5.1 4.6-5.1 1.7 0 3.1.9 3.9 2.2.8-1.3 2.2-2.2 3.9-2.2 2.5 0 4.6 2.1 4.6 5.1 0 5-8.5 11-8.5 11Z" fill="#ddd0fc"/></svg></div>
+    <div class="ob-brand">Babiii</div>
+    <h1 class="ob-welcome">Welcome back, <span id="obWhoName">Geahid</span></h1>
+    <p class="ob-sub2">Geahid &amp; Sheamir</p>
 
     <div class="who-pick" id="obWho">
       <button type="button" data-who="him" class="who-card on"><span class="who-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" fill="#42a5f5"/></svg></span><span class="who-name">Geahid</span><span class="who-role">He</span></button>
@@ -117,10 +123,11 @@
       <button type="button" data-pin="7">7</button>
       <button type="button" data-pin="8">8</button>
       <button type="button" data-pin="9">9</button>
-      <span></span>
+      <button type="button" class="pin-fp" id="pinFp" aria-label="Fingerprint unlock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 10a2 2 0 0 1 2 2c0 2.5-.5 4.5-1 6"/><path d="M12 6a6 6 0 0 1 6 6c0 1.8-.2 4-.6 6"/><path d="M12 14a2 2 0 0 1 2 2c0 1.6-.2 3-.6 4.4"/><path d="M6 12a6 6 0 0 1 1.5-4"/><path d="M4.6 15.5c.3 1.6.7 3 1.2 4.2"/><path d="M8.6 12.2c-.1 2.6 0 5.2.6 7.6"/></svg></button>
       <button type="button" data-pin="0">0</button>
-      <button type="button" data-pin="back" aria-label="Delete">⌫</button>
+      <button type="button" data-pin="back" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m12 9.5 5 5m0-5-5 5"/></svg></button>
     </div>
+    <button type="button" class="ob-forgot" id="obForgot">Forgot your PIN?</button>
     <p class="ob-foot">Made with <svg class="ob-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" fill="#8b5cf6"/></svg> just for the two of you</p>
   </div>
 
