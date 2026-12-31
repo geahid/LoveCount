@@ -12,8 +12,8 @@
   ],
   "orientation": "portrait-primary",
   "lang": "en",
-  "background_color": "#ece5fb",
-  "theme_color": "#7c3aed",
+  "background_color": "#faf4ed",
+  "theme_color": "#ff6f61",
   "icons": [
     {
       "src": "./icon-192.png",
