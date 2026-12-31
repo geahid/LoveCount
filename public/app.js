@@ -107,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v61';
+const APP_VERSION = 'v62';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -3861,15 +3861,15 @@ function renderProfile(v, back) {
         <div><div style="font-weight:700;font-size:15px">Room code</div><div class="muted" style="font-size:12px">share this with ${esc(NAME(OTHER(ME())))}</div></div>
         <button class="btn ghost small" id="copyRoom" style="padding:8px 12px">Copy</button>
       </div>
-      <div style="margin-top:10px;font-family:monospace;font-size:18px;color:var(--pink-deep);text-align:center;background:#fff0f6;border-radius:12px;padding:10px">${esc(r.code || '')}</div>
+      <div style="margin-top:10px;font-family:monospace;font-size:18px;color:var(--pink-deep);text-align:center;background:#f6f2ff;border-radius:12px;padding:10px">${esc(r.code || '')}</div>
     </div>
+    ${statsHtml}
     <div class="card" style="margin-bottom:14px">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        ${statsHtml}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
         <div style="min-width:0"><div style="font-weight:700;font-size:15px">Couple photos</div><div class="muted" style="font-size:12px">shown beside your messages instead of initials</div></div>
-        <label class="btn ghost small" style="padding:8px 12px;cursor:pointer">${ic('camera', 'ic-sm')} Change mine<input type="file" id="pfAvatar" accept="image/*" hidden></label>
+        <label class="btn ghost small" style="padding:8px 12px;cursor:pointer;flex:none">${ic('camera', 'ic-sm')} Change mine<input type="file" id="pfAvatar" accept="image/*" hidden></label>
       </div>
-      <div style="display:flex;gap:22px;margin-top:12px;justify-content:center">
+      <div class="prof-avas" style="display:flex;gap:28px;margin-top:14px;justify-content:center">
         <div style="text-align:center"><div class="avatar av-him prof-av">${avatarHtml('him')}</div><div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(NAME('him'))}</div></div>
         <div style="text-align:center"><div class="avatar av-her prof-av">${avatarHtml('her')}</div><div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(NAME('her'))}</div></div>
       </div>
