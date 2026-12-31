@@ -2833,3 +2833,74 @@ html[data-theme="evening"] .more-tile { background: #3e2a33; border-color: #4e35
 html[data-theme="evening"] #view-chat .chat-input .pill { background: #2e2238; border-color: #4c3757; }
 html[data-theme="evening"] #view-timeline .tl-thumb { border-color: #34232b; }
 html[data-theme="evening"] #view-timeline .tl-polaroid .meta { border-top-color: #4e3540; }
+
+/* v69: live Home matched to the approved concept — the milestone
+   banner becomes a slim chip (no second purple block), the band is
+   the concept's lighter lavender with soft light blobs, bigger
+   overlapping avatars and a white heart badge; the ring becomes a
+   slim horizontal card overlapping the band; mood cards compact;
+   recent grid uses minmax(0,1fr) so it can't blow out sideways. */
+#view-home .ms-banner {
+  max-width: fit-content; margin: 0 auto 12px; border-radius: 999px;
+  padding: 9px 20px; font-size: 13.5px; line-height: 1.35; text-align: center;
+  box-shadow: 0 10px 22px -12px rgba(109,40,217,.5);
+}
+#view-home .ms-banner .ms-banner-sub {
+  display: inline; font-size: 11px; margin: 0 0 0 6px; opacity: .85;
+}
+#view-home .dash-top .home-hero {
+  background:
+    radial-gradient(240px 150px at 10% 12%, rgba(255,255,255,.38), rgba(255,255,255,0) 62%),
+    radial-gradient(280px 170px at 92% 88%, rgba(255,255,255,.28), rgba(255,255,255,0) 62%),
+    linear-gradient(120deg, #a98bf5 0%, #8f6bf0 55%, #b18cff 100%);
+  padding: 20px 18px 52px;
+}
+#view-home .hh-avs .avatar { width: 70px; height: 70px; font-size: 24px; }
+#view-home .hh-avs .av-her { margin-left: -18px; }
+#view-home .hh-heart {
+  background: #ffffff; border-radius: 50%; width: 30px; height: 30px;
+  display: grid; place-items: center; color: #e11d78; margin: 0 -8px;
+  box-shadow: 0 6px 14px -6px rgba(46,16,101,.45);
+}
+#view-home .hh-heart svg { width: 15px; height: 15px; }
+#view-home .hh-days { font-size: 42px; }
+#view-home .hh-together { letter-spacing: .18em; font-size: 13.5px; margin-top: 2px; }
+#view-home .dash-top .ring-wrap {
+  display: flex; align-items: center; gap: 14px;
+  margin: -34px 12px 0; padding: 14px 18px; width: auto;
+}
+#view-home .dash-top .ring-wrap svg { width: 92px; height: 92px; flex: 0 0 auto; }
+#view-home .dash-top .ring-wrap .ring-center {
+  position: static; padding: 0; text-align: left; align-items: flex-start;
+}
+#view-home .ring-pct { font-size: 27px; line-height: 1.1; }
+#view-home .ring-label { font-size: 11.5px; line-height: 1.35; color: var(--muted); text-align: left; }
+#view-home .today-sheet .mood-card { padding: 14px 12px 12px; }
+#view-home .mood-head { gap: 6px; margin-bottom: 8px; }
+#view-home .mh-title { font-size: 15px; line-height: 1.25; }
+#view-home .mood-edit { font-size: 10px; }
+#view-home .mood-pair { gap: 8px; }
+#view-home .mood-who { padding: 10px 6px 8px; }
+#view-home .mood-av { width: 42px; height: 42px; flex-basis: 42px; margin: 0 auto 3px; }
+#view-home .mood-name { font-size: 12.5px; }
+#view-home .mood-emoji { width: 34px; height: 34px; margin: 0 auto; }
+#view-home .mood-emoji svg, #view-home .mood-emoji img { width: 34px; height: 34px; }
+#view-home .mood-hearts { margin-top: 1px; }
+#view-home .mood-hearts svg { width: 11px; height: 11px; }
+#view-home .mood-who .mood-note {
+  font-size: 11.5px; line-height: 1.3; margin-top: 2px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+#view-home .mood-when { font-size: 10px; margin-top: 2px; }
+#view-home .np-title { font-size: 16px; }
+#view-home .today-sheet .home-challenge-card {
+  background: #ffffff; border: 1px solid #efe9fb; border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+#view-home .recent-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#view-home .rp-card { min-width: 0; overflow: hidden; }
+#view-home .rp-card figcaption { overflow-wrap: anywhere; }
+#view-home .rp-ph { height: auto; }
+html[data-theme="evening"] #view-home .today-sheet .home-challenge-card {
+  background: #34232b; border-color: #4e3540;
+}
