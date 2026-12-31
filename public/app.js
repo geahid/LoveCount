@@ -107,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v67';
+const APP_VERSION = 'v68';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -1605,7 +1605,7 @@ function renderHome() {
     </div>
     <div class="ring-wrap">
       <svg viewBox="0 0 200 200">
-        <defs><linearGradient id="rg" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9ec3"/><stop offset="1" stop-color="#d0125a"/></linearGradient></defs>
+        <defs><linearGradient id="rg" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
         <circle class="ring-bg" cx="100" cy="100" r="86"/>
         <circle class="ring-fg" cx="100" cy="100" r="86" stroke-dasharray="${C}" style="--off:${C * (1 - ring)}" stroke-dashoffset="${C * (1 - ring)}"/>
       </svg>
@@ -1799,7 +1799,7 @@ function renderTimeline() {
     ${keys.length > 1 && start ? `<div class="tl-jumps" id="tlJumps">${keys.map(k => `<button type="button" data-jumpm="${k}">${esc(new Date(addMonthsStr(start, k) + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', year: '2-digit' }))}</button>`).join('')}</div>` : ''}`;
 
   let html = head + (keys.length ? '' : `<div class="empty"><span class="e">${ic('search', 'empty-art')}</span>Nothing in this filter yet — add one with the + button.</div>`);
-  keys.forEach(k => {
+  keys.forEach((k, gi) => {
     const meta = milestoneMeta(start, start ? addMonthsStr(start, k) : todayStr());
     const list = groups[k].slice().sort((a, b) => {
       const da = a.happened_on || todayStr(), db = b.happened_on || todayStr();
@@ -1810,6 +1810,7 @@ function renderTimeline() {
     list.forEach(it => { itemsHtml += timelineItem(it); });
     html += `<div class="tl-group" id="tlg-${k}">
       <div class="tl-monthhead">${esc(new Date((start ? addMonthsStr(start, k) : todayStr()) + 'T00:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}</div>
+      ${gi === 0 && list.some(i => i.type === 'photo') ? `<div class="tl-thumbs">${list.filter(i => i.type === 'photo').slice(0, 3).map(i => `<img class="tl-thumb" data-open="${i.id}" src="${esc(mediaUrlOf(i.thumb || i.media))}" data-mp="${esc(i.thumb || i.media)}" loading="lazy" decoding="async" alt="">`).join('')}</div>` : ''}
       <div class="tl-badge ${meta.anni ? 'anni' : ''} tl-reveal">
         <span class="ic">${meta.icon === 'sprout' ? ic('sprout', 'group-ic') : stickerSVG(meta.icon === 'party' ? 'star' : meta.icon, 'group-ic')}</span>
         <span class="t">${esc(meta.title)}</span>
@@ -1876,6 +1877,9 @@ function addMonthsStr(start, k) {
 function timelineItem(it) {
   const who = NAME(it.from);
   const date = it.happened_on || todayStr();
+  const dObj = new Date(date + 'T00:00:00');
+  const dMon = dObj.toLocaleDateString(undefined, { month: 'short' });
+  const dDom = dObj.getDate();
   let media = '';
   if (it.type === 'photo') media = `<img class="tl-media" src="${esc(mediaUrlOf(it.thumb || it.media))}" data-mp="${esc(it.thumb || it.media)}" data-open="${it.id}" loading="lazy" decoding="async" alt="">`;
   else if (it.type === 'video') media = vidTileHtml(it, 'tl-vid');
@@ -1888,11 +1892,12 @@ function timelineItem(it) {
   const placeHtml = it.place ? `<div class="tl-place">${PIN_SVG}<span>${esc(it.place)}</span></div>` : '';
   const tagsHtml = itemTags(it).length ? `<div class="tl-item-tags">${itemTags(it).map(t => `<button type="button" data-tag="${esc(t)}" class="${state.tlTag === t ? 'on' : ''}">#${esc(t)}</button>`).join('')}</div>` : '';
   const favBadge = it.fav ? `<span class="tl-fav-badge" aria-hidden="true">${ic('heart', 'ic-sm', true)}</span>` : '';
+  const dateBadge = `<span class="tl-datebadge">${esc(dMon)} ${dDom}</span>`;
   const body = isPhoto
-    ? `<div class="tl-pol-media">${media}${favBadge}</div>${cap ? `<div class="tl-pol-cap">${esc(cap)}</div>` : ''}${placeHtml}${tagsHtml}`
+    ? `<div class="tl-pol-media">${media}${favBadge}${dateBadge}</div>${cap ? `<div class="tl-pol-cap">${esc(cap)}</div>` : ''}${placeHtml}${tagsHtml}`
     : `${cap ? `<div class="txt">${esc(cap)}</div>` : ''}${media}${placeHtml}${tagsHtml}`;
   return `<div class="tl-item${tlBatch.has(it.id) ? ' tl-sel' : ''}${isPhoto ? ' tl-photo-item' : ''}" data-mid="${it.id}">
-    <div class="tl-rail"><div class="tl-dot"></div></div>
+    <div class="tl-rail"><span class="tl-raildate">${esc(dMon)}<br>${dDom}</span><div class="tl-dot"></div></div>
     <div class="tl-card${isPhoto ? ' tl-polaroid' : ''}">
       ${tlBatchOn ? `<span class="tl-batch-badge">${tlBatch.has(it.id) ? '✓' : ''}</span>` : ''}
       ${meta}
@@ -2526,31 +2531,61 @@ function toggleEvening() {
 function renderMore() {
   const v = $('view-more');
   if (!state.moreSub) {
-    v.innerHTML = `<h2 class="sec">More ways to connect</h2>
-      <div class="list">
-        <div class="row" data-go="notes"><div class="ic">${ic('mail')}</div><div class="body"><div class="t">Love notes</div><div class="s">${state.items.filter(i => i.type === 'note' && !isGhost(i)).length} saved</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="qotd"><div class="ic">${ic('help')}</div><div class="body"><div class="t">Question memories</div><div class="s">every daily question + both answers</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="plans"><div class="ic">${stickerSVG('star')}</div><div class="body"><div class="t">Plans & goals</div><div class="s">${state.plans.filter(p => !p.done).length} open</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="moods"><div class="ic">${moodFaceSVG('happy', 'row-face')}</div><div class="body"><div class="t">How we feel</div><div class="s">track moods together</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="ping"><div class="ic">${ic('heart', '', true)}</div><div class="body"><div class="t">Send a ping</div><div class="s">tap to say “thinking of you”</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="search"><div class="ic">${ic('search')}</div><div class="body"><div class="t">Search memories</div><div class="s">find any message, photo or note</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="notify"><div class="ic">${ic('bell')}</div><div class="body"><div class="t">Notifications</div><div class="s">${pushStateText()}</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="notifytest"><div class="ic">${ic('send')}</div><div class="body"><div class="t">Send test notification</div><div class="s">see if alerts reach this phone</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="theme"><div class="ic">${ic('moon')}</div><div class="body"><div class="t">Evening Keepsake</div><div class="s">${eveningOn() ? 'evening paper on — tap for daylight' : 'off — tap for night paper'}</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="install"><div class="ic">${ic('download')}</div><div class="body"><div class="t">Install app</div><div class="s">add Babiii to your home screen</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="letters"><div class="ic">${ic('book')}</div><div class="body"><div class="t">Sealed letters</div><div class="s">${state.items.filter(isSealedLetter).length} written & waiting</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="firsts"><div class="ic">${stickerSVG('sprout')}</div><div class="body"><div class="t">Our firsts</div><div class="s">where our story began</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="wyr"><div class="ic">${ic('heart', '', true)}</div><div class="body"><div class="t">Would you rather</div><div class="s">a daily pair — do you match?</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="map"><div class="ic">${PIN_SVG}</div><div class="body"><div class="t">Keepsake map</div><div class="s">every place you’ve been together</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="wrapped"><div class="ic">${ic('star')}</div><div class="body"><div class="t">December Wrapped</div><div class="s">your year in messy numbers</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="games"><div class="ic">${SPARK_SVG}</div><div class="body"><div class="t">Tiny games</div><div class="s">tic-tac-toe, coin flips & challenges</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="days"><div class="ic">${CAL_SVG}</div><div class="body"><div class="t">Our days</div><div class="s">a calendar of days with memories</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="lists"><div class="ic">${ic('book')}</div><div class="body"><div class="t">Watch & wallet</div><div class="s">movies to watch + shared expenses</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="sweets"><div class="ic">${stickerSVG('heart')}</div><div class="body"><div class="t">Sweet words</div><div class="s">a kind line, ready to send</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="wallpaper"><div class="ic">${ic('image')}</div><div class="body"><div class="t">Chat wallpaper</div><div class="s">patterns behind your chat</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="collage"><div class="ic">${ic('camera')}</div><div class="body"><div class="t">Collage maker</div><div class="s">press favorites into one keepsake</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="saver"><div class="ic">${ic('activity')}</div><div class="body"><div class="t">Data saver</div><div class="s">${saverOn() ? 'on — smaller previews, lazier voice notes' : 'off — full quality everywhere'}</div></div><div class="chev">›</div></div>
-        <div class="row" data-go="profile"><div class="ic">${ic('gear')}</div><div class="body"><div class="t">Our profile</div><div class="s">names, start date, room</div></div><div class="chev">›</div></div>
+    const startPrettyMore = state.roomObj && state.roomObj.start ? new Date(state.roomObj.start + 'T00:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : 'our first day';
+    const rowMore = (go, icon, t, s) => `<div class="row" data-go="${go}"><div class="ic">${icon}</div><div class="body"><div class="t">${t}</div><div class="s">${s}</div></div><div class="chev">›</div></div>`;
+    const tileMore = (go, icon, t, s) => `<button type="button" class="more-tile" data-go="${go}"><span class="mt-ic">${icon}</span><span class="mt-t">${t}</span><span class="mt-s">${s}</span></button>`;
+    v.innerHTML = `
+      <div class="more-band">
+        <div class="more-avas"><span class="avatar av-him">${avatarHtml('him')}</span><span class="avatar av-her">${avatarHtml('her')}</span><span class="more-heart">${ic('heart', '', true)}</span></div>
+        <div class="more-names">${esc(NAME('him'))} & ${esc(NAME('her'))}</div>
+      </div>
+      <div class="more-prof">
+        <span class="avatar av-${ME()}">${avatarHtml(ME())}</span>
+        <div class="more-prof-t"><div class="t">${esc(NAME(ME()))}</div><div class="s">Together since ${esc(startPrettyMore)} · ${num(daysTogether())} days</div></div>
+        <button type="button" class="btn ghost small" data-go="profile">Edit profile</button>
+      </div>
+      <div class="more-group">
+        <div class="more-ghead"><span>Our space</span><span class="more-gsub">a little world, just us</span></div>
+        <div class="more-tiles">
+          ${tileMore('map', PIN_SVG, 'Keepsake map', 'places we’ve been')}
+          ${tileMore('wrapped', ic('star'), 'December Wrapped', 'our year in numbers')}
+          ${tileMore('games', SPARK_SVG, 'Tiny games', 'tic-tac-toe & coin flips')}
+          ${tileMore('days', CAL_SVG, 'Our days', 'memory calendar')}
+        </div>
+      </div>
+      <div class="more-group">
+        <div class="more-ghead"><span>Letters & lists</span><span class="more-gsub">little words, a bigger us</span></div>
+        <div class="more-tiles">
+          ${tileMore('letters', ic('book'), 'Sealed letters', state.items.filter(isSealedLetter).length + ' written & waiting')}
+          ${tileMore('lists', ic('book'), 'Watch & wallet', 'movies + shared expenses')}
+          ${tileMore('firsts', stickerSVG('sprout'), 'Our firsts', 'where our story began')}
+          ${tileMore('wyr', ic('heart', '', true), 'Would you rather', 'a daily pair — do we match?')}
+        </div>
+      </div>
+      <div class="more-group">
+        <div class="more-ghead"><span>Everyday</span></div>
+        <div class="list">
+          ${rowMore('notes', ic('mail'), 'Love notes', state.items.filter(i => i.type === 'note' && !isGhost(i)).length + ' saved')}
+          ${rowMore('qotd', ic('help'), 'Question memories', 'every daily question + both answers')}
+          ${rowMore('plans', stickerSVG('star'), 'Plans & goals', state.plans.filter(p => !p.done).length + ' open')}
+          ${rowMore('moods', moodFaceSVG('happy', 'row-face'), 'How we feel', 'track moods together')}
+          ${rowMore('ping', ic('heart', '', true), 'Send a ping', 'tap to say “thinking of you”')}
+          ${rowMore('search', ic('search'), 'Search memories', 'find any message, photo or note')}
+          ${rowMore('sweets', stickerSVG('heart'), 'Sweet words', 'a kind line, ready to send')}
+          ${rowMore('wallpaper', ic('image'), 'Chat wallpaper', 'patterns behind your chat')}
+          ${rowMore('collage', ic('camera'), 'Collage maker', 'press favorites into one keepsake')}
+        </div>
+      </div>
+      <div class="more-group">
+        <div class="more-ghead"><span>Settings</span></div>
+        <div class="list">
+          ${rowMore('notify', ic('bell'), 'Notifications', pushStateText())}
+          ${rowMore('notifytest', ic('send'), 'Send test notification', 'see if alerts reach this phone')}
+          ${rowMore('theme', ic('moon'), 'Evening Keepsake', eveningOn() ? 'evening paper on — tap for daylight' : 'off — tap for night paper')}
+          ${rowMore('install', ic('download'), 'Install app', 'add Babiii to your home screen')}
+          ${rowMore('saver', ic('activity'), 'Data saver', saverOn() ? 'on — smaller previews, lazier voice notes' : 'off — full quality everywhere')}
+          ${rowMore('profile', ic('gear'), 'Our profile', 'names, start date, room')}
+        </div>
       </div>`;
     v.querySelectorAll('[data-go]').forEach(n => n.addEventListener('click', () => {
       const g = n.dataset.go;
@@ -2564,7 +2599,7 @@ function renderMore() {
     }));
     return;
   }
-  const back = `<h2 class="sec" style="cursor:pointer" id="moreBack">‹ Back</h2>`;
+  const back = `<div class="sub-band"><h2 class="sec" style="cursor:pointer" id="moreBack">‹ Back</h2></div>`;
   if (state.moreSub === 'notes') {
     const notes = state.items.filter(i => i.type === 'note' && !isGhost(i)).sort((a, b) => b.created_at - a.created_at);
     let body = notes.length ? `<div class="list">` + notes.map(n => `
