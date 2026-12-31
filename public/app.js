@@ -107,7 +107,7 @@ const SUPABASE_URL = 'https://oxmuavutjjetdafgqowc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O5wEKoinPoHF6EPuEf_JSg_pDjWWJt8'; // publishable, browser-safe
 const MEDIA_BUCKET = 'lovecount-media';
 const ITEM_PAGE_SIZE = 250;
-const APP_VERSION = 'v69';
+const APP_VERSION = 'v70';
 window.__lhVersion = APP_VERSION;
 try { document.documentElement.dataset.mf = String(new Date().getMonth()); } catch {}
 try { if (localStorage.getItem('lh.theme') === 'evening') { document.documentElement.dataset.theme = 'evening'; const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = '#221830'; } } catch {}
@@ -347,6 +347,7 @@ async function collectAndSign() {
   state.items.forEach(it => { if (it.media) paths.push(mediaPathOf(it.media)); if (it.thumb) paths.push(mediaPathOf(it.thumb)); });
   const r = state.roomObj || {};
   if (r.avatarHim) paths.push(mediaPathOf(r.avatarHim));
+  if (r.cover) paths.push(mediaPathOf(r.cover));
   if (r.avatarHer) paths.push(mediaPathOf(r.avatarHer));
   return signMediaPaths(paths);
 }
@@ -433,7 +434,7 @@ document.addEventListener('play', e => {
   if (btn) btn.textContent = rateLabel(r);
 }, true);
 const sbTs = v => (v == null ? null : Date.parse(v) || null);
-const roomFromRow = r => ({ code: r.code, start: r.start, createdBy: r.created_by, createdAt: sbTs(r.created_at), nameHim: r.name_him, nameHer: r.name_her, avatarHim: r.avatar_him || null, avatarHer: r.avatar_her || null });
+const roomFromRow = r => ({ code: r.code, start: r.start, createdBy: r.created_by, createdAt: sbTs(r.created_at), nameHim: r.name_him, nameHer: r.name_her, avatarHim: r.avatar_him || null, avatarHer: r.avatar_her || null, cover: r.cover || null });
 const parseReaction = v => { if (!v) return {}; if (typeof v === 'object') return v; try { return JSON.parse(v) || {}; } catch { return {}; } };
 const parseReply = v => { if (!v) return null; if (typeof v === 'object') return v; try { return JSON.parse(v); } catch { return null; } };
 const itemFromRow = r => ({ id: r.id, room: r.room_code, type: r.type, from: r.from_who, text: r.text || '', caption: r.caption || '', media: r.media, mediaType: r.media_type, mime: r.mime, duration: r.duration, happened_on: r.happened_on, reaction: parseReaction(r.reaction), reply: parseReply(r.reply), thumb: r.thumb || null, fav: !!r.fav, place: r.place || '', updated_at: sbTs(r.updated_at), created_at: sbTs(r.created_at) });
@@ -469,6 +470,7 @@ async function sbApi(method, path, body) {
       if (start && !isNaN(Date.parse(start))) row.start = new Date(start).toISOString().slice(0, 10);
       if (body.avatarHim !== undefined) row.avatar_him = body.avatarHim || null;
       if (body.avatarHer !== undefined) row.avatar_her = body.avatarHer || null;
+      if (body.cover !== undefined) row.cover = body.cover || null;
       const rows = await sbFetch('rooms?on_conflict=code', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates,' + RET });
       return { room: roomFromRow(rows[0]) };
     }
@@ -1594,7 +1596,7 @@ function renderHome() {
     ${msBanner}
     ${roundHtml}${greetHtml}${eveHtml}
     <div class="dash-top">
-    <div class="hero home-hero">
+    <div class="hero home-hero"${state.roomObj && state.roomObj.cover ? ` style="background-image:linear-gradient(120deg,rgba(88,28,180,.80),rgba(109,40,217,.66) 55%,rgba(124,58,237,.72)),url('${esc(mediaUrlOf(state.roomObj.cover))}');background-size:cover;background-position:center"` : ''}>
       <div class="home-hero-art" aria-hidden="true" data-heroart="${new Date().getUTCMonth()}">${seasonalHeroArt(new Date().getUTCMonth(), days)}</div>
       <div class="hh-days"><span id="homeDays">${num(days)}${plus}</span><span class="hh-days-u">days</span></div>
       <div class="hh-together">together ${ic('heart', 'ic-sm', true)}</div>
@@ -1663,6 +1665,11 @@ function renderHome() {
   const seeAllEl = $('homeSeeAll'); if (seeAllEl) seeAllEl.onclick = () => { state.tlFilter = 'all'; goView('timeline'); };
   const qtEl = $('qotdText');
   if (qtEl && qDraft !== null) qtEl.value = qDraft;
+  if (qtEl) {
+    const growQ = () => { qtEl.style.height = 'auto'; qtEl.style.height = Math.min(qtEl.scrollHeight, 170) + 'px'; };
+    growQ();
+    qtEl.addEventListener('input', growQ);
+  }
   const qsBtn = $('qotdSave');
   if (qsBtn) qsBtn.onclick = () => saveQotdAnswer();
   const qaBtn = $('qotdAsk');
@@ -3910,6 +3917,13 @@ function renderProfile(v, back) {
       </div>
     </div>
     <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div style="min-width:0"><div style="font-weight:700;font-size:15px">Home cover photo</div><div class="muted" style="font-size:12px">a big photo behind your days on Home — either of you can change it</div></div>
+        <label class="btn ghost small" style="padding:8px 12px;cursor:pointer;flex:none">${ic('image', 'ic-sm')} ${r.cover ? 'Change' : 'Add photo'}<input type="file" id="pfCover" accept="image/*" hidden></label>
+      </div>
+      ${r.cover ? `<div style="margin-top:12px;position:relative"><img src="${esc(mediaUrlOf(r.cover))}" data-mp="${esc(mediaPathOf(r.cover))}" alt="" style="width:100%;height:130px;object-fit:cover;border-radius:14px;display:block"><button type="button" class="btn ghost small" id="pfCoverRemove" style="position:absolute;right:8px;bottom:8px">Remove</button></div>` : ''}
+    </div>
+    <div class="card" style="margin-bottom:14px">
       <div style="font-weight:700;font-size:15px">Your memories</div>
       <div class="muted" style="font-size:12px;margin:4px 0 10px">Back up everything (photo files included) to a file — or restore a backup onto this phone.</div>
       <div id="backupLine" class="muted" style="font-size:12px;margin-bottom:8px"></div>
@@ -3980,6 +3994,27 @@ function renderProfile(v, back) {
       state.roomObj = room;
       await collectAndSign();
       toast('Photo updated ');
+      renderProfile(v, back);
+    } catch (e) { errbar(e.message); }
+  };
+  const covInp = $('pfCover');
+  if (covInp) covInp.onchange = async () => {
+    const f = covInp.files && covInp.files[0]; if (!f) return;
+    try {
+      const d = await sbUpload(f);
+      const { room } = await api('POST', '/api/room', { code: state.room, who: ME(), cover: d.url || d.thumb });
+      state.roomObj = room;
+      await collectAndSign();
+      toast('Cover photo updated ');
+      renderProfile(v, back);
+    } catch (e) { errbar(e.message); }
+  };
+  const covRm = $('pfCoverRemove');
+  if (covRm) covRm.onclick = async () => {
+    try {
+      const { room } = await api('POST', '/api/room', { code: state.room, who: ME(), cover: null });
+      state.roomObj = room;
+      toast('Cover removed — back to purple ');
       renderProfile(v, back);
     } catch (e) { errbar(e.message); }
   };

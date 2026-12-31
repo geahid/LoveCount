@@ -2904,3 +2904,17 @@ html[data-theme="evening"] #view-timeline .tl-polaroid .meta { border-top-color:
 html[data-theme="evening"] #view-home .today-sheet .home-challenge-card {
   background: #34232b; border-color: #4e3540;
 }
+
+/* v70: recent grid blowout fix — the base polaroid rule pins cards
+   at width:150px and photos at height:132px, which fought the
+   3-column grid and made cards overlap. Plus a softer auto-growing
+   QOTD answer box. */
+#view-home .rp-card { width: 100%; }
+#view-home .rp-card img { height: auto; }
+#view-home .qotd-card textarea {
+  background: #faf8ff; border: 1.5px solid #e7dcfb; border-radius: 16px;
+  padding: 12px 14px; min-height: 56px; line-height: 1.45;
+}
+html[data-theme="evening"] #view-home .qotd-card textarea {
+  background: #2e2238; border-color: #4c3757;
+}
