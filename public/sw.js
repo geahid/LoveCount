@@ -1,7 +1,7 @@
 /* Babiii service worker — caches the app shell so it opens instantly and
    works offline. When online the freshest files are always served first
    (network-first), so the app can never get stuck on a stale mix. */
-const CACHE = 'babiii-v62';
+const CACHE = 'babiii-v63';
 const SHELL = ['./', './index.html', './styles.css', './boot-guard.js', './app.js', './manifest.webmanifest', './icon-192.png', './share.html'];
 
 self.addEventListener('install', e => {
