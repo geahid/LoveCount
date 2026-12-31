@@ -2361,3 +2361,91 @@ html[data-theme="evening"] .rp-card figcaption { color: var(--ink); }
 html[data-theme="evening"] .onboard { background: #2c2138; border-color: #4c3757; }
 html[data-theme="evening"] .ob-title { color: var(--ink); }
 html[data-theme="evening"] .pin-pad button { background: #372a52; border-color: #4c3757; color: var(--ink); }
+
+/* v61 home balance pass: equal-height cards, no scrapbook leaks.
+   Fixes the v60 leftovers seen on-device: brown ink (--ink was the old
+   scrapbook brown), peach .ms-banner.round beating the purple banner on
+   specificity, orange cd-fill via the marigold user accent, cream dashed
+   mood tiles, the lace-dot row on the black nav, the FAB stitch outline,
+   the full-width stretched streak chip, and the void under next-plan. */
+:root {
+  --ink: #241d33;
+  --ink-2: #554e68;
+}
+.navbar::before { display: none !important; }
+.fab { outline: none; }
+.av-him { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
+.av-her { background: linear-gradient(135deg, #c084fc, #9333ea); }
+.mh-on { color: #7c3aed; }
+.mh-off { color: #ddd3f2; }
+html[data-theme="evening"] .mh-on { color: #c4b5fd; }
+html[data-theme="evening"] .mh-off { color: #5d4a70; }
+
+/* banners: purple wins the specificity fight, sane spacing at the top */
+#view-home { padding-top: 12px; }
+#view-home .ms-banner { margin: 0 0 12px; border-radius: 20px; padding: 15px 18px; }
+#view-home .ms-banner.round,
+#view-home .ms-banner.eve { background: linear-gradient(135deg, #9a6bff, #6d28d9); border: 0; }
+#view-home .home-greet { text-align: left; margin: 2px 2px 12px; }
+
+/* dashboard top: two equal-height cards, ring sized to its card */
+#view-home .dash-top {
+  display: grid; grid-template-columns: 1.25fr 1fr;
+  gap: 12px; align-items: stretch; margin: 0 0 12px;
+}
+#view-home .dash-top .home-hero { margin: 0; padding: 16px 12px; }
+#view-home .dash-top .ring-wrap {
+  width: auto; height: auto; margin: 0; align-self: stretch;
+  display: grid; place-items: center; padding: 14px 10px;
+  border-radius: 24px;
+}
+#view-home .ring-wrap svg { width: min(100%, 148px); height: auto; aspect-ratio: 1; }
+#view-home .ring-center { padding: 0 23%; }
+#view-home .ring-pct { font-size: 32px; }
+#view-home .ring-label {
+  font-size: 9.5px; letter-spacing: .13em; line-height: 1.5;
+  margin-top: 4px; text-wrap: balance;
+}
+#view-home .hh-days { font-size: 40px; }
+#view-home .hero .who { font-size: 20px; }
+#view-home .dash-top .home-hero .streak-chip { align-self: center; margin-top: 10px; }
+
+/* countdown: dark-plum ink + purple fill regardless of the accent pick */
+#view-home .countdown-card { margin-top: 0; padding: 16px 18px 14px; border-radius: 20px; }
+#view-home .countdown-card .cd-cell .k { color: #8a8496; }
+#view-home .countdown-card .cd-cell .n { color: var(--ink); font-family: 'Outfit', sans-serif; font-size: 20px; letter-spacing: -.01em; }
+#view-home .countdown-card .cd-cell .d { color: #8a8496; }
+#view-home .countdown-card .cd-track { height: 7px; margin-top: 14px; background: #eee9fb; }
+#view-home .countdown-card .cd-fill { background: linear-gradient(90deg, #a78bfa, #7c3aed); }
+#view-home .quickline .ql-item svg { color: #7c3aed; }
+
+/* today sheet: pair stretches to one height, mood tiles go lavender,
+   next-plan becomes a soft panel with its pill pinned to the bottom */
+#view-home .today-sheet { margin-top: 12px; padding: 2px 18px 4px; border-radius: 24px; }
+#view-home .home-pair { align-items: stretch; gap: 18px; padding-top: 14px; }
+#view-home .today-sheet .mood-card { border: 0; background: transparent; box-shadow: none; padding: 14px 0 14px; }
+#view-home .mood-head { align-items: center; margin-bottom: 12px; }
+#view-home .mh-title { color: var(--ink); font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+#view-home .mh-title svg { color: #7c3aed; width: 17px; height: 17px; flex: none; }
+#view-home .mood-edit { white-space: nowrap; }
+#view-home .mood-who {
+  background: #f8f5ff; border: 1px solid #e7defa; border-radius: 18px;
+  padding: 12px 8px 10px; display: flex; flex-direction: column;
+}
+#view-home .mood-who .mood-name { color: var(--ink); }
+#view-home .mood-who .mood-note {
+  font-family: 'Outfit', sans-serif; font-style: normal; font-weight: 600;
+  font-size: 12.5px; color: #6d28d9; margin-top: 5px;
+}
+#view-home .mood-who .mood-when { margin-top: auto; padding-top: 6px; }
+#view-home .today-sheet .next-plan-card {
+  background: #f6f2ff; border: 1px solid #e7defa; border-radius: 18px;
+  box-shadow: none; padding: 14px; margin-top: 0;
+  display: flex; flex-direction: column;
+}
+#view-home .next-plan-card .np-head { color: #6d28d9; font-size: 13px; margin-bottom: 8px; }
+#view-home .next-plan-card .np-title { color: var(--ink); font-family: 'Outfit', sans-serif; font-size: 17px; margin: 2px 0 8px; }
+#view-home .next-plan-card .np-diff { align-self: flex-start; margin-top: auto; }
+html[data-theme="evening"] #view-home .mood-who { background: #33243f; border-color: #4c3757; }
+html[data-theme="evening"] #view-home .today-sheet .next-plan-card { background: #372a52; border-color: #4c3757; }
+html[data-theme="evening"] #view-home .mood-who .mood-note { color: #c4b5fd; }
