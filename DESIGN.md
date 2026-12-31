@@ -108,3 +108,22 @@ everything · stagger on every list · pulsing status dots · blur on
 text entrances · bare `ease` timing · animating layout properties ·
 white text placed on light surfaces by layered theme overrides
 (verify every new surface in **both** themes — see v75 chat-header fix).
+
+## Layout & breakpoints
+
+- App column is capped at 480px and centred (`--app` in styles.css);
+  desktop keeps the phone column on the paper desk.
+- **Nav clearance:** scroll views pad the bottom by
+  `nav-h + safe-area + 52px` so the pill navbar *and* the raised
+  centre FAB never cover the last card. Chat is the exception
+  (FAB hidden there; composer sits `nav-h + safe + 10px`).
+- **Stacking:** navbar z20 < FAB 25 < sheets 41 < viewer 70 <
+  dialogs 120. Sheets cover the navbar by design.
+- **Viewer:** place label at the very bottom, filmstrip above it,
+  caption above the filmstrip — never overlapping.
+- **≤380px:** greeting/streak row wraps, ring shrinks to 84px,
+  PIN keys 68px, chat avatars 38px, jump-FAB 52px, radial fan scales.
+- **≥768px:** dialogs centre; viewport-fixed bars (install prompt)
+  re-centre to the app column instead of stretching full-width.
+- Long words/URLs wrap anywhere in bubbles, captions, questions and
+  titles; no horizontal page scroll at any width (`overflow-x: clip`).
