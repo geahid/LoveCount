@@ -2449,3 +2449,25 @@ html[data-theme="evening"] .mh-off { color: #5d4a70; }
 html[data-theme="evening"] #view-home .mood-who { background: #33243f; border-color: #4c3757; }
 html[data-theme="evening"] #view-home .today-sheet .next-plan-card { background: #372a52; border-color: #4c3757; }
 html[data-theme="evening"] #view-home .mood-who .mood-note { color: #c4b5fd; }
+
+/* v62 profile screen: the stats card was nested inside the couple-photos
+   flex row, so the row squeezed it against the text column. The markup now
+   stacks the cards; here we clean the tiles/buttons that still wore the
+   scrapbook styling (cream dashed stat tiles, serif numbers, dashed
+   ghost-button borders that v60 only recolored). */
+.btn.ghost { border-style: solid; }
+.stat-cell {
+  background: #f8f5ff; border: 1px solid #e7defa; border-radius: 16px;
+  padding: 12px 4px 10px;
+}
+.stat-cell b {
+  font-family: 'Outfit', sans-serif; color: var(--ink);
+  font-size: 20px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15;
+}
+.stat-ic svg { color: #7c3aed; }
+.stat-cell > span:last-child { color: #8a8496; }
+.avatar { box-shadow: 0 4px 10px -4px rgba(30,20,60,.28); }
+html[data-theme="evening"] .stat-cell { background: #33243f; border-color: #4c3757; }
+html[data-theme="evening"] .stat-ic svg { color: #c4b5fd; }
+html[data-theme="evening"] .stat-cell > span:last-child { color: #a79fc0; }
+html[data-theme="evening"] .btn.ghost { border-style: solid; }
